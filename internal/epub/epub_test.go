@@ -1,0 +1,70 @@
+package epub
+
+import (
+	"archive/zip"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+)
+
+func TestOpenBookUsesSpineOrder(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "sample.epub")
+	file, err := os.Create(filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+
+	archive := zip.NewWriter(file)
+	entries := []struct{ name, content string }{
+		{"META-INF/container.xml", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="Book/package.opf"/></rootfiles></container>`},
+		{"Book/package.opf", `<package xmlns="http://www.idpf.org/2007/opf">
+			<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+				<dc:title>A &amp; B</dc:title><dc:creator>Author Name</dc:creator>
+			</metadata>
+			<manifest>
+				<item id="foreign" href="Text/second.custom" media-type="application/x-test" fallback="second"/>
+				<item id="second" href="Text/second.xhtml" media-type="application/xhtml+xml"/>
+				<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>
+				<item id="first" href="Text/first%20chapter.xhtml#start" media-type="application/xhtml+xml"/>
+			</manifest>
+			<spine><itemref idref="cover" linear="no"/><itemref idref="first"/><itemref idref="foreign"/></spine>
+		</package>`},
+		{"Book/Text/second.xhtml", `<html><body><p>Second section.</p></body></html>`},
+		{"Book/Text/first chapter.xhtml", `<html><head><title>Hidden title</title></head><body>
+			<h1>First Section</h1><p>Hello <em>lagom</em> &amp; friends.<br/>New line.</p>
+			<p hidden="">Hidden text.</p><script>hidden()</script>
+		</body></html>`},
+	}
+	for _, entry := range entries {
+		writer, err := archive.Create(entry.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := writer.Write([]byte(entry.content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := Open(filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Book{
+		Title: "A & B", Author: "Author Name",
+		Sections: []Section{
+			{Text: "First Section\n\nHello lagom & friends.\nNew line.", Headings: []Heading{{Start: 0, End: len("First Section"), Level: 1}}},
+			{Text: "Second section."},
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Open() = %#v, want %#v", got, want)
+	}
+}
