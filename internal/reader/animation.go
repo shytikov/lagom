@@ -21,6 +21,16 @@ const (
 
 var streamSpeeds = [...]int{MinSpeed, 2, 5, 10, 20, 35, DefaultSpeed, 75, 100, MaxSpeed}
 
+type weightedBurst struct{ tokens, weight int }
+
+var streamBurstWeights = [...]weightedBurst{
+	{tokens: 1, weight: 60},
+	{tokens: 2, weight: 15},
+	{tokens: 3, weight: 15},
+	{tokens: 4, weight: 7},
+	{tokens: 5, weight: 3},
+}
+
 type streamTickMsg int
 
 type randomSource interface {
@@ -28,6 +38,10 @@ type randomSource interface {
 }
 
 func (r *Model) startStream() tea.Cmd {
+	if r.current < 0 || r.current >= len(r.pages) {
+		r.streaming = false
+		return nil
+	}
 	r.pageAnchor = r.pages[r.current].start()
 	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
 	r.revealed = r.pageAnchor
@@ -64,20 +78,16 @@ func nextStreamTokens(speed int, rng randomSource) int {
 	if speed < 10 {
 		return 1
 	}
-	// Mix short and longer deltas like a live stream: most updates stay small,
-	// with occasional phrase-sized bursts that make the cadence less uniform.
-	switch rand.IntN(100) {
-	case 0, 1, 2:
-		return 5
-	case 3, 4, 5, 6, 7, 8, 9:
-		return 4
-	case 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24:
-		return 3
-	case 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39:
-		return 2
-	default:
-		return 1
+	// Favor short bursts, with occasional phrase-sized releases.
+	roll := rng.IntN(100)
+	cumulative := 0
+	for _, burst := range streamBurstWeights {
+		cumulative += burst.weight
+		if roll < cumulative {
+			return burst.tokens
+		}
 	}
+	return streamBurstWeights[len(streamBurstWeights)-1].tokens
 }
 
 func streamInterval(tokens, speed, jitterChange int) time.Duration {
@@ -175,9 +185,11 @@ func (r *Model) finishStream() {
 
 func (r *Model) changeSpeed(direction int) {
 	index, exact := slices.BinarySearch(streamSpeeds[:], r.speed)
-	// A custom launch rate can sit between two keyboard presets.
-	if exact || direction < 0 {
+	if exact {
 		index += direction
+	} else if direction < 0 {
+		// BinarySearch returns the next preset for custom launch rates.
+		index--
 	}
 	r.speed = streamSpeeds[min(len(streamSpeeds)-1, max(0, index))]
 }

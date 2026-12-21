@@ -22,11 +22,17 @@ type readingTurn struct {
 
 // Include text from previous layouts when a resize moves it off screen.
 func (r Model) visibleSpan() textLine {
+	if r.current < 0 || r.current >= len(r.pages) {
+		return textLine{}
+	}
 	current := r.pages[r.current]
 	return textLine{start: min(r.seen.start, current.start()), end: max(r.seen.end, r.revealed)}
 }
 
 func (r Model) currentTurn() readingTurn {
+	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+		return readingTurn{startedAt: r.turnAt}
+	}
 	span := r.visibleSpan()
 	section := r.book.Sections[r.pages[r.current].section]
 	return readingTurn{

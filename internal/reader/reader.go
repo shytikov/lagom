@@ -191,6 +191,9 @@ func (r *Model) resize(width, height int) tea.Cmd {
 	if len(r.pages) == 0 {
 		r.pages = paginate(r.book.Sections, r.responseWidth(), r.responseHeight())
 		r.turnAt = time.Now()
+		if len(r.pages) == 0 {
+			return nil
+		}
 		return r.startStream()
 	}
 	if oldWidth == r.frameWidth() && oldHeight == height {
@@ -288,6 +291,9 @@ func (r Model) projectedFinish(turn readingTurn) time.Duration {
 }
 
 func (r Model) readingPercent() int {
+	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+		return 0
+	}
 	// Use a book-wide text offset so progress is independent of page count.
 	section := r.pages[r.current].section
 	read := r.sectionStarts[section] + r.revealed
