@@ -125,8 +125,8 @@ func (r Model) controls(width int) string {
 func (r Model) appendTranscript(rows []string) []string {
 	live := r.liveTurnRows()
 	total := len(r.historyLines) + len(live)
-	start, _ := r.historyWindow(total)
-	for index := start; index < min(total, start+r.transcriptHeight()); index++ {
+	start, visibleHeight := r.transcriptWindow(total)
+	for index := start; index < min(total, start+visibleHeight); index++ {
 		if index < len(r.historyLines) {
 			rows = append(rows, r.historyLines[index])
 		} else {
@@ -134,6 +134,28 @@ func (r Model) appendTranscript(rows []string) []string {
 		}
 	}
 	return rows
+}
+
+func (r Model) transcriptWindow(total int) (start, visibleHeight int) {
+	visibleHeight = r.transcriptHeight()
+	start, _ = r.historyWindow(total)
+	if r.historyTop < 0 && r.streamTopValid {
+		start = min(r.streamTop, max(0, total-1))
+	}
+	return start, visibleHeight
+}
+
+func (r *Model) anchorStreamView() {
+	if r.current < 0 || r.current >= len(r.pages) {
+		r.streamTopValid = false
+		return
+	}
+	live := r.liveTurnRows()
+	current := r.pages[r.current]
+	futureRows := max(0, len(current.lines)-(len(live)-1))
+	total := len(r.historyLines) + len(live)
+	r.streamTop = max(0, total+futureRows-r.transcriptHeight())
+	r.streamTopValid = true
 }
 
 func (r Model) openingRows() []string {

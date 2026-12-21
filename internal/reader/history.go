@@ -52,6 +52,9 @@ func (r *Model) layoutHistory() {
 
 func (r Model) historyWindow(total int) (start, bottom int) {
 	bottom = max(0, total-r.transcriptHeight())
+	if r.streamTopValid {
+		bottom = max(bottom, min(r.streamTop, max(0, total-1)))
+	}
 	if r.historyTop < 0 {
 		return bottom, bottom
 	}

@@ -30,19 +30,23 @@ type Model struct {
 	streamID     int // Identifies the response each pending tick belongs to.
 	rng          randomSource
 	streamTokens int // Number of simulated tokens in the next release.
+	burstBytes   int
+	burstTokens  int
 	streamJitter int // Offset of the last release from its nominal timing.
 	speed        int
 	tokenRunes   int
 
-	history       []readingTurn
-	seen          textLine // Text already shown in this turn, including before a resize.
-	historyLines  []string // Book intro and completed turns at the current width.
-	historyTop    int      // -1 follows the live turn.
-	liveCache     *liveTurnCache
-	pace          readingPace
-	helpOffset    int // -1 hides the shortcuts panel.
-	helpRowsWidth int
-	helpRowsCache []string
+	history        []readingTurn
+	seen           textLine // Text already shown in this turn, including before a resize.
+	historyLines   []string // Book intro and completed turns at the current width.
+	historyTop     int      // -1 follows the live turn.
+	streamTop      int      // Holds the viewport steady while the current response streams.
+	streamTopValid bool
+	liveCache      *liveTurnCache
+	pace           readingPace
+	helpOffset     int // -1 hides the shortcuts panel.
+	helpRowsWidth  int
+	helpRowsCache  []string
 }
 
 // New starts with the first page when the terminal reports its size.
@@ -77,6 +81,9 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := r.resize(msg.Width, msg.Height)
 		if r.fits() && (!wasFit || oldWidth != r.width) {
 			r.layoutHistory()
+			if r.streamTopValid {
+				r.anchorStreamView()
+			}
 		}
 		if r.historyTop >= 0 {
 			r.scrollHistory(0)
@@ -214,10 +221,13 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		current := r.pages[r.current]
 		r.revealed = max(r.revealed, current.start())
 		if r.revealed < current.end() {
+			r.planStreamBurst()
+			r.anchorStreamView()
 			return nil
 		}
 	}
 	r.finishStream()
+	r.anchorStreamView()
 	return nil
 }
 
@@ -231,6 +241,7 @@ func (r *Model) quickTurn(delta int) {
 	}
 	r.turnPage(target, time.Now())
 	r.finishStream()
+	r.anchorStreamView()
 }
 
 func (r *Model) stagePage(delta int) tea.Cmd {
@@ -263,6 +274,7 @@ func (r *Model) turnPage(target int, submittedAt time.Time) {
 	r.turnAt = submittedAt
 	r.pageAnchor = r.pages[r.current].start()
 	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
+	r.streamTopValid = false
 }
 
 func (r Model) progressAtTurn(turn readingTurn) int {

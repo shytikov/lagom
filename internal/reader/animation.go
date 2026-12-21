@@ -49,6 +49,8 @@ func (r *Model) startStream() tea.Cmd {
 	r.streamTokens = 1
 	r.streamJitter = 0
 	r.streaming = true
+	r.planStreamBurst()
+	r.anchorStreamView()
 	return r.streamTick(responseDelay)
 }
 
@@ -59,18 +61,27 @@ func (r *Model) streamTick(delay time.Duration) tea.Cmd {
 
 func (r *Model) advanceStream() tea.Cmd {
 	current := r.pages[r.current]
-	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
-	size, tokens := streamBurst(text, r.streamTokens, r.tokenRunes, r.rng)
-	r.revealed += size
+	r.revealed += r.burstBytes
 	if r.revealed >= current.end() {
 		r.finishStream()
 		return nil
 	}
 	nextJitter := r.rng.IntN(2*maxStreamJitter+1) - maxStreamJitter
-	delay := randomizedStreamInterval(tokens, r.speed, nextJitter-r.streamJitter, r.rng)
+	delay := randomizedStreamInterval(r.burstTokens, r.speed, nextJitter-r.streamJitter, r.rng)
 	r.streamJitter = nextJitter
 	r.streamTokens = nextStreamTokens(r.speed, r.rng)
+	r.planStreamBurst()
 	return r.streamTick(delay)
+}
+
+func (r *Model) planStreamBurst() {
+	if r.current < 0 || r.current >= len(r.pages) {
+		r.burstBytes, r.burstTokens = 0, 0
+		return
+	}
+	current := r.pages[r.current]
+	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
+	r.burstBytes, r.burstTokens = streamBurst(text, r.streamTokens, r.tokenRunes, r.rng)
 }
 
 func nextStreamTokens(speed int, rng randomSource) int {

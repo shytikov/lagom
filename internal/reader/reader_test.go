@@ -184,6 +184,41 @@ func TestEmptyBookResizeDoesNotStartStream(t *testing.T) {
 	_ = model.View()
 }
 
+func TestTranscriptWindowHoldsAnchorForCurrentResponse(t *testing.T) {
+	model := New(epub.Book{}, DefaultTokenRunes, DefaultSpeed)
+	model.width, model.height = 80, 20
+	model.streamTop, model.streamTopValid = 88, true
+	start, visibleHeight := model.transcriptWindow(100)
+	if start != 88 || visibleHeight != 15 {
+		t.Fatalf("anchored transcript window = (%d, %d), want (88, 15)", start, visibleHeight)
+	}
+	model.historyTop = 20
+	start, visibleHeight = model.transcriptWindow(100)
+	if start != 20 || visibleHeight != 15 {
+		t.Fatalf("manual history window = (%d, %d), want (20, 15)", start, visibleHeight)
+	}
+}
+
+func TestStreamingKeepsResponseViewportAnchored(t *testing.T) {
+	text := strings.Repeat("A sentence with enough words to fill several terminal rows.\n\n", 20)
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections(text)}, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 48, Height: 12})
+	reading := model.(Model)
+	anchor := reading.streamTop
+	next, _ := reading.Update(streamTickMsg(reading.streamID))
+	reading = next.(Model)
+	if reading.streamTop != anchor {
+		t.Fatalf("stream viewport moved from %d to %d during a response", anchor, reading.streamTop)
+	}
+	current := reading.pages[reading.current]
+	live := reading.liveTurnRows()
+	futureRows := max(0, len(current.lines)-(len(live)-1))
+	total := len(reading.historyLines) + len(live)
+	if reading.streamTop+reading.transcriptHeight() < total+futureRows {
+		t.Fatalf("viewport anchor %d leaves too little room for %d future rows", reading.streamTop, futureRows)
+	}
+}
+
 func TestReadingPercentUsesTextProgress(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("Short.", "The second section.")}, DefaultTokenRunes, DefaultSpeed))
 	update := func(msg tea.Msg) int {
