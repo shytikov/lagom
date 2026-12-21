@@ -23,6 +23,8 @@ type page struct {
 	lines   []textLine
 }
 
+const replyWordTarget = 155
+
 func (page page) start() int { return page.lines[0].start }
 func (page page) end() int   { return page.lines[len(page.lines)-1].end }
 
@@ -31,10 +33,12 @@ func paginate(sections []epub.Section, width, height int) []page {
 	var pages []page
 	for section, content := range sections {
 		current := page{section: section}
+		currentWords := 0
 		flush := func() {
 			if len(current.lines) > 0 {
 				pages = append(pages, current)
 				current = page{section: section}
+				currentWords = 0
 			}
 		}
 
@@ -71,6 +75,10 @@ func paginate(sections []epub.Section, width, height int) []page {
 				current.lines = append(current.lines, textLine{start: blank, end: blank})
 			}
 			current.lines = append(current.lines, offsetLines(lines, start)...)
+			currentWords += countWords(paragraph)
+			if currentWords >= replyWordTarget {
+				flush()
+			}
 		}
 		flush()
 	}

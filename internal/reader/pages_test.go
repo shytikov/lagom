@@ -23,6 +23,28 @@ func TestPagesKeepCompleteParagraphs(t *testing.T) {
 	}
 }
 
+func TestReplyTargetEndsAtParagraphBoundary(t *testing.T) {
+	paragraph := func(count int) string {
+		return strings.TrimSpace(strings.Repeat("word ", count))
+	}
+	first, second, third, fourth := paragraph(60), paragraph(60), paragraph(60), paragraph(20)
+	text := strings.Join([]string{first, second, third, fourth}, "\n\n")
+	pages := paginate(plainSections(text), 1000, 8)
+	got := pagePassages(text, pages)
+	want := []string{strings.Join([]string{first, second, third}, "\n\n"), fourth}
+	if !slices.Equal(got, want) {
+		t.Fatalf("reply passages = %q, want paragraphs grouped through the 155-word target: %q", got, want)
+	}
+}
+
+func TestSingleLongParagraphEndsAsAWholeReply(t *testing.T) {
+	text := strings.TrimSpace(strings.Repeat("word ", replyWordTarget+15))
+	pages := paginate(plainSections(text), 2000, 2)
+	if got := pagePassages(text, pages); !slices.Equal(got, []string{text}) {
+		t.Fatalf("long paragraph pages = %q, want the complete paragraph in one reply", got)
+	}
+}
+
 func TestLongParagraphBreaksBetweenSentences(t *testing.T) {
 	sentences := []string{"First sentence.", "Second sentence is longer than a line.", "Third sentence ends here."}
 	text := strings.Join(sentences, " ")

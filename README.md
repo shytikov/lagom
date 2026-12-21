@@ -38,7 +38,7 @@ The composer shows the title and author, because even a fake agent needs to know
 
 When you move forward, history drops a little receipt after the previous passage: how far through the book you are and an estimated time left at your average pace. Streaming and pauses count toward the estimate; rewinds don't. The footer shows the selected stream speed in tokens per second.
 
-Pages fit as many complete paragraphs as the pane allows. A paragraph too tall for one page continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
+Pages group complete paragraphs into replies of about 155 words, ending at the first paragraph boundary that reaches that target. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
 
 Press **-** to slow the stream and **+** or **=** to speed it up, even mid-page. Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. The starting rate is 50 tok/s. Use `-speed` to start anywhere from 1 to 150 tok/s.
 
