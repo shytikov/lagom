@@ -47,13 +47,29 @@ func helpRows(width int) []string {
 	return rows
 }
 
+func (r *Model) prepareHelpRows() []string {
+	width := r.frameWidth()
+	if r.helpRowsCache == nil || r.helpRowsWidth != width {
+		r.helpRowsCache = helpRows(width)
+		r.helpRowsWidth = width
+	}
+	return r.helpRowsCache
+}
+
+func (r Model) cachedHelpRows() []string {
+	if r.helpRowsCache != nil && r.helpRowsWidth == r.frameWidth() {
+		return r.helpRowsCache
+	}
+	return helpRows(r.frameWidth())
+}
+
 func (r Model) helpHeight() int { return r.transcriptHeight() - 2 }
 
 func (r *Model) scrollHelp(delta int) {
 	if !r.fits() {
 		return
 	}
-	bottom := max(0, len(helpRows(r.frameWidth()))-r.helpHeight())
+	bottom := max(0, len(r.prepareHelpRows())-r.helpHeight())
 	r.helpOffset = min(max(0, r.helpOffset+delta), bottom)
 }
 
@@ -79,7 +95,7 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 		r.helpOffset = 0
 	case tea.KeyEnd:
 		if r.fits() {
-			r.helpOffset = max(0, len(helpRows(r.frameWidth()))-r.helpHeight())
+			r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
 		}
 	case tea.KeyRunes:
 		if !msg.Paste {
@@ -93,7 +109,7 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 			case "g":
 				r.helpOffset = 0
 			case "G":
-				r.helpOffset = max(0, len(helpRows(r.frameWidth()))-r.helpHeight())
+				r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
 			}
 		}
 	}
@@ -101,7 +117,7 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (r Model) appendHelp(rows []string) []string {
-	lines := helpRows(r.frameWidth())
+	lines := r.cachedHelpRows()
 	start := min(r.helpOffset, max(0, len(lines)-r.helpHeight()))
 	rows = append(rows, title.Render("Keyboard shortcuts"), "")
 	return append(rows, lines[start:min(len(lines), start+r.helpHeight())]...)

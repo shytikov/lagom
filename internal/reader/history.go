@@ -35,7 +35,7 @@ func (r Model) currentTurn() readingTurn {
 	}
 }
 
-// Completed turns are rewrapped only when the pane width changes.
+// Reflowing rebuilds all archived text, so keep this O(history) work off the scroll and render paths.
 func (r *Model) layoutHistory() {
 	r.historyLines = r.openingRows()
 	for _, turn := range r.history {

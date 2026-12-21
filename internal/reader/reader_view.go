@@ -147,7 +147,41 @@ func (r Model) openingRows() []string {
 	return append(rows, "")
 }
 
+type liveTurnState struct {
+	width, height int
+	current       int
+	pageAnchor    int
+	revealed      int
+	streaming     bool
+}
+
+type liveTurnCache struct {
+	state liveTurnState
+	rows  []string
+	valid bool
+}
+
 func (r Model) liveTurnRows() []string {
+	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+		return nil
+	}
+	state := liveTurnState{
+		width: r.width, height: r.height, current: r.current,
+		pageAnchor: r.pageAnchor, revealed: r.revealed, streaming: r.streaming,
+	}
+	if r.liveCache != nil && r.liveCache.valid && r.liveCache.state == state {
+		return r.liveCache.rows
+	}
+	rows := r.buildLiveTurnRows()
+	if r.liveCache != nil {
+		r.liveCache.state = state
+		r.liveCache.rows = rows
+		r.liveCache.valid = true
+	}
+	return rows
+}
+
+func (r Model) buildLiveTurnRows() []string {
 	rows := []string{""}
 
 	current := r.pages[r.current]

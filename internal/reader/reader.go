@@ -34,12 +34,15 @@ type Model struct {
 	speed        int
 	tokenRunes   int
 
-	history      []readingTurn
-	seen         textLine // Text already shown in this turn, including before a resize.
-	historyLines []string // Book intro and completed turns at the current width.
-	historyTop   int      // -1 follows the live turn.
-	pace         readingPace
-	helpOffset   int // -1 hides the shortcuts panel.
+	history       []readingTurn
+	seen          textLine // Text already shown in this turn, including before a resize.
+	historyLines  []string // Book intro and completed turns at the current width.
+	historyTop    int      // -1 follows the live turn.
+	liveCache     *liveTurnCache
+	pace          readingPace
+	helpOffset    int // -1 hides the shortcuts panel.
+	helpRowsWidth int
+	helpRowsCache []string
 }
 
 // New starts with the first page when the terminal reports its size.
@@ -56,6 +59,7 @@ func New(book epub.Book, tokenRunes, speed int) Model {
 		speed:         speed,
 		tokenRunes:    tokenRunes,
 		historyTop:    -1,
+		liveCache:     &liveTurnCache{},
 		helpOffset:    -1,
 		sectionStarts: sectionStarts,
 		sectionWords:  sectionWords,
@@ -106,6 +110,9 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 			r.helpOffset = -1
 		} else {
 			r.helpOffset = 0
+			if r.fits() {
+				r.prepareHelpRows()
+			}
 		}
 		return nil
 	}
