@@ -50,7 +50,7 @@ func (r *Model) advanceStream() tea.Cmd {
 		return nil
 	}
 	nextJitter := rand.IntN(2*maxStreamJitter+1) - maxStreamJitter
-	delay := streamInterval(tokens, r.speed, nextJitter-r.streamJitter)
+	delay := randomizedStreamInterval(tokens, r.speed, nextJitter-r.streamJitter)
 	r.streamJitter = nextJitter
 	r.streamTokens = nextStreamTokens(r.speed)
 	return r.streamTick(delay)
@@ -84,6 +84,14 @@ func streamInterval(tokens, speed, jitterChange int) time.Duration {
 	// rather than adding delay to every token.
 	jitterUnit := min(time.Second/rate/100, time.Millisecond)
 	return nominal + time.Duration(jitterChange)*jitterUnit
+}
+
+func randomizedStreamInterval(tokens, speed, jitterChange int) time.Duration {
+	// Vary each burst's duration from 60% to 140% of nominal. The midpoint
+	// stays at the selected rate while individual bursts feel less mechanical.
+	scale := time.Duration(60 + rand.IntN(81))
+	delay := streamInterval(tokens, speed, jitterChange) * scale / 100
+	return max(time.Millisecond, delay)
 }
 
 // streamBurst reveals up to tokenLimit tokens. Punctuation and whitespace each
