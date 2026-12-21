@@ -19,7 +19,7 @@ go install .
 lagom "path/to/book.epub"
 ```
 
-The first page starts streaming when the session opens. **Space** or **↓** starts streaming the next page immediately; **↑** streams the previous page. Press **Enter** to finish the current stream or to show the next page instantly. **Backspace** shows the previous page instantly. Press **q** or **Ctrl+C** to quit.
+The first page starts streaming when the session opens. **Space**, **↓**, or **j** starts streaming the next page immediately; **↑** or **k** streams the previous page. While scrolled through history, **j / k** move one line. **g / G** jump to the first or latest history, and **Ctrl+u / Ctrl+d** scroll half a screen. Press **Enter** to finish the current stream or to show the next page instantly. **Backspace** shows the previous page instantly. Press **q** or **Ctrl+C** to quit.
 
 The composer shows the book title and author. Scroll up with the mouse or **Page Up** to read earlier passages and summaries in place. Use **↑ / ↓** while scrolled to move one line at a time. **Home** jumps to the start, and **End** or **Esc** returns to the latest response. Press **?** for the shortcuts panel.
 

@@ -19,7 +19,7 @@ func TestShortcutsScrollInNarrowPane(t *testing.T) {
 	}
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyEnd})
 	view := ansi.Strip(model.View())
-	if !strings.Contains(view, "q / Ctrl+C") || !strings.Contains(view, "50 tok/s") || !strings.Contains(view, "› ▌") {
+	if !strings.Contains(view, "q / Ctrl+C") || !strings.Contains(view, "50 tok/s") || !strings.Contains(view, "Example") {
 		t.Fatalf("the final shortcuts, composer and status should be visible, got %q", view)
 	}
 	for _, line := range strings.Split(view, "\n") {

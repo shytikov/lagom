@@ -10,6 +10,7 @@ import (
 var shortcutLabels = []struct{ keys, action string }{
 	{"Space / ↓ / →", "Stream the next page"},
 	{"↑ / ←", "Stream the previous page"},
+	{"j / k", "Next / previous page; history line"},
 	{"Enter", "Finish streaming or show the next page"},
 	{"Backspace", "Show the previous page"},
 	{"- / + / =", "Adjust streaming speed"},
@@ -17,6 +18,8 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"↑ / ↓", "Move one line while scrolled back"},
 	{"Page Down", "Scroll down one screen"},
 	{"Home / End", "Jump to the first or latest turn"},
+	{"g / G", "Jump to the first or latest turn"},
+	{"Ctrl+u / Ctrl+d", "Scroll history half a screen"},
 	{"Esc", "Return to the latest turn"},
 	{"? / Esc", "Close shortcuts"},
 	{"q / Ctrl+C", "Quit"},
@@ -66,8 +69,12 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 		r.scrollHelp(1)
 	case tea.KeyPgUp:
 		r.scrollHelp(-r.helpHeight())
+	case tea.KeyCtrlU:
+		r.scrollHelp(-max(1, r.helpHeight()/2))
 	case tea.KeyPgDown, tea.KeySpace, tea.KeyEnter:
 		r.scrollHelp(r.helpHeight())
+	case tea.KeyCtrlD:
+		r.scrollHelp(max(1, r.helpHeight()/2))
 	case tea.KeyHome:
 		r.helpOffset = 0
 	case tea.KeyEnd:
@@ -75,8 +82,19 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 			r.helpOffset = max(0, len(helpRows(r.frameWidth()))-r.helpHeight())
 		}
 	case tea.KeyRunes:
-		if !msg.Paste && string(msg.Runes) == "q" {
-			return tea.Quit
+		if !msg.Paste {
+			switch string(msg.Runes) {
+			case "q":
+				return tea.Quit
+			case "j":
+				r.scrollHelp(1)
+			case "k":
+				r.scrollHelp(-1)
+			case "g":
+				r.helpOffset = 0
+			case "G":
+				r.helpOffset = max(0, len(helpRows(r.frameWidth()))-r.helpHeight())
+			}
 		}
 	}
 	return nil
