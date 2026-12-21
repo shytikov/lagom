@@ -1,8 +1,12 @@
 # lagom
 
-A terminal EPUB reader with an agent-chat layout. Book text is revealed in a simulated stream, and reading works offline.
+A terminal EPUB reader dressed like an agent chat. The book does the talking; the stream just gives it a suspiciously model-like pace. Everything runs offline.
 
 Between `less` and `more` is `lagom`: a Swedish word for just the right amount. That's the reading pace we're after, and it makes a rather nice command name.
+
+## Why
+
+AI forced us back to reading, then made everything feel like another prompt. We missed the old-fashioned magic: a book, a page, and nobody asking what we want next. lagom brings page-turning into the terminal we already use, then lets the book take over. That's the bit we're fixing.
 
 ## Run
 
@@ -19,20 +23,32 @@ go install .
 lagom "path/to/book.epub"
 ```
 
-The first page starts streaming when the session opens. **Space**, **↓**, or **j** starts streaming the next page immediately; **↑** or **k** streams the previous page. While scrolled through history, **j / k** move one line. **g / G** jump to the first or latest history, and **Ctrl+u / Ctrl+d** scroll half a screen. Press **Enter** to finish the current stream or to show the next page instantly. **Backspace** shows the previous page instantly. Press **q** or **Ctrl+C** to quit.
+The first page starts streaming as soon as the session opens. **Space**, **↓**, or **j** streams the next page; **↑** or **k** streams the previous one. While scrolled through history, **j / k** move one line. **g / G** jump to the first or latest history, and **Ctrl+u / Ctrl+d** scroll half a screen. **Enter** finishes the current stream or flips instantly to the next page. **Backspace** flips back. **q** or **Ctrl+C** closes the book.
 
-The composer shows the book title and author. Scroll up with the mouse or **Page Up** to read earlier passages and summaries in place. Use **↑ / ↓** while scrolled to move one line at a time. **Home** jumps to the start, and **End** or **Esc** returns to the latest response. Press **?** for the shortcuts panel.
+The composer shows the title and author, because even a fake agent needs to know what it's reading. Scroll up with the mouse or **Page Up** to revisit earlier passages and summaries. **↑ / ↓** move one line at a time while you're back there. **Home** jumps to the beginning; **End** or **Esc** brings you back to the latest page. Press **?** for the shortcuts panel.
 
-When you move forward, history appends a separate summary after the previous passage with book percentage and the estimated time remaining at your average pace. The footer shows the selected stream speed in tokens per second. Reading pace includes streaming and pauses and skips backward turns.
+When you move forward, history drops a little receipt after the previous passage: how far through the book you are and an estimated time left at your average pace. Streaming and pauses count toward the estimate; rewinds don't. The footer shows the selected stream speed in tokens per second.
 
-Pages fit as many complete paragraphs as the pane allows. A paragraph too tall for one page continues at a sentence break when possible. The status line shows your position as a percentage of the book text, so it tracks the text even as pages reflow.
+Pages fit as many complete paragraphs as the pane allows. A paragraph too tall for one page continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
 
-Press **-** to slow down the stream and **+** or **=** to speed it up, even mid-response. Text arrives in uneven bursts around the selected rate: usually one or two tokens, with occasional larger bursts. The starting rate defaults to 50 tok/s. Use `-speed` to start at any whole number from 1 to 150 tok/s.
+Press **-** to slow the stream and **+** or **=** to speed it up, even mid-page. Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. The starting rate is 50 tok/s. Use `-speed` to start anywhere from 1 to 150 tok/s.
 
-A simulated text token targets five Unicode code points on average, with varied lengths. Spaces and punctuation each form their own token. Set a different target size with `-token-runes`. Pass both options before the EPUB path.
+A simulated token aims for five Unicode code points on average, with varied lengths. Spaces and punctuation each get their own token. To change the token size (yes, we know), use `-token-runes`. Put options before the EPUB path.
 
 ```sh
 lagom -speed 50 -token-runes 3 "path/to/book.epub"
 ```
 
-`lagom` shows the main text of DRM-free EPUBs in their declared reading order and sizes pages to the terminal. It formats chapter headings and subheadings, and shows image alt text when available.
+The reader follows the EPUB's declared reading order, formats chapter headings and subheadings, and shows image alt text when available. It handles DRM-free books and fits pages to your terminal. Bring a book; the terminal will bring the drama.
+
+## FAQ
+
+### Was AI used to write this tool?
+
+Of course, silly. We're fighting slop with slop. AI helped build the reader; the book itself stays untouched and comes straight from your EPUB. No summaries, rewrites, or robot book reports.
+
+### Does the reader have AI features?
+
+Unfortunately, no. The reader runs locally and streams your EPUB with a little theatrical timing. No model is hiding under the desk.
+
+So there's no BYOK (Bring Your Own Key). This is BYOB: Bring Your Own Book. Bring the book; we'll bring the suspiciously AI-looking terminal vibes.
