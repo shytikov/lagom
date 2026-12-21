@@ -16,6 +16,15 @@ With Go 1.24 or later, from this checkout:
 go run . "path/to/book.epub"
 ```
 
+`lagom` can also page plain text from standard input. Pass `-` as the source so keyboard controls still come from your terminal:
+
+```sh
+cat notes.txt | lagom -
+git log --oneline | lagom -
+```
+
+Piped input is read to completion before the reader opens. Its title is shown as “Standard input”; EPUB metadata and heading formatting are not available in this mode.
+
 To install the `lagom` command from the checkout:
 
 ```sh
@@ -33,7 +42,7 @@ Pages fit as many complete paragraphs as the pane allows. A paragraph too tall f
 
 Press **-** to slow the stream and **+** or **=** to speed it up, even mid-page. Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. The starting rate is 50 tok/s. Use `-speed` to start anywhere from 1 to 150 tok/s.
 
-A simulated token aims for five Unicode code points on average, with varied lengths. Spaces and punctuation each get their own token. To change the token size (yes, we know), use `-token-runes`. Put options before the EPUB path.
+A simulated token aims for five Unicode code points on average, with varied lengths. Spaces and punctuation each get their own token. To change the token size (yes, we know), use `-token-runes`. Put options before the source path.
 
 ```sh
 lagom -speed 50 -token-runes 3 "path/to/book.epub"

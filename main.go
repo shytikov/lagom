@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -13,16 +15,16 @@ import (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stderr))
 }
 
-func run(args []string, stderr io.Writer) int {
+func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	tokenRunes := flags.Int("token-runes", reader.DefaultTokenRunes, "average target runes per text token")
 	speed := flags.Int("speed", reader.DefaultSpeed, "starting speed in tokens per second")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "EPUB reader\n\nUsage: lagom [options] <book.epub>")
+		fmt.Fprintln(stderr, "EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       command | lagom [options] -")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -44,13 +46,47 @@ func run(args []string, stderr io.Writer) int {
 		return 2
 	}
 
-	book, err := epub.Open(flags.Arg(0))
+	book, err := openBook(flags.Arg(0), stdin)
 	if err == nil {
-		_, err = tea.NewProgram(reader.New(book, *tokenRunes, *speed), tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
+		options := []tea.ProgramOption{tea.WithAltScreen(), tea.WithMouseCellMotion()}
+		if flags.Arg(0) == "-" {
+			// stdin carries the book; Bubble Tea reads keyboard input from the TTY.
+			options = append(options, tea.WithInputTTY())
+		}
+		_, err = tea.NewProgram(reader.New(book, *tokenRunes, *speed), options...).Run()
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
 		return 1
 	}
 	return 0
+}
+
+func openBook(source string, stdin io.Reader) (epub.Book, error) {
+	if source != "-" {
+		return epub.Open(source)
+	}
+	data, err := io.ReadAll(stdin)
+	if err != nil {
+		return epub.Book{}, fmt.Errorf("read standard input: %w", err)
+	}
+	input := strings.ReplaceAll(string(data), "\r\n", "\n")
+	input = strings.ReplaceAll(input, "\r", "\n")
+	text := strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n':
+			return r
+		case r == '\t':
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		default:
+			return r
+		}
+	}, input)
+	text = strings.TrimSpace(text)
+	return epub.Book{
+		Title:    "Standard input",
+		Sections: []epub.Section{{Text: text}},
+	}, nil
 }
