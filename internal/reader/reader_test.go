@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"math/rand/v2"
 	"strings"
 	"testing"
 
@@ -9,6 +10,10 @@ import (
 
 	"github.com/shytikov/lagom/internal/epub"
 )
+
+func seededRandom(seed uint64) *rand.Rand {
+	return rand.New(rand.NewPCG(seed, seed+1))
+}
 
 func plainSections(texts ...string) []epub.Section {
 	sections := make([]epub.Section, len(texts))
@@ -39,7 +44,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if r.revealed <= r.pages[0].start() || r.revealed >= r.pages[0].end() {
 		t.Fatal("first tick should reveal part of the page")
 	}
-	if view := ansi.Strip(r.View()); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "▍") || strings.Contains(view, "Reading ahead…") {
+	if view := ansi.Strip(r.View()); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") || strings.Contains(view, "Reading ahead…") {
 		t.Fatal("the streaming marker should follow the text as soon as the response begins")
 	}
 	r = update(tea.KeyMsg{Type: tea.KeyDown})
@@ -60,7 +65,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if r.streaming || r.revealed != current.end() {
 		t.Fatal("Enter should reveal the rest of the page")
 	}
-	if strings.Contains(ansi.Strip(r.View()), "▍") {
+	if strings.Contains(ansi.Strip(r.View()), "█") {
 		t.Fatal("the streaming marker should disappear when the response completes")
 	}
 	rows := strings.Split(r.View(), "\n")
@@ -79,7 +84,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 		t.Fatal("resizing repeatedly should keep the original reading position on screen")
 	}
 	rows = strings.Split(r.View(), "\n")
-	if got, want := strings.TrimSpace(ansi.Strip(rows[r.height-3])), strings.Repeat("─", r.frameWidth()); got != want {
+	if got, want := strings.TrimSpace(ansi.Strip(rows[r.height-2])), strings.Repeat("─", r.frameWidth()); got != want {
 		t.Fatalf("composer divider should span the resized frame, got %q", got)
 	}
 	firstLine := current.lines[0]
@@ -108,12 +113,12 @@ func TestStreamBurstKeepsWhitespaceAndPunctuationSeparate(t *testing.T) {
 		{"e\u0301x", "e\u0301", 1, 1},
 		{"👩‍💻x", "👩‍💻", 1, 1},
 	} {
-		size, tokens := streamBurst(sample.text, sample.limit, sample.runes)
+		size, tokens := streamBurst(sample.text, sample.limit, sample.runes, seededRandom(42))
 		if got := sample.text[:size]; got != sample.prefix || tokens != 1 {
 			t.Errorf("burst for %q = %q (%d tokens), want %q (1 token)", sample.text, got, tokens, sample.prefix)
 		}
 	}
-	size, tokens := streamBurst("hello world", 1, DefaultTokenRunes)
+	size, tokens := streamBurst("hello world", 1, DefaultTokenRunes, seededRandom(42))
 	if got := "hello world"[:size]; strings.Contains(got, " ") || tokens != 1 {
 		t.Errorf("one text token = %q (%d tokens), want no spaces and one token", got, tokens)
 	}
@@ -154,6 +159,31 @@ func TestQuickPageTurns(t *testing.T) {
 	}
 }
 
+func TestChangeSpeedFromCustomLaunchRate(t *testing.T) {
+	for _, test := range []struct {
+		start, direction, want int
+	}{
+		{start: 60, direction: -1, want: 50},
+		{start: 60, direction: 1, want: 75},
+		{start: 25, direction: -1, want: 20},
+		{start: 25, direction: 1, want: 35},
+	} {
+		model := New(epub.Book{}, DefaultTokenRunes, test.start)
+		model.changeSpeed(test.direction)
+		if model.speed != test.want {
+			t.Errorf("speed %d with direction %d = %d, want %d", test.start, test.direction, model.speed, test.want)
+		}
+	}
+}
+
+func TestEmptyBookResizeDoesNotStartStream(t *testing.T) {
+	model := New(epub.Book{}, DefaultTokenRunes, DefaultSpeed)
+	if cmd := model.resize(80, 20); cmd != nil || len(model.pages) != 0 || model.streaming {
+		t.Fatalf("empty book resize = pages %d, streaming %t, command %t; want no pages or stream", len(model.pages), model.streaming, cmd != nil)
+	}
+	_ = model.View()
+}
+
 func TestReadingPercentUsesTextProgress(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("Short.", "The second section.")}, DefaultTokenRunes, DefaultSpeed))
 	update := func(msg tea.Msg) int {
@@ -177,9 +207,12 @@ func TestReadingPercentUsesTextProgress(t *testing.T) {
 func TestSpeedControlsAtMinimumWidth(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("One word at a time.")}, 3, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
+	reading := model.(Model)
+	reading.rng = seededRandom(42)
+	model = reading
 	model, _ = model.Update(streamTickMsg(model.(Model).streamID))
-	if got := model.(Model).revealed; got != 3 {
-		t.Fatalf("first burst revealed %d bytes, want 3", got)
+	if got := model.(Model).revealed; got < 2 || got > 4 {
+		t.Fatalf("first variable token revealed %d bytes, want 2 to 4", got)
 	}
 	for _, step := range []struct{ keys, rate string }{
 		{"", "50 tok/s"},

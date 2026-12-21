@@ -1,7 +1,6 @@
 package reader
 
 import (
-	"math/rand/v2"
 	"slices"
 	"time"
 	"unicode"
@@ -24,6 +23,10 @@ var streamSpeeds = [...]int{MinSpeed, 2, 5, 10, 20, 35, DefaultSpeed, 75, 100, M
 
 type streamTickMsg int
 
+type randomSource interface {
+	IntN(int) int
+}
+
 func (r *Model) startStream() tea.Cmd {
 	r.pageAnchor = r.pages[r.current].start()
 	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
@@ -43,20 +46,20 @@ func (r *Model) streamTick(delay time.Duration) tea.Cmd {
 func (r *Model) advanceStream() tea.Cmd {
 	current := r.pages[r.current]
 	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
-	size, tokens := streamBurst(text, r.streamTokens, r.tokenRunes)
+	size, tokens := streamBurst(text, r.streamTokens, r.tokenRunes, r.rng)
 	r.revealed += size
 	if r.revealed >= current.end() {
 		r.finishStream()
 		return nil
 	}
-	nextJitter := rand.IntN(2*maxStreamJitter+1) - maxStreamJitter
-	delay := randomizedStreamInterval(tokens, r.speed, nextJitter-r.streamJitter)
+	nextJitter := r.rng.IntN(2*maxStreamJitter+1) - maxStreamJitter
+	delay := randomizedStreamInterval(tokens, r.speed, nextJitter-r.streamJitter, r.rng)
 	r.streamJitter = nextJitter
-	r.streamTokens = nextStreamTokens(r.speed)
+	r.streamTokens = nextStreamTokens(r.speed, r.rng)
 	return r.streamTick(delay)
 }
 
-func nextStreamTokens(speed int) int {
+func nextStreamTokens(speed int, rng randomSource) int {
 	// At slow rates, release single tokens so the text doesn't sit still for seconds.
 	if speed < 10 {
 		return 1
@@ -86,17 +89,17 @@ func streamInterval(tokens, speed, jitterChange int) time.Duration {
 	return nominal + time.Duration(jitterChange)*jitterUnit
 }
 
-func randomizedStreamInterval(tokens, speed, jitterChange int) time.Duration {
+func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource) time.Duration {
 	// Vary each burst's duration from 60% to 140% of nominal. The midpoint
 	// stays at the selected rate while individual bursts feel less mechanical.
-	scale := time.Duration(60 + rand.IntN(81))
+	scale := time.Duration(60 + rng.IntN(81))
 	delay := streamInterval(tokens, speed, jitterChange) * scale / 100
 	return max(time.Millisecond, delay)
 }
 
 // streamBurst reveals up to tokenLimit tokens. Punctuation and whitespace each
 // form their own token; other text tokens vary around the configured rune size.
-func streamBurst(text string, tokenLimit, targetRunes int) (size, tokens int) {
+func streamBurst(text string, tokenLimit, targetRunes int, rng randomSource) (size, tokens int) {
 	graphemes := uniseg.NewGraphemes(text)
 	pending := ""
 	hasPending := false
@@ -120,7 +123,7 @@ func streamBurst(text string, tokenLimit, targetRunes int) (size, tokens int) {
 			tokens++
 			continue
 		}
-		limit := variableTokenRunes(targetRunes, len(text))
+		limit := variableTokenRunes(targetRunes, len(text), rng)
 		runes := 0
 		for {
 			size += len(cluster)
@@ -152,7 +155,7 @@ func standaloneToken(cluster string) bool {
 	return false
 }
 
-func variableTokenRunes(targetRunes, availableRunes int) int {
+func variableTokenRunes(targetRunes, availableRunes int, rng randomSource) int {
 	targetRunes = min(max(1, targetRunes), max(1, availableRunes))
 	if targetRunes == 1 {
 		return 1
@@ -160,11 +163,11 @@ func variableTokenRunes(targetRunes, availableRunes int) int {
 	spread := max(1, targetRunes/2)
 	minimum := max(1, targetRunes-spread)
 	maximum := min(availableRunes, targetRunes+spread)
-	return minimum + rand.IntN(maximum-minimum+1)
+	return minimum + rng.IntN(maximum-minimum+1)
 }
 
 func (r *Model) finishStream() {
-	if len(r.pages) > 0 {
+	if r.current >= 0 && r.current < len(r.pages) {
 		r.revealed = r.pages[r.current].end()
 	}
 	r.streaming = false

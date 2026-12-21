@@ -2,6 +2,7 @@
 package reader
 
 import (
+	"math/rand/v2"
 	"sort"
 	"time"
 
@@ -27,6 +28,7 @@ type Model struct {
 	revealed     int // Byte offset in the current section.
 	streaming    bool
 	streamID     int // Identifies the response each pending tick belongs to.
+	rng          randomSource
 	streamTokens int // Number of simulated tokens in the next release.
 	streamJitter int // Offset of the last release from its nominal timing.
 	speed        int
@@ -50,6 +52,7 @@ func New(book epub.Book, tokenRunes, speed int) Model {
 	}
 	return Model{
 		book:          book,
+		rng:           rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		speed:         speed,
 		tokenRunes:    tokenRunes,
 		historyTop:    -1,
@@ -238,11 +241,9 @@ func (r *Model) turnPage(target int, submittedAt time.Time) {
 	turn.words = countWords(turn.text)
 	turn.readPercent = r.progressAtTurn(turn)
 	turn.elapsed = submittedAt.Sub(turn.startedAt)
-	turn.wpm = (readingPace{words: turn.words, elapsed: turn.elapsed}).wordsPerMinute()
 	if target > r.current && !r.streaming {
 		// Update the cumulative weighted pace before snapshotting this turn's ETA.
 		r.pace.record(turn.text, turn.elapsed)
-		turn.wpm = r.pace.wordsPerMinute()
 		turn.finishIn = r.projectedFinish(turn)
 	}
 	r.history = append(r.history, turn)

@@ -55,14 +55,14 @@ func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 	}
 }
 
-func TestHistoryKeepsOnlyRevealedText(t *testing.T) {
+func TestPageTurnArchivesFinishedPage(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First section.", "Second section.")}, DefaultTokenRunes, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 	r := model.(Model)
 	model, _ = model.Update(streamTickMsg(r.streamID))
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
 	r = model.(Model)
-	if len(r.history) != 1 || r.history[0].startedAt.IsZero() || r.history[0].text != "First" {
-		t.Fatalf("history should save the turn start and revealed prefix, got %+v", r.history)
+	if len(r.history) != 1 || r.history[0].startedAt.IsZero() || r.history[0].text != "First section." {
+		t.Fatalf("turning pages should finish and archive the complete current page, got %+v", r.history)
 	}
 }

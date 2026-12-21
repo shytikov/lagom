@@ -17,7 +17,6 @@ type readingTurn struct {
 	words       int
 	readPercent int
 	elapsed     time.Duration
-	wpm         int
 	finishIn    time.Duration
 }
 

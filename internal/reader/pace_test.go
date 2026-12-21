@@ -24,8 +24,8 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	}
 	view := ansi.Strip(model.View())
 	rows := strings.Split(view, "\n")
-	if !strings.Contains(view, "8 wpm") || strings.Contains(rows[len(rows)-1], "wpm") {
-		t.Fatal("reading pace should stay in history and not appear in the status line")
+	if !strings.Contains(view, "finish in ~") || strings.Contains(rows[len(rows)-1], "wpm") {
+		t.Fatal("the history should show its finish estimate, not the raw pace")
 	}
 
 	model.turnPage(2, start.Add(time.Minute))
