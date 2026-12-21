@@ -46,6 +46,7 @@ func (r *Model) startStream() tea.Cmd {
 	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
 	r.revealed = r.pageAnchor
 	r.streamID++
+	r.workFrame = 0
 	r.streamTokens = 1
 	r.streamJitter = 0
 	r.streaming = true

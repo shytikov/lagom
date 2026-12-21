@@ -24,7 +24,7 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	tokenRunes := flags.Int("token-runes", reader.DefaultTokenRunes, "average target runes per text token")
 	speed := flags.Int("speed", reader.DefaultSpeed, "starting speed in tokens per second")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       command | lagom [options] -")
+		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       command | lagom [options] -")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {

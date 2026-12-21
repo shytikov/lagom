@@ -103,6 +103,21 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	}
 }
 
+func TestStreamingSpinnerUsesBookIndicator(t *testing.T) {
+	model := New(epub.Book{Title: "Example"}, DefaultTokenRunes, DefaultSpeed)
+	model.width, model.height = 80, 20
+	model.streaming, model.workFrame = true, 2
+	view := ansi.Strip(model.View())
+	if !strings.Contains(view, "⠹ Example") || strings.Contains(view, "Working") {
+		t.Fatalf("streaming header = %q, want spinner before title and no Working label", view)
+	}
+	model.streaming = false
+	view = ansi.Strip(model.View())
+	if !strings.Contains(view, "› Example") {
+		t.Fatalf("idle header = %q, want chevron before title", view)
+	}
+}
+
 func TestStreamBurstKeepsWhitespaceAndPunctuationSeparate(t *testing.T) {
 	for _, sample := range []struct {
 		text, prefix string

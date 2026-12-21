@@ -22,6 +22,7 @@ const (
 )
 
 var (
+	streamSpinner  = [...]string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 	accent         = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#805217", Dark: "#E5B871"})
 	dim            = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#616773", Dark: "#929BAE"})
 	faint          = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#747783", Dark: "#7D8594"})
@@ -74,9 +75,14 @@ func (r Model) View() string {
 	}
 	bookInfo = ansi.Truncate(bookInfo, max(0, width-3), "…")
 	bookLine := title.Render(bookInfo)
+	upperRule := faint.Render(strings.Repeat("─", width))
+	bookIndicator := "›"
+	if r.streaming {
+		bookIndicator = streamSpinner[r.workFrame%len(streamSpinner)]
+	}
 	rows = append(rows,
-		faint.Render(strings.Repeat("─", width)),
-		accent.Render("› ")+bookLine,
+		upperRule,
+		accent.Render(bookIndicator+" ")+bookLine,
 		faint.Render(strings.Repeat("─", width)),
 		r.footer(width),
 	)
@@ -285,7 +291,7 @@ func appendTurnStats(rows []string, turn readingTurn, width int) []string {
 		if i == 0 {
 			prefix = "  ↳ "
 		}
-		rows = append(rows, faint.Render(prefix+summary[line.start:line.end]))
+		rows = append(rows, faint.Italic(true).Render(prefix+summary[line.start:line.end]))
 	}
 	return rows
 }

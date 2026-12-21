@@ -25,11 +25,11 @@ git log --oneline | lagom -
 
 Piped input is read to completion before the reader opens. Its title is shown as “Standard input”; EPUB metadata and heading formatting are not available in this mode.
 
-To install the `lagom` command from the checkout:
+To build the `lagom` command from the checkout:
 
 ```sh
-go install .
-lagom "path/to/book.epub"
+go build -o lagom .
+./lagom "path/to/book.epub"
 ```
 
 The first page starts streaming as soon as the session opens. **Space**, **↓**, or **j** streams the next page; **↑** or **k** streams the previous one. While scrolled through history, **j / k** move one line. **g / G** jump to the first or latest history, and **Ctrl+u / Ctrl+d** scroll half a screen. **Enter** finishes the current stream or flips instantly to the next page. **Backspace** flips back. **q** or **Ctrl+C** closes the book.

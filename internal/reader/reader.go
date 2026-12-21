@@ -28,6 +28,7 @@ type Model struct {
 	revealed     int // Byte offset in the current section.
 	streaming    bool
 	streamID     int // Identifies the response each pending tick belongs to.
+	workFrame    int
 	rng          randomSource
 	streamTokens int // Number of simulated tokens in the next release.
 	burstBytes   int
@@ -94,6 +95,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return r, cmd
 	case streamTickMsg:
 		if int(msg) == r.streamID && r.streaming {
+			r.workFrame++
 			cmd := r.advanceStream()
 			return r, cmd
 		}
