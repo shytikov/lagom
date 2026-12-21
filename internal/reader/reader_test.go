@@ -1,0 +1,198 @@
+package reader
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/shytikov/lagom/internal/epub"
+)
+
+func plainSections(texts ...string) []epub.Section {
+	sections := make([]epub.Section, len(texts))
+	for i, text := range texts {
+		sections[i].Text = text
+	}
+	return sections
+}
+
+func TestReaderStagesStreamsAndResizes(t *testing.T) {
+	paragraph := strings.TrimSpace(strings.Repeat("These words come from the book. 世界 👩‍💻 ", 10))
+	content := strings.Repeat(paragraph+"\n\n", 12)
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections(content, "Second chapter.")}, DefaultTokenRunes, DefaultSpeed))
+	update := func(msg tea.Msg) Model {
+		t.Helper()
+		model, _ = model.Update(msg)
+		return model.(Model)
+	}
+
+	r := update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if !r.streaming || r.revealed != 0 {
+		t.Fatal("first page should be ready to stream")
+	}
+	if view := ansi.Strip(r.View()); !strings.Contains(view, "◆  Reading ahead…") || strings.Contains(view, "These words") {
+		t.Fatal("the response should show a waiting indicator before revealing book text")
+	}
+	r = update(streamTickMsg(r.streamID))
+	if r.revealed <= r.pages[0].start() || r.revealed >= r.pages[0].end() {
+		t.Fatal("first tick should reveal part of the page")
+	}
+	if view := ansi.Strip(r.View()); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "▍") || strings.Contains(view, "Reading ahead…") {
+		t.Fatal("the streaming marker should follow the text as soon as the response begins")
+	}
+	r = update(tea.KeyMsg{Type: tea.KeyDown})
+	if r.current != 1 || !r.streaming || r.turnAt.IsZero() {
+		t.Fatal("Down should immediately start streaming the next page without a prompt")
+	}
+	view := ansi.Strip(r.View())
+	if !strings.Contains(view, "Example") || strings.Contains(view, "Let’s read") {
+		t.Fatal("the composer should show book information instead of a generated prompt")
+	}
+	anchor := r.pages[r.current].start()
+	r = update(tea.WindowSizeMsg{Width: 45, Height: 16})
+	current := r.pages[r.current]
+	if current.start() > anchor || current.end() < anchor {
+		t.Fatal("resizing should keep the prior reading position on screen")
+	}
+	r = update(tea.KeyMsg{Type: tea.KeyEnter})
+	if r.streaming || r.revealed != current.end() {
+		t.Fatal("Enter should reveal the rest of the page")
+	}
+	if strings.Contains(ansi.Strip(r.View()), "▍") {
+		t.Fatal("the streaming marker should disappear when the response completes")
+	}
+	rows := strings.Split(r.View(), "\n")
+	if len(rows) != r.height {
+		t.Fatalf("view has %d rows, want %d", len(rows), r.height)
+	}
+	for _, row := range rows {
+		if ansi.StringWidth(row) > r.width {
+			t.Fatalf("row exceeds terminal width: %q", row)
+		}
+	}
+
+	r = update(tea.WindowSizeMsg{Width: 160, Height: 20})
+	current = r.pages[r.current]
+	if current.start() > anchor || current.end() < anchor {
+		t.Fatal("resizing repeatedly should keep the original reading position on screen")
+	}
+	rows = strings.Split(r.View(), "\n")
+	if got, want := strings.TrimSpace(ansi.Strip(rows[r.height-3])), strings.Repeat("─", r.frameWidth()); got != want {
+		t.Fatalf("composer divider should span the resized frame, got %q", got)
+	}
+	firstLine := current.lines[0]
+	if width := ansi.StringWidth(content[firstLine.start:firstLine.end]); width <= 86 {
+		t.Fatalf("book text should reflow across the wider pane, got %d columns", width)
+	}
+
+	r = update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if current := r.pages[r.current]; r.current != 1 || current.start() != anchor {
+		t.Fatal("restoring the original terminal size should restore the original page")
+	}
+
+	r = update(tea.KeyMsg{Type: tea.KeyUp})
+	if r.current != 0 || !r.streaming {
+		t.Fatal("Up should immediately stream the previous page without a prompt")
+	}
+}
+
+func TestStreamBurstKeepsWhitespaceAndPunctuationSeparate(t *testing.T) {
+	for _, sample := range []struct {
+		text, prefix string
+		limit, runes int
+	}{
+		{" ", " ", 1, 5},
+		{",!", ",", 1, 5},
+		{"e\u0301x", "e\u0301", 1, 1},
+		{"👩‍💻x", "👩‍💻", 1, 1},
+	} {
+		size, tokens := streamBurst(sample.text, sample.limit, sample.runes)
+		if got := sample.text[:size]; got != sample.prefix || tokens != 1 {
+			t.Errorf("burst for %q = %q (%d tokens), want %q (1 token)", sample.text, got, tokens, sample.prefix)
+		}
+	}
+	size, tokens := streamBurst("hello world", 1, DefaultTokenRunes)
+	if got := "hello world"[:size]; strings.Contains(got, " ") || tokens != 1 {
+		t.Errorf("one text token = %q (%d tokens), want no spaces and one token", got, tokens)
+	}
+}
+
+func TestQuickPageTurns(t *testing.T) {
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")}, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	if r := model.(Model); r.current != 0 || !r.streaming {
+		t.Fatal("Backspace at the start should leave the opening stream alone")
+	}
+	for _, step := range []struct {
+		key  tea.KeyType
+		page int
+	}{
+		{tea.KeyEnter, 0},
+		{tea.KeyEnter, 1},
+		{tea.KeyEnter, 1},
+		{tea.KeyBackspace, 0},
+		{tea.KeyBackspace, 0},
+	} {
+		var cmd tea.Cmd
+		model, cmd = model.Update(tea.KeyMsg{Type: step.key})
+		r := model.(Model)
+		if cmd != nil || r.current != step.page || r.streaming || r.revealed != r.pages[step.page].end() {
+			t.Fatalf("%v should reveal page %d immediately, got page %d (streaming: %t)", step.key, step.page, r.current, r.streaming)
+		}
+	}
+
+	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
+	tick := streamTickMsg(model.(Model).streamID)
+	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	model, _ = model.Update(tick)
+	r := model.(Model)
+	if r.current != 0 || r.streaming || r.revealed != r.pages[0].end() {
+		t.Fatal("Backspace should reveal the previous page during a stream")
+	}
+}
+
+func TestReadingPercentUsesTextProgress(t *testing.T) {
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("Short.", "The second section.")}, DefaultTokenRunes, DefaultSpeed))
+	update := func(msg tea.Msg) int {
+		model, _ = model.Update(msg)
+		return model.(Model).readingPercent()
+	}
+	if got := update(tea.WindowSizeMsg{Width: 80, Height: 20}); got != 0 {
+		t.Fatalf("opening progress = %d%%, want 0%%", got)
+	}
+	if got := update(tea.KeyMsg{Type: tea.KeyEnter}); got != 24 {
+		t.Fatalf("first section progress = %d%%, want 24%%", got)
+	}
+	if got := update(tea.WindowSizeMsg{Width: 40, Height: 14}); got != 24 {
+		t.Fatalf("resized progress = %d%%, want 24%%", got)
+	}
+	if got := update(tea.KeyMsg{Type: tea.KeyEnter}); got != 100 {
+		t.Fatalf("end progress = %d%%, want 100%%", got)
+	}
+}
+
+func TestSpeedControlsAtMinimumWidth(t *testing.T) {
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("One word at a time.")}, 3, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
+	model, _ = model.Update(streamTickMsg(model.(Model).streamID))
+	if got := model.(Model).revealed; got != 3 {
+		t.Fatalf("first burst revealed %d bytes, want 3", got)
+	}
+	for _, step := range []struct{ keys, rate string }{
+		{"", "50 tok/s"},
+		{"----------------", "1 tok/s"},
+		{"+++++++++", "150 tok/s"},
+		{"++", "150 tok/s"},
+		{"-", "100 tok/s"},
+	} {
+		model, _ = model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(step.keys)})
+		rows := strings.Split(ansi.Strip(model.View()), "\n")
+		footer := rows[len(rows)-1]
+		if !strings.Contains(footer, step.rate) || ansi.StringWidth(footer) > minWidth {
+			t.Fatalf("footer = %q, want rate %q within %d columns", footer, step.rate, minWidth)
+		}
+	}
+}

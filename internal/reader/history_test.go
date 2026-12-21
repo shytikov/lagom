@@ -1,0 +1,68 @@
+package reader
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/shytikov/lagom/internal/epub"
+)
+
+func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
+	sections := []string{"First section.", "Second section.", "Third section."}
+	model := tea.Model(New(epub.Book{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}, DefaultTokenRunes, DefaultSpeed))
+	update := func(msg tea.Msg) Model {
+		model, _ = model.Update(msg)
+		return model.(Model)
+	}
+
+	r := update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if view := ansi.Strip(r.View()); !strings.Contains(view, "Example title") || !strings.Contains(view, "Example author") {
+		t.Fatalf("the opening transcript should identify the book, got %q", view)
+	}
+	update(tea.KeyMsg{Type: tea.KeyEnter})
+	update(tea.KeyMsg{Type: tea.KeyEnter})
+	r = update(tea.KeyMsg{Type: tea.KeyEnter})
+	view := ansi.Strip(r.View())
+	if !strings.Contains(view, "Second section.") || !strings.Contains(view, "Third section.") || !strings.Contains(view, "Example title · Example author") {
+		t.Fatalf("earlier responses and the composer should be visible with the current page, got %q", view)
+	}
+	update(tea.WindowSizeMsg{Width: 80, Height: 10})
+	r = update(tea.KeyMsg{Type: tea.KeyHome})
+	if view := ansi.Strip(r.View()); len(r.history) == 0 || !strings.Contains(view, "Example title") ||
+		strings.Contains(view, "Third section.") {
+		t.Fatalf("scrolling up should show earlier responses and keep the composer visible, got %q", view)
+	}
+	update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	r = update(tea.KeyMsg{Type: tea.KeyEscape})
+	if r.historyTop != 0 || !strings.Contains(ansi.Strip(r.View()), "Example title") {
+		t.Fatal("closing shortcuts should retain the transcript scroll position")
+	}
+
+	update(tea.WindowSizeMsg{Width: 32, Height: 5})
+	r = update(tea.WindowSizeMsg{Width: 32, Height: 10})
+	for _, line := range strings.Split(r.View(), "\n") {
+		if ansi.StringWidth(line) > 32 {
+			t.Fatalf("history line exceeds the resized terminal width: %q", line)
+		}
+	}
+	r = update(tea.KeyMsg{Type: tea.KeyEnd})
+	view = ansi.Strip(r.View())
+	if r.historyTop >= 0 || r.current != 2 || !strings.Contains(view, "Third section.") || !strings.Contains(view, "Example title") {
+		t.Fatal("End should scroll back to the current reading page")
+	}
+}
+
+func TestHistoryKeepsOnlyRevealedText(t *testing.T) {
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First section.", "Second section.")}, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
+	r := model.(Model)
+	model, _ = model.Update(streamTickMsg(r.streamID))
+	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
+	r = model.(Model)
+	if len(r.history) != 1 || r.history[0].startedAt.IsZero() || r.history[0].text != "First" {
+		t.Fatalf("history should save the turn start and revealed prefix, got %+v", r.history)
+	}
+}

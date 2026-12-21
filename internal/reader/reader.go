@@ -1,0 +1,276 @@
+// Package reader implements the terminal reading session as a Bubble Tea model.
+package reader
+
+import (
+	"sort"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/shytikov/lagom/internal/epub"
+)
+
+// Model tracks the current page, simulated response, and session transcript.
+type Model struct {
+	book epub.Book
+
+	width, height int
+	pages         []page
+	sectionStarts []int
+	sectionWords  []int
+	totalWords    int
+	current       int
+	pageAnchor    int
+
+	turnAt time.Time
+
+	revealed     int // Byte offset in the current section.
+	streaming    bool
+	streamID     int // Identifies the response each pending tick belongs to.
+	streamTokens int // Number of simulated tokens in the next release.
+	streamJitter int // Offset of the last release from its nominal timing.
+	speed        int
+	tokenRunes   int
+
+	history      []readingTurn
+	seen         textLine // Text already shown in this turn, including before a resize.
+	historyLines []string // Book intro and completed turns at the current width.
+	historyTop   int      // -1 follows the live turn.
+	pace         readingPace
+	helpOffset   int // -1 hides the shortcuts panel.
+}
+
+// New starts with the first page when the terminal reports its size.
+func New(book epub.Book, tokenRunes, speed int) Model {
+	sectionStarts := make([]int, len(book.Sections)+1)
+	sectionWords := make([]int, len(book.Sections)+1)
+	for i, section := range book.Sections {
+		sectionStarts[i+1] = sectionStarts[i] + len(section.Text)
+		sectionWords[i+1] = sectionWords[i] + countWords(section.Text)
+	}
+	return Model{
+		book:          book,
+		speed:         speed,
+		tokenRunes:    tokenRunes,
+		historyTop:    -1,
+		helpOffset:    -1,
+		sectionStarts: sectionStarts,
+		sectionWords:  sectionWords,
+		totalWords:    sectionWords[len(sectionWords)-1],
+	}
+}
+
+func (Model) Init() tea.Cmd { return nil }
+
+func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := message.(type) {
+	case tea.WindowSizeMsg:
+		oldWidth := r.width
+		wasFit := r.fits()
+		cmd := r.resize(msg.Width, msg.Height)
+		if r.fits() && (!wasFit || oldWidth != r.width) {
+			r.layoutHistory()
+		}
+		if r.historyTop >= 0 {
+			r.scrollHistory(0)
+		}
+		if r.helpOffset >= 0 {
+			r.scrollHelp(0)
+		}
+		return r, cmd
+	case streamTickMsg:
+		if int(msg) == r.streamID && r.streaming {
+			cmd := r.advanceStream()
+			return r, cmd
+		}
+	case tea.MouseMsg:
+		switch msg.Button {
+		case tea.MouseButtonWheelUp:
+			r.scrollVisiblePanel(-3)
+		case tea.MouseButtonWheelDown:
+			r.scrollVisiblePanel(3)
+		}
+	case tea.KeyMsg:
+		cmd := r.handleKey(msg)
+		return r, cmd
+	}
+	return r, nil
+}
+
+func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
+	if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" {
+		if r.helpOffset >= 0 {
+			r.helpOffset = -1
+		} else {
+			r.helpOffset = 0
+		}
+		return nil
+	}
+	if r.helpOffset >= 0 {
+		return r.helpKey(msg)
+	}
+	if r.historyTop >= 0 {
+		return r.historyKey(msg)
+	}
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		return tea.Quit
+	case tea.KeyDown, tea.KeySpace, tea.KeyPgDown, tea.KeyRight:
+		return r.stagePage(1)
+	case tea.KeyUp, tea.KeyLeft:
+		return r.stagePage(-1)
+	case tea.KeyPgUp:
+		r.scrollHistory(-r.transcriptHeight())
+	case tea.KeyHome:
+		r.scrollHistory(-len(r.historyLines))
+	case tea.KeyEnter:
+		if r.streaming {
+			r.finishStream()
+		} else {
+			r.quickTurn(1)
+		}
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		r.quickTurn(-1)
+	case tea.KeyRunes:
+		if msg.Paste {
+			break
+		}
+		for _, key := range msg.Runes {
+			switch key {
+			case 'q':
+				return tea.Quit
+			case 'h':
+				r.scrollHistory(-len(r.historyLines))
+			case '-':
+				r.changeSpeed(-1)
+			case '+', '=':
+				r.changeSpeed(1)
+			}
+		}
+	}
+	return nil
+}
+
+func (r *Model) scrollVisiblePanel(delta int) {
+	if r.helpOffset >= 0 {
+		r.scrollHelp(delta)
+	} else {
+		r.scrollHistory(delta)
+	}
+}
+
+func (r *Model) resize(width, height int) tea.Cmd {
+	oldWidth := r.frameWidth()
+	oldHeight := r.height
+	r.width, r.height = width, height
+	if !r.fits() {
+		return nil
+	}
+	if len(r.pages) == 0 {
+		r.pages = paginate(r.book.Sections, r.responseWidth(), r.responseHeight())
+		r.turnAt = time.Now()
+		return r.startStream()
+	}
+	if oldWidth == r.frameWidth() && oldHeight == height {
+		return nil
+	}
+
+	r.seen = r.visibleSpan()
+	section := r.pages[r.current].section
+	r.pages = paginate(r.book.Sections, r.responseWidth(), r.responseHeight())
+	// Use the last page turn's position so repeated resizes cannot drift backward.
+	next := sort.Search(len(r.pages), func(i int) bool {
+		candidate := r.pages[i]
+		return candidate.section > section ||
+			(candidate.section == section && candidate.start() > r.pageAnchor)
+	})
+	r.current = max(0, next-1)
+	if r.streaming {
+		current := r.pages[r.current]
+		r.revealed = max(r.revealed, current.start())
+		if r.revealed < current.end() {
+			return nil
+		}
+	}
+	r.finishStream()
+	return nil
+}
+
+func (r *Model) quickTurn(delta int) {
+	target := r.current + delta
+	if !r.fits() || target < 0 || target >= len(r.pages) {
+		return
+	}
+	if r.streaming {
+		r.finishStream()
+	}
+	r.turnPage(target, time.Now())
+	r.finishStream()
+}
+
+func (r *Model) stagePage(delta int) tea.Cmd {
+	target := r.current + delta
+	if !r.fits() || target < 0 || target >= len(r.pages) {
+		return nil
+	}
+	if r.streaming {
+		r.finishStream()
+	}
+	r.turnPage(target, time.Now())
+	return r.startStream()
+}
+
+func (r *Model) turnPage(target int, submittedAt time.Time) {
+	// Archive only the text shown before the reader moved on.
+	turn := r.currentTurn()
+	turn.words = countWords(turn.text)
+	turn.readPercent = r.progressAtTurn(turn)
+	turn.elapsed = submittedAt.Sub(turn.startedAt)
+	turn.wpm = (readingPace{words: turn.words, elapsed: turn.elapsed}).wordsPerMinute()
+	if target > r.current && !r.streaming {
+		// Update the cumulative weighted pace before snapshotting this turn's ETA.
+		r.pace.record(turn.text, turn.elapsed)
+		turn.wpm = r.pace.wordsPerMinute()
+		turn.finishIn = r.projectedFinish(turn)
+	}
+	r.history = append(r.history, turn)
+	r.historyLines = appendArchivedTurn(r.historyLines, turn, r.frameWidth())
+	r.historyLines = appendTurnStats(r.historyLines, turn, r.frameWidth())
+	r.current = target
+	r.turnAt = submittedAt
+	r.pageAnchor = r.pages[r.current].start()
+	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
+}
+
+func (r Model) progressAtTurn(turn readingTurn) int {
+	if turn.section < 0 || turn.section >= len(r.book.Sections) {
+		return 0
+	}
+	total := r.sectionStarts[len(r.book.Sections)]
+	if total == 0 {
+		return 0
+	}
+	end := min(len(r.book.Sections[turn.section].Text), turn.start+len(turn.text))
+	read := r.sectionStarts[turn.section] + end
+	return int(int64(read) * 100 / int64(total))
+}
+
+func (r Model) projectedFinish(turn readingTurn) time.Duration {
+	wpm := r.pace.wordsPerMinute()
+	if wpm == 0 || turn.section < 0 || turn.section >= len(r.book.Sections) {
+		return 0
+	}
+	section := r.book.Sections[turn.section].Text
+	end := min(len(section), turn.start+len(turn.text))
+	read := r.sectionWords[turn.section] + countWords(section[:end])
+	remaining := max(0, r.totalWords-read)
+	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
+}
+
+func (r Model) readingPercent() int {
+	// Use a book-wide text offset so progress is independent of page count.
+	section := r.pages[r.current].section
+	read := r.sectionStarts[section] + r.revealed
+	total := r.sectionStarts[len(r.book.Sections)]
+	return int(int64(read) * 100 / int64(total))
+}
