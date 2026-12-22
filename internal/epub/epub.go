@@ -56,7 +56,10 @@ type packageItem struct {
 	Fallback  string `xml:"fallback,attr"`
 }
 
-const maxResourceSize = 32 << 20
+const (
+	maxResourceSize  = 32 << 20
+	maxTotalTextSize = 128 << 20
+)
 
 // Open loads the linear reading order declared by the EPUB package.
 func Open(filename string) (Book, error) {
@@ -68,7 +71,11 @@ func Open(filename string) (Book, error) {
 
 	files := make(map[string]*zip.File, len(archive.File))
 	for _, file := range archive.File {
-		files[strings.ToLower(file.Name)] = file
+		name := strings.ToLower(file.Name)
+		if _, exists := files[name]; exists {
+			return Book{}, fmt.Errorf("EPUB contains duplicate archive entry %q", file.Name)
+		}
+		files[name] = file
 	}
 
 	var container struct {
@@ -80,14 +87,31 @@ func Open(filename string) (Book, error) {
 	if err := decodeResource(files, "META-INF/container.xml", &container); err != nil {
 		return Book{}, err
 	}
-	if len(container.Rootfiles) == 0 || container.Rootfiles[0].Path == "" {
+	if len(container.Rootfiles) == 0 {
 		return Book{}, errors.New("EPUB container has no package document")
 	}
 
-	packagePath := container.Rootfiles[0].Path
+	var packagePath string
 	var pkg packageDocument
-	if err := decodeResource(files, packagePath, &pkg); err != nil {
-		return Book{}, err
+	var packageErr error
+	for _, rootfile := range container.Rootfiles {
+		if rootfile.Path == "" {
+			continue
+		}
+		var candidate packageDocument
+		if err := decodeResource(files, rootfile.Path, &candidate); err != nil {
+			packageErr = err
+			continue
+		}
+		packagePath, pkg = rootfile.Path, candidate
+		packageErr = nil
+		break
+	}
+	if packagePath == "" {
+		if packageErr != nil {
+			return Book{}, packageErr
+		}
+		return Book{}, errors.New("EPUB container has no package document")
 	}
 
 	result := Book{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
@@ -110,6 +134,7 @@ func Open(filename string) (Book, error) {
 		manifest[item.ID] = item
 	}
 
+	totalTextSize := 0
 	for _, ref := range pkg.Spine {
 		if ref.Linear == "no" {
 			continue
@@ -130,6 +155,10 @@ func Open(filename string) (Book, error) {
 		if err != nil {
 			return Book{}, err
 		}
+		if len(source) > maxTotalTextSize-totalTextSize {
+			return Book{}, fmt.Errorf("EPUB text resources exceed %d MiB in total", maxTotalTextSize>>20)
+		}
+		totalTextSize += len(source)
 		content, err := documentSection(source)
 		if err != nil {
 			return Book{}, fmt.Errorf("read %q: %w", name, err)
