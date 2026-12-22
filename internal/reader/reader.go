@@ -36,6 +36,7 @@ type Model struct {
 	burstBytes   int
 	burstTokens  int
 	streamJitter int // Offset of the last release from its nominal timing.
+	instant      bool
 	speed        int
 	tokenRunes   int
 
@@ -61,6 +62,15 @@ const maxCachedWidths = 3
 
 // New starts with the first page when the terminal reports its size.
 func New(book epub.Book, tokenRunes, speed int) Model {
+	return newModel(book, tokenRunes, speed, false)
+}
+
+// NewInstant creates a reader that reveals each page as soon as it is selected.
+func NewInstant(book epub.Book, tokenRunes, speed int) Model {
+	return newModel(book, tokenRunes, speed, true)
+}
+
+func newModel(book epub.Book, tokenRunes, speed int, instant bool) Model {
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
 	wordEnds := make([][]int, len(book.Sections))
@@ -71,6 +81,7 @@ func New(book epub.Book, tokenRunes, speed int) Model {
 	}
 	return Model{
 		book:          book,
+		instant:       instant,
 		wrapped:       make(map[int][][]wrappedParagraph),
 		rng:           rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		speed:         speed,

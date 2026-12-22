@@ -8,8 +8,8 @@ import (
 )
 
 var shortcutLabels = []struct{ keys, action string }{
-	{"Space / ↓ / →", "Stream the next page"},
-	{"↑ / ←", "Stream the previous page"},
+	{"Space / ↓ / →", "Show the next page"},
+	{"↑ / ←", "Show the previous page"},
 	{"j / k", "Next / previous page; history line"},
 	{"Enter", "Finish streaming or show the next page"},
 	{"Backspace", "Show the previous page"},

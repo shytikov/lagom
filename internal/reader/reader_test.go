@@ -117,6 +117,26 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	}
 }
 
+func TestInstantModeRevealsPagesWithoutStreaming(t *testing.T) {
+	model := tea.Model(NewInstant(
+		epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")},
+		DefaultTokenRunes, DefaultSpeed,
+	))
+	model, cmd := model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	reading := model.(Model)
+	if cmd != nil || reading.streaming || reading.revealed != reading.pages[0].end() {
+		t.Fatalf("initial instant page = revealed %d/%d, streaming %t, command %t", reading.revealed, reading.pages[0].end(), reading.streaming, cmd != nil)
+	}
+	if !strings.Contains(ansi.Strip(reading.View()), "First page.") {
+		t.Fatal("instant mode should show the first page immediately")
+	}
+	model, cmd = model.Update(tea.KeyMsg{Type: tea.KeyDown})
+	reading = model.(Model)
+	if cmd != nil || reading.current != 1 || reading.streaming || reading.revealed != reading.pages[1].end() {
+		t.Fatalf("next instant page = current %d, revealed %d/%d, streaming %t, command %t", reading.current, reading.revealed, reading.pages[1].end(), reading.streaming, cmd != nil)
+	}
+}
+
 func TestStreamingSpinnerUsesBookIndicator(t *testing.T) {
 	model := New(epub.Book{Title: "Example"}, DefaultTokenRunes, DefaultSpeed)
 	model.width, model.height = 80, 20

@@ -49,6 +49,12 @@ func (r *Model) startStream() tea.Cmd {
 	r.workFrame = 0
 	r.streamTokens = 1
 	r.streamJitter = 0
+	if r.instant {
+		r.revealed = r.pages[r.current].end()
+		r.streaming = false
+		r.anchorStreamView()
+		return nil
+	}
 	r.streaming = true
 	r.planStreamBurst()
 	r.anchorStreamView()

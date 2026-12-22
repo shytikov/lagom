@@ -101,8 +101,10 @@ func renderRows(rows []string) string {
 }
 
 func (r Model) footer(width int) string {
-	speed := fmt.Sprintf("%d tok/s", r.speed)
-	status := speed
+	status := fmt.Sprintf("%d tok/s", r.speed)
+	if r.instant {
+		status = "instant"
+	}
 	controls := r.controls(width - ansi.StringWidth(status) - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-ansi.StringWidth(status))
 	return dim.Render(status) + strings.Repeat(" ", gap) + faint.Render(controls)
@@ -117,6 +119,8 @@ func (r Model) controls(width int) string {
 		labels = []string{"end latest · ? shortcuts", "end latest · ?", "end · ?"}
 	case r.streaming:
 		labels = []string{"enter finish · ? shortcuts", "enter finish · ?", "↵ · ?"}
+	case r.instant:
+		labels = []string{"space next · ? shortcuts", "space next · ?", "space · ?"}
 	default:
 		labels = []string{"? shortcuts"}
 	}
