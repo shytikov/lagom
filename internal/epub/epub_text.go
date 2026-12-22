@@ -113,7 +113,8 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 	}
 	if level > 0 {
 		// Exclude separators emitted while entering the heading.
-		raw := body.text.String()[start:]
+		end := body.text.Len()
+		raw := body.text.String()[start:end]
 		left := strings.TrimLeftFunc(raw, unicode.IsSpace)
 		heading := strings.TrimRightFunc(left, unicode.IsSpace)
 		if heading != "" {
