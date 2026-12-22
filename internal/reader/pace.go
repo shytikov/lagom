@@ -37,6 +37,18 @@ func countWords(text string) int {
 	return words
 }
 
+func wordEndOffsets(text string) []int {
+	var ends []int
+	for rest, state := text, -1; rest != ""; {
+		var word string
+		word, rest, state = uniseg.FirstWordInString(rest, state)
+		if strings.IndexFunc(word, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) >= 0 {
+			ends = append(ends, len(text)-len(rest))
+		}
+	}
+	return ends
+}
+
 // Use the total words and elapsed time so short pages don't skew the estimate.
 func (p readingPace) wordsPerMinute() int {
 	if p.elapsed == 0 {

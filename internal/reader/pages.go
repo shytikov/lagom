@@ -23,6 +23,13 @@ type page struct {
 	lines   []textLine
 }
 
+type wrappedParagraph struct {
+	start int
+	text  string
+	width int
+	lines []textLine
+}
+
 const replyWordTarget = 155
 
 func (page page) start() int { return page.lines[0].start }
@@ -30,8 +37,32 @@ func (page page) end() int   { return page.lines[len(page.lines)-1].end }
 
 // Pack complete paragraphs onto each page and give oversized paragraphs their own pages.
 func paginate(sections []epub.Section, width, height int) []page {
-	var pages []page
+	return paginateWrapped(wrapParagraphs(sections, width), height, nil)
+}
+
+func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
+	wrapped := make([][]wrappedParagraph, len(sections))
 	for section, content := range sections {
+		offset := 0
+		for block := range strings.SplitSeq(content.Text, "\n\n") {
+			left := strings.TrimLeftFunc(block, unicode.IsSpace)
+			paragraph := strings.TrimRightFunc(left, unicode.IsSpace)
+			start := offset + len(block) - len(left)
+			offset += len(block) + 2
+			if paragraph == "" {
+				continue
+			}
+			wrapped[section] = append(wrapped[section], wrappedParagraph{
+				start: start, text: paragraph, width: width, lines: wrapLines(paragraph, width),
+			})
+		}
+	}
+	return wrapped
+}
+
+func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(section, start, end int) int) []page {
+	var pages []page
+	for section, paragraphs := range wrapped {
 		current := page{section: section}
 		currentWords := 0
 		flush := func() {
@@ -42,27 +73,12 @@ func paginate(sections []epub.Section, width, height int) []page {
 			}
 		}
 
-		offset := 0
-		for block := range strings.SplitSeq(content.Text, "\n\n") {
-			left := strings.TrimLeftFunc(block, unicode.IsSpace)
-			paragraph := strings.TrimRightFunc(left, unicode.IsSpace)
-			start := offset + len(block) - len(left)
-			offset += len(block) + 2
-			if paragraph == "" {
-				continue
-			}
-
-			var lines []textLine
-			for line := range wrappedLines(paragraph, width) {
-				lines = append(lines, line)
-				if len(lines) > height {
-					break
-				}
-			}
+		for _, paragraph := range paragraphs {
+			lines := paragraph.lines
 			if len(lines) > height {
 				flush()
-				for chunk := range splitLongParagraph(paragraph, width, height) {
-					pages = append(pages, page{section: section, lines: offsetLines(chunk, start)})
+				for chunk := range splitLongParagraph(paragraph.text, paragraph.width, height) {
+					pages = append(pages, page{section: section, lines: offsetLines(chunk, paragraph.start)})
 				}
 				continue
 			}
@@ -74,8 +90,12 @@ func paginate(sections []epub.Section, width, height int) []page {
 				blank := current.end()
 				current.lines = append(current.lines, textLine{start: blank, end: blank})
 			}
-			current.lines = append(current.lines, offsetLines(lines, start)...)
-			currentWords += countWords(paragraph)
+			current.lines = append(current.lines, offsetLines(slices.Clone(lines), paragraph.start)...)
+			if wordCount == nil {
+				currentWords += countWords(paragraph.text)
+			} else {
+				currentWords += wordCount(section, paragraph.start, paragraph.start+len(paragraph.text))
+			}
 			if currentWords >= replyWordTarget {
 				flush()
 			}

@@ -17,8 +17,10 @@ type Model struct {
 
 	width, height int
 	pages         []page
+	wrapped       map[int][][]wrappedParagraph
 	sectionStarts []int
 	sectionWords  []int
+	wordEnds      [][]int
 	totalWords    int
 	current       int
 	pageAnchor    int
@@ -48,18 +50,28 @@ type Model struct {
 	helpOffset     int // -1 hides the shortcuts panel.
 	helpRowsWidth  int
 	helpRowsCache  []string
+
+	pendingWidth, pendingHeight int
+	resizeID                    uint64
 }
+
+type resizeDebounceMsg uint64
+
+const maxCachedWidths = 3
 
 // New starts with the first page when the terminal reports its size.
 func New(book epub.Book, tokenRunes, speed int) Model {
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
+	wordEnds := make([][]int, len(book.Sections))
 	for i, section := range book.Sections {
 		sectionStarts[i+1] = sectionStarts[i] + len(section.Text)
-		sectionWords[i+1] = sectionWords[i] + countWords(section.Text)
+		wordEnds[i] = wordEndOffsets(section.Text)
+		sectionWords[i+1] = sectionWords[i] + len(wordEnds[i])
 	}
 	return Model{
 		book:          book,
+		wrapped:       make(map[int][][]wrappedParagraph),
 		rng:           rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		speed:         speed,
 		tokenRunes:    tokenRunes,
@@ -68,6 +80,7 @@ func New(book epub.Book, tokenRunes, speed int) Model {
 		helpOffset:    -1,
 		sectionStarts: sectionStarts,
 		sectionWords:  sectionWords,
+		wordEnds:      wordEnds,
 		totalWords:    sectionWords[len(sectionWords)-1],
 	}
 }
@@ -77,6 +90,12 @@ func (Model) Init() tea.Cmd { return nil }
 func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
+		if len(r.pages) > 0 {
+			r.pendingWidth, r.pendingHeight = msg.Width, msg.Height
+			r.resizeID++
+			id := r.resizeID
+			return r, tea.Tick(80*time.Millisecond, func(time.Time) tea.Msg { return resizeDebounceMsg(id) })
+		}
 		oldWidth := r.width
 		wasFit := r.fits()
 		cmd := r.resize(msg.Width, msg.Height)
@@ -93,6 +112,25 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.scrollHelp(0)
 		}
 		return r, cmd
+	case resizeDebounceMsg:
+		if uint64(msg) == r.resizeID {
+			oldWidth := r.width
+			wasFit := r.fits()
+			cmd := r.resize(r.pendingWidth, r.pendingHeight)
+			if r.fits() && (!wasFit || oldWidth != r.width) {
+				r.layoutHistory()
+				if r.streamTopValid {
+					r.anchorStreamView()
+				}
+			}
+			if r.historyTop >= 0 {
+				r.scrollHistory(0)
+			}
+			if r.helpOffset >= 0 {
+				r.scrollHelp(0)
+			}
+			return r, cmd
+		}
 	case streamTickMsg:
 		if int(msg) == r.streamID && r.streaming {
 			r.workFrame++
@@ -198,7 +236,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		return nil
 	}
 	if len(r.pages) == 0 {
-		r.pages = paginate(r.book.Sections, r.responseWidth(), r.responseHeight())
+		r.pages = r.paginate()
 		r.turnAt = time.Now()
 		if len(r.pages) == 0 {
 			return nil
@@ -211,7 +249,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 
 	r.seen = r.visibleSpan()
 	section := r.pages[r.current].section
-	r.pages = paginate(r.book.Sections, r.responseWidth(), r.responseHeight())
+	r.pages = r.paginate()
 	// Use the last page turn's position so repeated resizes cannot drift backward.
 	next := sort.Search(len(r.pages), func(i int) bool {
 		candidate := r.pages[i]
@@ -299,9 +337,34 @@ func (r Model) projectedFinish(turn readingTurn) time.Duration {
 	}
 	section := r.book.Sections[turn.section].Text
 	end := min(len(section), turn.start+len(turn.text))
-	read := r.sectionWords[turn.section] + countWords(section[:end])
+	read := r.sectionWords[turn.section] + r.wordCountAt(turn.section, end)
 	remaining := max(0, r.totalWords-read)
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
+}
+
+func (r *Model) paginate() []page {
+	width := r.responseWidth()
+	wrapped, ok := r.wrapped[width]
+	if !ok {
+		if len(r.wrapped) >= maxCachedWidths {
+			for cachedWidth := range r.wrapped {
+				delete(r.wrapped, cachedWidth)
+				break
+			}
+		}
+		wrapped = wrapParagraphs(r.book.Sections, width)
+		r.wrapped[width] = wrapped
+	}
+	return paginateWrapped(wrapped, r.responseHeight(), r.wordCountRange)
+}
+
+func (r Model) wordCountAt(section, end int) int {
+	ends := r.wordEnds[section]
+	return sort.Search(len(ends), func(i int) bool { return ends[i] > end })
+}
+
+func (r Model) wordCountRange(section, start, end int) int {
+	return r.wordCountAt(section, end) - r.wordCountAt(section, start)
 }
 
 func (r Model) readingPercent() int {
