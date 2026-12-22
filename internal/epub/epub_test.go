@@ -18,7 +18,7 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 
 	archive := zip.NewWriter(file)
 	entries := []struct{ name, content string }{
-		{"META-INF/container.xml", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="Book/package.opf"/></rootfiles></container>`},
+		{"meta-inf/Container.XML", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="BOOK/PACKAGE.OPF"/></rootfiles></container>`},
 		{"Book/package.opf", `<package xmlns="http://www.idpf.org/2007/opf">
 			<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 				<dc:title>A &amp; B</dc:title><dc:creator>Author Name</dc:creator>

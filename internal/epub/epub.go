@@ -68,7 +68,7 @@ func Open(filename string) (Book, error) {
 
 	files := make(map[string]*zip.File, len(archive.File))
 	for _, file := range archive.File {
-		files[file.Name] = file
+		files[strings.ToLower(file.Name)] = file
 	}
 
 	var container struct {
@@ -174,7 +174,7 @@ func resourcePath(packagePath, href string) (string, error) {
 }
 
 func readResource(files map[string]*zip.File, name string) ([]byte, error) {
-	file := files[name]
+	file := files[strings.ToLower(name)]
 	if file == nil {
 		return nil, fmt.Errorf("EPUB resource %q is missing", name)
 	}
