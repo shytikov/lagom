@@ -14,6 +14,8 @@ import (
 	"github.com/shytikov/lagom/internal/reader"
 )
 
+const maxStandardInputSize = 32 << 20
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stderr))
 }
@@ -72,9 +74,12 @@ func openBook(source string, stdin io.Reader) (epub.Book, error) {
 	if source != "-" {
 		return epub.Open(source)
 	}
-	data, err := io.ReadAll(stdin)
+	data, err := io.ReadAll(io.LimitReader(stdin, maxStandardInputSize+1))
 	if err != nil {
 		return epub.Book{}, fmt.Errorf("read standard input: %w", err)
+	}
+	if len(data) > maxStandardInputSize {
+		return epub.Book{}, fmt.Errorf("standard input exceeds %d MiB", maxStandardInputSize>>20)
 	}
 	input := strings.ReplaceAll(string(data), "\r\n", "\n")
 	input = strings.ReplaceAll(input, "\r", "\n")
