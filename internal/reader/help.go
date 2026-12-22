@@ -74,9 +74,14 @@ func (r *Model) scrollHelp(delta int) {
 }
 
 func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+	if isQuitKey(msg) {
 		return tea.Quit
+	}
+	if delta, ok := halfPageScroll(msg, r.helpHeight()); ok {
+		r.scrollHelp(delta)
+		return nil
+	}
+	switch msg.Type {
 	case tea.KeyEscape:
 		r.helpOffset = -1
 	case tea.KeyUp:
@@ -85,12 +90,8 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 		r.scrollHelp(1)
 	case tea.KeyPgUp:
 		r.scrollHelp(-r.helpHeight())
-	case tea.KeyCtrlU:
-		r.scrollHelp(-max(1, r.helpHeight()/2))
 	case tea.KeyPgDown, tea.KeySpace, tea.KeyEnter:
 		r.scrollHelp(r.helpHeight())
-	case tea.KeyCtrlD:
-		r.scrollHelp(max(1, r.helpHeight()/2))
 	case tea.KeyHome:
 		r.helpOffset = 0
 	case tea.KeyEnd:
@@ -100,8 +101,6 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 	case tea.KeyRunes:
 		if !msg.Paste {
 			switch string(msg.Runes) {
-			case "q":
-				return tea.Quit
 			case "j":
 				r.scrollHelp(1)
 			case "k":

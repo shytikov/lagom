@@ -152,6 +152,9 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
+	if isQuitKey(msg) {
+		return tea.Quit
+	}
 	if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" {
 		if r.helpOffset >= 0 {
 			r.helpOffset = -1
@@ -169,19 +172,21 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 	if r.historyTop >= 0 {
 		return r.historyKey(msg)
 	}
+	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
+		r.scrollHistory(delta)
+		return nil
+	}
+	if top, ok := historyJump(msg); ok {
+		r.historyTop = top
+		return nil
+	}
 	switch msg.Type {
-	case tea.KeyCtrlC:
-		return tea.Quit
 	case tea.KeyDown, tea.KeySpace, tea.KeyPgDown, tea.KeyRight:
 		return r.stagePage(1)
 	case tea.KeyUp, tea.KeyLeft:
 		return r.stagePage(-1)
 	case tea.KeyPgUp:
 		r.scrollHistory(-r.transcriptHeight())
-	case tea.KeyCtrlU:
-		r.scrollHistory(-max(1, r.transcriptHeight()/2))
-	case tea.KeyCtrlD:
-		r.scrollHistory(max(1, r.transcriptHeight()/2))
 	case tea.KeyHome:
 		r.scrollHistory(-len(r.historyLines))
 	case tea.KeyEnter:
@@ -198,18 +203,10 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 		}
 		for _, key := range msg.Runes {
 			switch key {
-			case 'q':
-				return tea.Quit
 			case 'j':
 				return r.stagePage(1)
 			case 'k':
 				return r.stagePage(-1)
-			case 'h':
-				r.scrollHistory(-len(r.historyLines))
-			case 'g':
-				r.historyTop = 0
-			case 'G':
-				r.historyTop = -1
 			case '-':
 				r.changeSpeed(-1)
 			case '+', '=':
@@ -218,6 +215,46 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+func isQuitKey(msg tea.KeyMsg) bool {
+	if msg.Type == tea.KeyCtrlC {
+		return true
+	}
+	if msg.Type == tea.KeyRunes && !msg.Paste {
+		for _, key := range msg.Runes {
+			if key == 'q' {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func halfPageScroll(msg tea.KeyMsg, height int) (int, bool) {
+	delta := max(1, height/2)
+	switch msg.Type {
+	case tea.KeyCtrlU:
+		return -delta, true
+	case tea.KeyCtrlD:
+		return delta, true
+	default:
+		return 0, false
+	}
+}
+
+func historyJump(msg tea.KeyMsg) (int, bool) {
+	if msg.Type != tea.KeyRunes || msg.Paste {
+		return 0, false
+	}
+	switch string(msg.Runes) {
+	case "h", "g":
+		return 0, true
+	case "G":
+		return -1, true
+	default:
+		return 0, false
+	}
 }
 
 func (r *Model) scrollVisiblePanel(delta int) {

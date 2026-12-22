@@ -74,9 +74,18 @@ func (r *Model) scrollHistory(delta int) {
 }
 
 func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+	if isQuitKey(msg) {
 		return tea.Quit
+	}
+	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
+		r.scrollHistory(delta)
+		return nil
+	}
+	if top, ok := historyJump(msg); ok {
+		r.historyTop = top
+		return nil
+	}
+	switch msg.Type {
 	case tea.KeyEscape, tea.KeyEnd:
 		r.historyTop = -1
 	case tea.KeyUp:
@@ -85,29 +94,17 @@ func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
 		r.scrollHistory(1)
 	case tea.KeyPgUp:
 		r.scrollHistory(-r.transcriptHeight())
-	case tea.KeyCtrlU:
-		r.scrollHistory(-max(1, r.transcriptHeight()/2))
 	case tea.KeyPgDown, tea.KeyEnter:
 		r.scrollHistory(r.transcriptHeight())
-	case tea.KeyCtrlD:
-		r.scrollHistory(max(1, r.transcriptHeight()/2))
 	case tea.KeyHome:
 		r.historyTop = 0
 	case tea.KeyRunes:
 		if !msg.Paste {
 			switch string(msg.Runes) {
-			case "q":
-				return tea.Quit
 			case "j":
 				r.scrollHistory(1)
 			case "k":
 				r.scrollHistory(-1)
-			case "g":
-				r.historyTop = 0
-			case "G":
-				r.historyTop = -1
-			case "h":
-				r.historyTop = 0
 			}
 		}
 	}

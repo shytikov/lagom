@@ -23,12 +23,26 @@ func plainSections(texts ...string) []epub.Section {
 	return sections
 }
 
+func applyWindowSize(model tea.Model, width, height int) tea.Model {
+	previous := model.(Model)
+	model, _ = model.Update(tea.WindowSizeMsg{Width: width, Height: height})
+	if len(previous.pages) > 0 {
+		current := model.(Model)
+		model, _ = model.Update(resizeDebounceMsg(current.resizeID))
+	}
+	return model
+}
+
 func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	paragraph := strings.TrimSpace(strings.Repeat("These words come from the book. 世界 👩‍💻 ", 10))
 	content := strings.Repeat(paragraph+"\n\n", 12)
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections(content, "Second chapter.")}, DefaultTokenRunes, DefaultSpeed))
 	update := func(msg tea.Msg) Model {
 		t.Helper()
+		if size, ok := msg.(tea.WindowSizeMsg); ok {
+			model = applyWindowSize(model, size.Width, size.Height)
+			return model.(Model)
+		}
 		model, _ = model.Update(msg)
 		return model.(Model)
 	}
@@ -217,7 +231,7 @@ func TestTranscriptWindowHoldsAnchorForCurrentResponse(t *testing.T) {
 func TestStreamingKeepsResponseViewportAnchored(t *testing.T) {
 	text := strings.Repeat("A sentence with enough words to fill several terminal rows.\n\n", 20)
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections(text)}, DefaultTokenRunes, DefaultSpeed))
-	model, _ = model.Update(tea.WindowSizeMsg{Width: 48, Height: 12})
+	model = applyWindowSize(model, 48, 12)
 	reading := model.(Model)
 	anchor := reading.streamTop
 	next, _ := reading.Update(streamTickMsg(reading.streamID))
@@ -237,6 +251,10 @@ func TestStreamingKeepsResponseViewportAnchored(t *testing.T) {
 func TestReadingPercentUsesTextProgress(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("Short.", "The second section.")}, DefaultTokenRunes, DefaultSpeed))
 	update := func(msg tea.Msg) int {
+		if size, ok := msg.(tea.WindowSizeMsg); ok {
+			model = applyWindowSize(model, size.Width, size.Height)
+			return model.(Model).readingPercent()
+		}
 		model, _ = model.Update(msg)
 		return model.(Model).readingPercent()
 	}

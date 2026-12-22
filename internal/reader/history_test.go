@@ -14,6 +14,10 @@ func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 	sections := []string{"First section.", "Second section.", "Third section."}
 	model := tea.Model(New(epub.Book{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}, DefaultTokenRunes, DefaultSpeed))
 	update := func(msg tea.Msg) Model {
+		if size, ok := msg.(tea.WindowSizeMsg); ok {
+			model = applyWindowSize(model, size.Width, size.Height)
+			return model.(Model)
+		}
 		model, _ = model.Update(msg)
 		return model.(Model)
 	}
