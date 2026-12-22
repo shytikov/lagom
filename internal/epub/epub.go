@@ -38,6 +38,8 @@ type Heading struct {
 	Level int
 }
 
+// packageDocument is the subset of OPF XML that Open needs: metadata,
+// manifest, and spine. Other OPF elements are ignored by the decoder.
 type packageDocument struct {
 	XMLName xml.Name      `xml:"package"`
 	Titles  []string      `xml:"metadata>title"`
@@ -49,6 +51,8 @@ type packageDocument struct {
 	} `xml:"spine>itemref"`
 }
 
+// packageItem is one manifest entry. Fallback names another manifest ID
+// to try when this item cannot be rendered as text.
 type packageItem struct {
 	ID        string `xml:"id,attr"`
 	Href      string `xml:"href,attr"`
@@ -56,6 +60,8 @@ type packageItem struct {
 	Fallback  string `xml:"fallback,attr"`
 }
 
+// Resource and cumulative text caps protect against decompression bombs
+// and runaway archives; Open rejects anything beyond them.
 const (
 	maxResourceSize  = 32 << 20
 	maxTotalTextSize = 128 << 20
@@ -173,6 +179,8 @@ func Open(filename string) (Book, error) {
 	return result, nil
 }
 
+// textResource follows manifest fallback links until it finds an item with
+// a media type the reader can extract text from, or no usable item.
 func textResource(item packageItem, manifest map[string]packageItem) (packageItem, bool) {
 	// Each fallback points to a manifest ID. Bound the walk in case IDs form a cycle.
 	for range len(manifest) {
@@ -202,6 +210,8 @@ func resourcePath(packagePath, href string) (string, error) {
 	return name, nil
 }
 
+// readResource reads one archive entry by case-insensitive name, capped at
+// maxResourceSize. Archive keys are lowercased in Open; lookups must match.
 func readResource(files map[string]*zip.File, name string) ([]byte, error) {
 	file := files[strings.ToLower(name)]
 	if file == nil {
@@ -223,6 +233,9 @@ func readResource(files map[string]*zip.File, name string) ([]byte, error) {
 	return data, nil
 }
 
+// xmlSource returns a reader over data decoded to UTF-8 for the XML and
+// HTML parsers. The second result reports UTF-16 input so decodeResource
+// can keep a stale UTF-16 encoding declaration from being re-decoded.
 func xmlSource(data []byte) (io.Reader, bool) {
 	// Decode a UTF-16 BOM before handing markup to the parsers.
 	if bytes.HasPrefix(data, []byte{0xff, 0xfe}) || bytes.HasPrefix(data, []byte{0xfe, 0xff}) {
@@ -232,6 +245,9 @@ func xmlSource(data []byte) (io.Reader, bool) {
 	return bytes.NewReader(bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})), false
 }
 
+// decodeResource reads and XML-decodes one archive entry into value.
+// The XML declaration charset is honored via CharsetReader, except for
+// the UTF-16 case handled by xmlSource.
 func decodeResource(files map[string]*zip.File, name string, value any) error {
 	data, err := readResource(files, name)
 	if err != nil {
@@ -252,10 +268,14 @@ func decodeResource(files map[string]*zip.File, name string, value any) error {
 	return nil
 }
 
+// cleanLabel collapses whitespace and strips control characters from
+// metadata labels such as titles and author names.
 func cleanLabel(value string) string {
 	return strings.Join(strings.Fields(strings.Map(withoutControl, value)), " ")
 }
 
+// withoutControl drops control characters but keeps whitespace, so
+// cleanLabel can collapse the survivors with strings.Fields.
 func withoutControl(r rune) rune {
 	if unicode.IsControl(r) && !unicode.IsSpace(r) {
 		return -1

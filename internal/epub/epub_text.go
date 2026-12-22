@@ -34,11 +34,18 @@ type textBody struct {
 	space    bool
 }
 
+// lineBreak records a pending paragraph break. The maximum pending count
+// wins so nested block elements do not stack extra blank lines, and the
+// break is only emitted when the next visible character arrives, so
+// trailing breaks are dropped. A pending break also clears a pending space.
 func (body *textBody) lineBreak(count int) {
 	body.breaks = max(body.breaks, count)
 	body.space = false
 }
 
+// write appends visible text, collapsing runs of whitespace to a single
+// space or newline separator and skipping control characters. Nothing is
+// written at the very start, so the result never begins with a separator.
 func (body *textBody) write(value string) {
 	for _, r := range value {
 		switch r {
@@ -63,6 +70,10 @@ func (body *textBody) write(value string) {
 	}
 }
 
+// walk extracts text from an HTML subtree. Block elements queue pending
+// line breaks, headings are recorded with their byte offsets, image alt
+// text is kept, and hidden or non-content subtrees are skipped. Nested
+// headings are treated as part of the outer heading.
 func (body *textBody) walk(node *html.Node, insideHeading bool) {
 	if node.Type == html.TextNode {
 		body.write(node.Data)
