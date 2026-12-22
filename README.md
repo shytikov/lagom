@@ -25,6 +25,13 @@ git log --oneline | lagom -
 
 Piped input is read to completion before the reader opens. Its title is shown as “Standard input”; EPUB metadata and heading formatting are not available in this mode.
 
+Use `-instant` to show each page immediately, without the simulated streaming delay. This keeps the reader's navigation and history while making it work like a plain pager:
+
+```sh
+lagom -instant "path/to/book.epub"
+cat notes.txt | lagom -instant -
+```
+
 To build the `lagom` command from the checkout:
 
 ```sh

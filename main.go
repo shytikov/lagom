@@ -25,6 +25,7 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	tokenRunes := flags.Int("token-runes", reader.DefaultTokenRunes, "average target runes per text token")
 	speed := flags.Int("speed", reader.DefaultSpeed, "starting speed in tokens per second")
+	instant := flags.Bool("instant", false, "show each page immediately")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       command | lagom [options] -")
 		flags.PrintDefaults()
@@ -61,7 +62,11 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 			_ = tty.Close()
 			options = append(options, tea.WithInputTTY())
 		}
-		_, err = tea.NewProgram(reader.New(book, *tokenRunes, *speed), options...).Run()
+		model := reader.New(book, *tokenRunes, *speed)
+		if *instant {
+			model = reader.NewInstant(book, *tokenRunes, *speed)
+		}
+		_, err = tea.NewProgram(model, options...).Run()
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
