@@ -8,6 +8,10 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
+// readingTurn is one archived page: the text as shown when the reader
+// moved on, plus the pace and progress snapshot taken at that moment.
+// text is a slice of its section's text, so start and headings align
+// with section offsets.
 type readingTurn struct {
 	startedAt   time.Time
 	text        string
@@ -29,6 +33,9 @@ func (r Model) visibleSpan() textLine {
 	return textLine{start: min(r.seen.start, current.start()), end: max(r.seen.end, r.revealed)}
 }
 
+// currentTurn snapshots the text currently visible for the page being
+// left, using the union of the previously seen span and the revealed
+// offset so a resize does not lose text that scrolled off.
 func (r Model) currentTurn() readingTurn {
 	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
 		return readingTurn{startedAt: r.turnAt}
@@ -50,6 +57,9 @@ func (r *Model) layoutHistory() {
 	}
 }
 
+// historyWindow returns the first visible row index and the bottommost
+// legal start, honoring the stream anchor and any manual scroll position.
+// The bottom is -1 when following the live turn.
 func (r Model) historyWindow(total int) (start, bottom int) {
 	bottom = max(0, total-r.transcriptHeight())
 	if r.streamTopValid {
@@ -61,6 +71,9 @@ func (r Model) historyWindow(total int) (start, bottom int) {
 	return min(r.historyTop, bottom), bottom
 }
 
+// scrollHistory moves the history viewport by delta rows, clamping to
+// the legal range. Reaching the bottom resumes following the live turn
+// (historyTop becomes -1).
 func (r *Model) scrollHistory(delta int) {
 	if !r.fits() {
 		return
@@ -73,6 +86,9 @@ func (r *Model) scrollHistory(delta int) {
 	}
 }
 
+// historyKey handles keys while scrolled back through the transcript.
+// Navigation scrolls history; page-turn keys are inert, and Esc, End, or
+// G returns to the live turn.
 func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		return tea.Quit

@@ -9,11 +9,16 @@ import (
 	"github.com/rivo/uniseg"
 )
 
+// readingPace accumulates words and elapsed time across finished forward
+// turns so the ETA estimate is weighted by total reading, not averaged
+// over individual pages.
 type readingPace struct {
 	words   int
 	elapsed time.Duration
 }
 
+// record adds one turn to the pace sample. Turns with no elapsed time or
+// no words are ignored so instant flips and empty pages do not skew it.
 func (p *readingPace) record(text string, elapsed time.Duration) {
 	if elapsed <= 0 {
 		return
@@ -25,6 +30,8 @@ func (p *readingPace) record(text string, elapsed time.Duration) {
 	}
 }
 
+// countWords counts words containing at least one letter or number, so
+// punctuation-only tokens do not inflate the pace.
 func countWords(text string) int {
 	words := 0
 	for rest, state := text, -1; rest != ""; {
@@ -37,6 +44,8 @@ func countWords(text string) int {
 	return words
 }
 
+// wordEndOffsets returns the byte offset just after each counted word,
+// the same predicate as countWords, for binary-search word counting.
 func wordEndOffsets(text string) []int {
 	var ends []int
 	for rest, state := text, -1; rest != ""; {

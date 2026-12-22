@@ -18,11 +18,16 @@ type textLine struct {
 	end   int
 }
 
+// page is a set of display lines from one section. Lines are offsets
+// into the section text, not copied strings, so pages stay cheap to
+// rebuild on resize.
 type page struct {
 	section int
 	lines   []textLine
 }
 
+// wrappedParagraph is one paragraph wrapped at a fixed width. It is
+// cached per width; pages are repacked from these on each resize.
 type wrappedParagraph struct {
 	start int
 	text  string
@@ -30,8 +35,12 @@ type wrappedParagraph struct {
 	lines []textLine
 }
 
+// replyWordTarget is the word count that ends a page when a paragraph
+// boundary reaches it; a single paragraph may exceed it.
 const replyWordTarget = 155
 
+// start and end are the byte offsets of the first and last line's text
+// within the page's section.
 func (page page) start() int { return page.lines[0].start }
 func (page page) end() int   { return page.lines[len(page.lines)-1].end }
 
@@ -40,6 +49,9 @@ func paginate(sections []epub.Section, width, height int) []page {
 	return paginateWrapped(wrapParagraphs(sections, width), height, nil)
 }
 
+// wrapParagraphs splits each section on blank lines into paragraphs and
+// wraps them at width. Offsets are computed against the raw section text
+// including the blank lines, so they line up with heading spans.
 func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
 	wrapped := make([][]wrappedParagraph, len(sections))
 	for section, content := range sections {
@@ -60,6 +72,11 @@ func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
 	return wrapped
 }
 
+// paginateWrapped packs wrapped paragraphs into pages of at most height
+// lines, flushing when the next paragraph would overflow or the page
+// reaches the word target. Paragraphs taller than height are split by
+// splitLongParagraph. wordCount may be nil, in which case words are
+// counted from the paragraph text directly.
 func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(section, start, end int) int) []page {
 	var pages []page
 	for section, paragraphs := range wrapped {
@@ -105,6 +122,8 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 	return pages
 }
 
+// offsetLines shifts every line by offset, mutating the slice. Callers
+// clone lines first when the original offsets must survive.
 func offsetLines(lines []textLine, offset int) []textLine {
 	for i := range lines {
 		lines[i].start += offset
@@ -113,6 +132,10 @@ func offsetLines(lines []textLine, offset int) []textLine {
 	return lines
 }
 
+// splitLongParagraph yields height-sized chunks of a paragraph that is
+// taller than the pane, preferring to end each chunk at the last
+// complete sentence that fits. Returned lines are relative to the
+// paragraph start.
 func splitLongParagraph(text string, width, height int) iter.Seq[[]textLine] {
 	return func(yield func([]textLine) bool) {
 		ends := sentenceEnds(text)
@@ -143,6 +166,8 @@ func splitLongParagraph(text string, width, height int) iter.Seq[[]textLine] {
 	}
 }
 
+// sentenceEnds returns the byte offsets just after each sentence's last
+// non-space character, in order.
 func sentenceEnds(text string) []int {
 	var ends []int
 	for rest, state := text, -1; rest != ""; {
@@ -154,6 +179,7 @@ func sentenceEnds(text string) []int {
 	return ends
 }
 
+// wrapLines wraps text at width and returns every display line.
 func wrapLines(text string, width int) []textLine {
 	return slices.Collect(wrappedLines(text, width))
 }
@@ -179,6 +205,9 @@ func wrappedLines(text string, width int) iter.Seq[textLine] {
 	}
 }
 
+// wrappedLineLength returns the byte length of the next display line in
+// text at width, breaking at the last allowed line break before the
+// width is exceeded, or at the last grapheme if there is none.
 func wrappedLineLength(text string, width int) int {
 	graphemes := uniseg.NewGraphemes(text)
 	columns, end, softBreak := 0, 0, 0

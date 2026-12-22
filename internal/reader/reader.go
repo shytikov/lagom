@@ -12,6 +12,10 @@ import (
 )
 
 // Model tracks the current page, simulated response, and session transcript.
+// Model is the Bubble Tea model for one reading session. All state is
+// derived from the book plus the terminal size; pagination is rebuilt on
+// resize, and history is archived text, not page numbers, so it survives
+// reflow.
 type Model struct {
 	book epub.Book
 
@@ -58,6 +62,8 @@ type Model struct {
 
 type resizeDebounceMsg uint64
 
+// maxCachedWidths bounds the per-width wrapped-paragraph cache; an entry
+// is evicted at random when a new width arrives at capacity.
 const maxCachedWidths = 3
 
 // New starts with the first page when the terminal reports its size.
@@ -70,6 +76,8 @@ func NewInstant(book epub.Book, tokenRunes, speed int) Model {
 	return newModel(book, tokenRunes, speed, true)
 }
 
+// newModel precomputes book-wide byte and word offsets so progress and
+// pace lookups are binary searches instead of recounts.
 func newModel(book epub.Book, tokenRunes, speed int, instant bool) Model {
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
@@ -98,6 +106,11 @@ func newModel(book epub.Book, tokenRunes, speed int, instant bool) Model {
 
 func (Model) Init() tea.Cmd { return nil }
 
+// Update dispatches messages. Resize events after the first pagination
+// are debounced: each WindowSizeMsg bumps resizeID and schedules a tick,
+// and only the tick matching the latest ID applies the pending size, so
+// rapid drags do not reflow repeatedly. The first size applies at once
+// because pagination does not exist yet.
 func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
@@ -162,6 +175,10 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	return r, nil
 }
 
+// handleKey routes keys by the topmost panel: quit and help toggle win
+// first, then help, history, half-page scroll, and history jumps, then
+// the live reader. Enter finishes a stream or flips instantly; Space,
+// Down, Right, and j move forward.
 func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		return tea.Quit
@@ -228,6 +245,8 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
+// isQuitKey reports q or Ctrl+C. Paste events are excluded so pasted
+// text containing q does not quit.
 func isQuitKey(msg tea.KeyMsg) bool {
 	if msg.Type == tea.KeyCtrlC {
 		return true
@@ -242,6 +261,7 @@ func isQuitKey(msg tea.KeyMsg) bool {
 	return false
 }
 
+// halfPageScroll maps Ctrl+u and Ctrl+d to a half-screen scroll delta.
 func halfPageScroll(msg tea.KeyMsg, height int) (int, bool) {
 	delta := max(1, height/2)
 	switch msg.Type {
@@ -254,6 +274,8 @@ func halfPageScroll(msg tea.KeyMsg, height int) (int, bool) {
 	}
 }
 
+// historyJump maps h and g to the top of history and G to the bottom.
+// The bottom value is -1, which is the sentinel for following the live turn.
 func historyJump(msg tea.KeyMsg) (int, bool) {
 	if msg.Type != tea.KeyRunes || msg.Paste {
 		return 0, false
@@ -268,6 +290,7 @@ func historyJump(msg tea.KeyMsg) (int, bool) {
 	}
 }
 
+// scrollVisiblePanel sends wheel and arrow scrolls to the panel on top.
 func (r *Model) scrollVisiblePanel(delta int) {
 	if r.helpOffset >= 0 {
 		r.scrollHelp(delta)
@@ -276,6 +299,10 @@ func (r *Model) scrollVisiblePanel(delta int) {
 	}
 }
 
+// resize repaginates at the new size and restores the reading position
+// from pageAnchor, the start of the page that was current at the last
+// turn, so repeated resizes cannot drift backward. While streaming, the
+// revealed offset is never moved backward.
 func (r *Model) resize(width, height int) tea.Cmd {
 	oldWidth := r.frameWidth()
 	oldHeight := r.height
@@ -319,6 +346,8 @@ func (r *Model) resize(width, height int) tea.Cmd {
 	return nil
 }
 
+// quickTurn flips to a page without streaming: it finishes any current
+// stream first and reveals the target page in full.
 func (r *Model) quickTurn(delta int) {
 	target := r.current + delta
 	if !r.fits() || target < 0 || target >= len(r.pages) {
@@ -332,6 +361,8 @@ func (r *Model) quickTurn(delta int) {
 	r.anchorStreamView()
 }
 
+// stagePage turns to a page and starts streaming it, finishing any
+// current stream first.
 func (r *Model) stagePage(delta int) tea.Cmd {
 	target := r.current + delta
 	if !r.fits() || target < 0 || target >= len(r.pages) {
@@ -344,6 +375,10 @@ func (r *Model) stagePage(delta int) tea.Cmd {
 	return r.startStream()
 }
 
+// turnPage archives the current turn into history and starts the target
+// page. Pace is recorded only for forward turns from a finished stream,
+// so rewinds and mid-stream skips do not distort the estimate. It also
+// snapshots this turn's ETA from the updated pace.
 func (r *Model) turnPage(target int, submittedAt time.Time) {
 	// Archive only the text shown before the reader moved on.
 	turn := r.currentTurn()
@@ -365,6 +400,8 @@ func (r *Model) turnPage(target int, submittedAt time.Time) {
 	r.streamTopValid = false
 }
 
+// progressAtTurn is the percentage of book text covered by the end of
+// the turn, measured in byte offsets across all sections.
 func (r Model) progressAtTurn(turn readingTurn) int {
 	if turn.section < 0 || turn.section >= len(r.book.Sections) {
 		return 0
@@ -378,6 +415,8 @@ func (r Model) progressAtTurn(turn readingTurn) int {
 	return int(int64(read) * 100 / int64(total))
 }
 
+// projectedFinish estimates the remaining reading time from the
+// cumulative pace, returning 0 when no pace sample exists yet.
 func (r Model) projectedFinish(turn readingTurn) time.Duration {
 	wpm := r.pace.wordsPerMinute()
 	if wpm == 0 || turn.section < 0 || turn.section >= len(r.book.Sections) {
@@ -390,6 +429,9 @@ func (r Model) projectedFinish(turn readingTurn) time.Duration {
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
 }
 
+// paginate returns pages for the current response width and height,
+// reusing wrapped paragraphs cached by width. Only the expensive wrap
+// step is cached; page packing is cheap and height-dependent.
 func (r *Model) paginate() []page {
 	width := r.responseWidth()
 	wrapped, ok := r.wrapped[width]
@@ -406,15 +448,19 @@ func (r *Model) paginate() []page {
 	return paginateWrapped(wrapped, r.responseHeight(), r.wordCountRange)
 }
 
+// wordCountAt counts words whose end offset is at or before end.
 func (r Model) wordCountAt(section, end int) int {
 	ends := r.wordEnds[section]
 	return sort.Search(len(ends), func(i int) bool { return ends[i] > end })
 }
 
+// wordCountRange counts words in the half-open byte range [start, end).
 func (r Model) wordCountRange(section, start, end int) int {
 	return r.wordCountAt(section, end) - r.wordCountAt(section, start)
 }
 
+// readingPercent is the percentage of book text revealed so far, using
+// the book-wide byte offset so it is stable across resizes.
 func (r Model) readingPercent() int {
 	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
 		return 0

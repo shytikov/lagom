@@ -30,21 +30,30 @@ var (
 	chapterHeading = accent.Bold(true)
 )
 
+// fits reports whether the terminal is at least the minimum size for the
+// transcript and composer to be rendered.
 func (r Model) fits() bool { return r.width >= minWidth && r.height >= minHeight }
 
+// frameWidth is the content width after the side margins.
 func (r Model) frameWidth() int { return r.width - 2*paneMargin }
 
 // Set aside a cell after the text for the streaming cursor.
 func (r Model) responseWidth() int { return r.frameWidth() - responseIndent - 1 }
 
+// transcriptHeight is the number of rows available for the transcript
+// above the composer.
 func (r Model) transcriptHeight() int {
 	return r.height - composerRows - composerGap
 }
 
+// responseHeight is the number of rows a page can occupy: the transcript
+// minus the turn separator and the gap below it.
 func (r Model) responseHeight() int {
 	return r.transcriptHeight() - 2 // Turn separator and gap below it.
 }
 
+// View renders the transcript or help panel plus the composer, padding
+// the transcript to fill the available rows.
 func (r Model) View() string {
 	if r.width == 0 || r.height == 0 {
 		return ""
@@ -90,6 +99,7 @@ func (r Model) View() string {
 	return renderRows(rows)
 }
 
+// renderRows applies the side margin to non-empty rows and joins them.
 func renderRows(rows []string) string {
 	margin := strings.Repeat(" ", paneMargin)
 	for i, row := range rows {
@@ -100,6 +110,8 @@ func renderRows(rows []string) string {
 	return strings.Join(rows, "\n")
 }
 
+// footer shows the current streaming speed on the left and the most
+// useful next action on the right, right-aligned within width.
 func (r Model) footer(width int) string {
 	status := fmt.Sprintf("%d tok/s", r.speed)
 	if r.instant {
@@ -110,6 +122,8 @@ func (r Model) footer(width int) string {
 	return dim.Render(status) + strings.Repeat(" ", gap) + faint.Render(controls)
 }
 
+// controls picks the longest hint that fits width for the current state,
+// falling back to "?" alone.
 func (r Model) controls(width int) string {
 	var labels []string
 	switch {
@@ -132,6 +146,8 @@ func (r Model) controls(width int) string {
 	return "?"
 }
 
+// appendTranscript splices the cached history rows and the live turn
+// rows and shows the window selected by transcriptWindow.
 func (r Model) appendTranscript(rows []string) []string {
 	live := r.liveTurnRows()
 	total := len(r.historyLines) + len(live)
@@ -146,6 +162,8 @@ func (r Model) appendTranscript(rows []string) []string {
 	return rows
 }
 
+// transcriptWindow returns the first row to show and how many rows fit,
+// keeping the stream anchor when following the live turn.
 func (r Model) transcriptWindow(total int) (start, visibleHeight int) {
 	visibleHeight = r.transcriptHeight()
 	start, _ = r.historyWindow(total)
@@ -155,6 +173,9 @@ func (r Model) transcriptWindow(total int) (start, visibleHeight int) {
 	return start, visibleHeight
 }
 
+// anchorStreamView pins the viewport so the live turn stays visible as
+// it grows, accounting for rows the page will still add when fully
+// revealed. Called whenever the live turn or page changes.
 func (r *Model) anchorStreamView() {
 	if r.current < 0 || r.current >= len(r.pages) {
 		r.streamTopValid = false
@@ -168,6 +189,8 @@ func (r *Model) anchorStreamView() {
 	r.streamTopValid = true
 }
 
+// openingRows renders the title and author block shown at the top of
+// the transcript.
 func (r Model) openingRows() []string {
 	var rows []string
 	if r.book.Title != "" {
@@ -179,6 +202,8 @@ func (r Model) openingRows() []string {
 	return append(rows, "")
 }
 
+// liveTurnState captures every input that affects the live turn's rows.
+// liveTurnRows rebuilds only when one of them changes.
 type liveTurnState struct {
 	width, height int
 	current       int
@@ -187,12 +212,17 @@ type liveTurnState struct {
 	streaming     bool
 }
 
+// liveTurnCache memoizes the rendered live turn. View calls this on
+// every frame, so the cache avoids re-wrapping and re-styling the same
+// state.
 type liveTurnCache struct {
 	state liveTurnState
 	rows  []string
 	valid bool
 }
 
+// liveTurnRows returns the rendered rows for the current page, clipped
+// at the revealed byte offset and cached by liveTurnState.
 func (r Model) liveTurnRows() []string {
 	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
 		return nil
@@ -213,6 +243,9 @@ func (r Model) liveTurnRows() []string {
 	return rows
 }
 
+// buildLiveTurnRows renders the current page line by line, stopping at
+// the first line beyond the revealed offset and appending the streaming
+// cursor to the last visible line.
 func (r Model) buildLiveTurnRows() []string {
 	rows := []string{""}
 
@@ -239,6 +272,8 @@ func (r Model) buildLiveTurnRows() []string {
 	return rows
 }
 
+// renderBookText styles heading portions of text, whose byte offsets are
+// relative to the section start given by offset.
 func renderBookText(text string, offset int, headings []epub.Heading) string {
 	// Heading spans use section offsets; a line may contain only part of one.
 	index := sort.Search(len(headings), func(i int) bool { return headings[i].End > offset })
@@ -266,6 +301,8 @@ func renderBookText(text string, offset int, headings []epub.Heading) string {
 	return result.String()
 }
 
+// appendArchivedTurn renders a completed turn into history rows,
+// rewrapping its text at the current frame width.
 func appendArchivedTurn(rows []string, turn readingTurn, width int) []string {
 	text := strings.TrimRight(turn.text, "\n ")
 	if text != "" {
@@ -281,6 +318,9 @@ func appendArchivedTurn(rows []string, turn readingTurn, width int) []string {
 	return append(rows, "")
 }
 
+// appendTurnStats appends the "N% read" receipt for a turn, with an
+// ETA when one was projected. Turns with no words or no elapsed time
+// get no receipt.
 func appendTurnStats(rows []string, turn readingTurn, width int) []string {
 	if turn.words == 0 || turn.elapsed <= 0 {
 		return rows
@@ -300,6 +340,8 @@ func appendTurnStats(rows []string, turn readingTurn, width int) []string {
 	return rows
 }
 
+// relativeDuration formats a duration compactly, dropping the smallest
+// units and rounding to whole minutes.
 func relativeDuration(duration time.Duration) string {
 	if duration < time.Minute {
 		return "under 1m"

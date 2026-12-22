@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// shortcutLabels is the source for the help panel, in display order.
 var shortcutLabels = []struct{ keys, action string }{
 	{"Space / ↓ / →", "Show the next page"},
 	{"↑ / ←", "Show the previous page"},
@@ -25,6 +26,8 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"q / Ctrl+C", "Quit"},
 }
 
+// helpRows formats the shortcuts for width. Wide panes use a fixed-width
+// key column; narrow panes join key and action into one wrapped line.
 func helpRows(width int) []string {
 	var rows []string
 	for _, shortcut := range shortcutLabels {
@@ -47,6 +50,8 @@ func helpRows(width int) []string {
 	return rows
 }
 
+// prepareHelpRows returns the help rows for the current frame width,
+// rebuilding the cache when the width changes.
 func (r *Model) prepareHelpRows() []string {
 	width := r.frameWidth()
 	if r.helpRowsCache == nil || r.helpRowsWidth != width {
@@ -56,6 +61,9 @@ func (r *Model) prepareHelpRows() []string {
 	return r.helpRowsCache
 }
 
+// cachedHelpRows returns the cached help rows when they match the
+// current frame width, otherwise computes fresh rows without caching.
+// It must not mutate, so View can call it safely.
 func (r Model) cachedHelpRows() []string {
 	if r.helpRowsCache != nil && r.helpRowsWidth == r.frameWidth() {
 		return r.helpRowsCache
@@ -63,8 +71,11 @@ func (r Model) cachedHelpRows() []string {
 	return helpRows(r.frameWidth())
 }
 
+// helpHeight is the number of help rows that fit below the panel title.
 func (r Model) helpHeight() int { return r.transcriptHeight() - 2 }
 
+// scrollHelp moves the help viewport by delta rows, clamped to the
+// scrollable range.
 func (r *Model) scrollHelp(delta int) {
 	if !r.fits() {
 		return
@@ -73,6 +84,8 @@ func (r *Model) scrollHelp(delta int) {
 	r.helpOffset = min(max(0, r.helpOffset+delta), bottom)
 }
 
+// helpKey handles keys while the shortcuts panel is open. Esc closes it;
+// navigation scrolls it. Page-turn keys are inert here.
 func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		return tea.Quit
@@ -115,6 +128,8 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
+// appendHelp renders the shortcuts panel title and the visible window
+// of help rows.
 func (r Model) appendHelp(rows []string) []string {
 	lines := r.cachedHelpRows()
 	start := min(r.helpOffset, max(0, len(lines)-r.helpHeight()))

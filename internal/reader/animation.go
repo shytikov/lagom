@@ -19,8 +19,11 @@ const (
 	maxStreamJitter   = 45
 )
 
+// streamSpeeds are the presets cycled by changeSpeed, in tok/s.
 var streamSpeeds = [...]int{MinSpeed, 2, 5, 10, 20, 35, DefaultSpeed, 75, 100, MaxSpeed}
 
+// weightedBurst is one burst size and its relative weight in
+// nextStreamTokens. Weights sum to 100.
 type weightedBurst struct{ tokens, weight int }
 
 var streamBurstWeights = [...]weightedBurst{
@@ -31,12 +34,20 @@ var streamBurstWeights = [...]weightedBurst{
 	{tokens: 5, weight: 3},
 }
 
+// streamTickMsg carries the streamID of the stream it belongs to. Update
+// drops ticks whose ID no longer matches, so a tick scheduled by a
+// superseded stream cannot reveal text on the new one.
 type streamTickMsg int
 
+// randomSource abstracts the model's RNG so token and timing helpers can
+// be tested deterministically.
 type randomSource interface {
 	IntN(int) int
 }
 
+// startStream begins revealing the current page: it resets the revealed
+// offset to the page start and schedules the first tick after a short
+// delay. In instant mode the whole page is revealed at once instead.
 func (r *Model) startStream() tea.Cmd {
 	if r.current < 0 || r.current >= len(r.pages) {
 		r.streaming = false
@@ -61,11 +72,15 @@ func (r *Model) startStream() tea.Cmd {
 	return r.streamTick(responseDelay)
 }
 
+// streamTick schedules a tick for the current stream ID. The ID is
+// captured now so a later stream does not adopt this tick.
 func (r *Model) streamTick(delay time.Duration) tea.Cmd {
 	id := r.streamID
 	return tea.Tick(delay, func(time.Time) tea.Msg { return streamTickMsg(id) })
 }
 
+// advanceStream reveals the bytes planned by the previous planStreamBurst
+// and schedules the next burst. Finishing the page ends the stream.
 func (r *Model) advanceStream() tea.Cmd {
 	current := r.pages[r.current]
 	r.revealed += r.burstBytes
@@ -81,6 +96,8 @@ func (r *Model) advanceStream() tea.Cmd {
 	return r.streamTick(delay)
 }
 
+// planStreamBurst computes the next burst (bytes and token count) from
+// the text between the revealed offset and the page end.
 func (r *Model) planStreamBurst() {
 	if r.current < 0 || r.current >= len(r.pages) {
 		r.burstBytes, r.burstTokens = 0, 0
@@ -91,6 +108,7 @@ func (r *Model) planStreamBurst() {
 	r.burstBytes, r.burstTokens = streamBurst(text, r.streamTokens, r.tokenRunes, r.rng)
 }
 
+// nextStreamTokens picks how many tokens the next burst reveals.
 func nextStreamTokens(speed int, rng randomSource) int {
 	// At slow rates, release single tokens so the text doesn't sit still for seconds.
 	if speed < 10 {
@@ -108,6 +126,8 @@ func nextStreamTokens(speed int, rng randomSource) int {
 	return streamBurstWeights[len(streamBurstWeights)-1].tokens
 }
 
+// streamInterval converts a token count at the given rate into a delay,
+// shifted by a jitter offset relative to the previous burst's offset.
 func streamInterval(tokens, speed, jitterChange int) time.Duration {
 	rate := time.Duration(speed)
 	nominal := time.Duration(tokens) * time.Second / rate
@@ -174,6 +194,8 @@ func streamBurst(text string, tokenLimit, targetRunes int, rng randomSource) (si
 	return size, tokens
 }
 
+// standaloneToken reports whether a grapheme cluster is its own token:
+// any cluster containing a punctuation or whitespace rune.
 func standaloneToken(cluster string) bool {
 	for _, char := range cluster {
 		if unicode.IsPunct(char) || unicode.IsSpace(char) {
@@ -183,6 +205,8 @@ func standaloneToken(cluster string) bool {
 	return false
 }
 
+// variableTokenRunes picks a rune count for the next text token, spread
+// evenly around the target and clamped to what remains.
 func variableTokenRunes(targetRunes, availableRunes int, rng randomSource) int {
 	targetRunes = min(max(1, targetRunes), max(1, availableRunes))
 	if targetRunes == 1 {
@@ -194,6 +218,7 @@ func variableTokenRunes(targetRunes, availableRunes int, rng randomSource) int {
 	return minimum + rng.IntN(maximum-minimum+1)
 }
 
+// finishStream reveals the whole current page and stops ticking.
 func (r *Model) finishStream() {
 	if r.current >= 0 && r.current < len(r.pages) {
 		r.revealed = r.pages[r.current].end()
@@ -201,6 +226,9 @@ func (r *Model) finishStream() {
 	r.streaming = false
 }
 
+// changeSpeed moves to the next preset in the given direction, clamping
+// at the ends. A custom launch rate snaps to the nearest preset in that
+// direction instead of jumping past it.
 func (r *Model) changeSpeed(direction int) {
 	index, exact := slices.BinarySearch(streamSpeeds[:], r.speed)
 	if exact {
