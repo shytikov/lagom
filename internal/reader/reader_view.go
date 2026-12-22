@@ -104,7 +104,7 @@ func (r Model) footer(width int) string {
 	speed := fmt.Sprintf("%d tok/s", r.speed)
 	status := speed
 	controls := r.controls(width - ansi.StringWidth(status) - 1)
-	gap := width - ansi.StringWidth(controls) - ansi.StringWidth(status)
+	gap := max(0, width-ansi.StringWidth(controls)-ansi.StringWidth(status))
 	return dim.Render(status) + strings.Repeat(" ", gap) + faint.Render(controls)
 }
 

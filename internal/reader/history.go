@@ -107,7 +107,7 @@ func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
 			case "G":
 				r.historyTop = -1
 			case "h":
-				r.historyTop = -1
+				r.historyTop = 0
 			}
 		}
 	}

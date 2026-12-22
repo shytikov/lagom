@@ -30,7 +30,7 @@ func helpRows(width int) []string {
 	for _, shortcut := range shortcutLabels {
 		if width >= 45 {
 			const keyWidth = 19
-			key := accent.Render(shortcut.keys) + strings.Repeat(" ", keyWidth-ansi.StringWidth(shortcut.keys))
+			key := accent.Render(shortcut.keys) + strings.Repeat(" ", max(0, keyWidth-ansi.StringWidth(shortcut.keys)))
 			for i, line := range wrapLines(shortcut.action, width-keyWidth) {
 				if i > 0 {
 					key = strings.Repeat(" ", keyWidth)
