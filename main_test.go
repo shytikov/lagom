@@ -30,3 +30,11 @@ func TestOpenBookReportsStandardInputReadError(t *testing.T) {
 		t.Fatalf("openBook error = %v, want wrapped stdin read error", err)
 	}
 }
+
+func TestOpenBookRejectsEmptyStandardInput(t *testing.T) {
+	for _, input := range []string{"", " \t\r\n ", "\x00\x01"} {
+		if _, err := openBook("-", strings.NewReader(input)); err == nil || !strings.Contains(err.Error(), "standard input has no readable text") {
+			t.Errorf("openBook(%q) error = %v, want empty-input error", input, err)
+		}
+	}
+}

@@ -51,6 +51,12 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		options := []tea.ProgramOption{tea.WithAltScreen(), tea.WithMouseCellMotion()}
 		if flags.Arg(0) == "-" {
 			// stdin carries the book; Bubble Tea reads keyboard input from the TTY.
+			tty, ttyErr := os.OpenFile("/dev/tty", os.O_RDWR, 0)
+			if ttyErr != nil {
+				fmt.Fprintln(stderr, "lagom: standard input mode requires an interactive terminal")
+				return 1
+			}
+			_ = tty.Close()
 			options = append(options, tea.WithInputTTY())
 		}
 		_, err = tea.NewProgram(reader.New(book, *tokenRunes, *speed), options...).Run()
@@ -85,6 +91,9 @@ func openBook(source string, stdin io.Reader) (epub.Book, error) {
 		}
 	}, input)
 	text = strings.TrimSpace(text)
+	if text == "" {
+		return epub.Book{}, fmt.Errorf("standard input has no readable text")
+	}
 	return epub.Book{
 		Title:    "Standard input",
 		Sections: []epub.Section{{Text: text}},
