@@ -70,3 +70,35 @@ func TestPageTurnArchivesFinishedPage(t *testing.T) {
 		t.Fatalf("turning pages should finish and archive the complete current page, got %+v", r.history)
 	}
 }
+
+func TestMouseWheelReviewsHistoryAndStreamsNextPage(t *testing.T) {
+	model := tea.Model(New(epub.Book{
+		Title:    "Example",
+		Sections: plainSections("First page.", "Second page.", "Third page."),
+	}, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	model, cmd := model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	r := model.(Model)
+	if cmd == nil || !r.streaming || r.current != 1 {
+		t.Fatal("wheel down at the live turn should start streaming the next page")
+	}
+
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	model, _ = model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelUp})
+	r = model.(Model)
+	if r.historyTop < 0 || r.current != 1 || r.streaming {
+		t.Fatal("wheel up should scroll back through history without turning pages")
+	}
+
+	model, _ = model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	r = model.(Model)
+	if r.historyTop >= 0 || r.current != 1 {
+		t.Fatal("wheel down while reviewing history should return to the live turn first")
+	}
+	model, cmd = model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	r = model.(Model)
+	if cmd == nil || !r.streaming || r.current != 2 {
+		t.Fatal("wheel down at the live turn should start streaming the following page")
+	}
+}

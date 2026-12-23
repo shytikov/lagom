@@ -146,11 +146,23 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, nil
 		}
 	case tea.MouseWheelMsg:
+		if r.helpOffset >= 0 {
+			if msg.Button == tea.MouseWheelUp {
+				r.scrollHelp(-3)
+			} else if msg.Button == tea.MouseWheelDown {
+				r.scrollHelp(3)
+			}
+			return r, nil
+		}
 		switch msg.Button {
 		case tea.MouseWheelUp:
-			r.scrollVisiblePanel(-3)
+			r.scrollHistory(-3)
 		case tea.MouseWheelDown:
-			r.scrollVisiblePanel(3)
+			if r.historyTop >= 0 {
+				r.scrollHistory(3)
+			} else {
+				return r, r.stagePage(1)
+			}
 		}
 	case tea.KeyPressMsg:
 		cmd := r.handleKey(msg)
@@ -285,15 +297,6 @@ func historyJump(msg tea.KeyPressMsg) (int, bool) {
 		return -1, true
 	default:
 		return 0, false
-	}
-}
-
-// scrollVisiblePanel sends wheel and arrow scrolls to the panel on top.
-func (r *Model) scrollVisiblePanel(delta int) {
-	if r.helpOffset >= 0 {
-		r.scrollHelp(delta)
-	} else {
-		r.scrollHistory(delta)
 	}
 }
 
