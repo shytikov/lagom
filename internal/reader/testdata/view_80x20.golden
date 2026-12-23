@@ -2,9 +2,9 @@
   Ada Reader
 
 
-  ◆  The first paragraph has enough words to wrap across narrow terminals.
-     
-     A second paragraph keeps the transcript layout visible.
+  ● The first paragraph has enough words to wrap across narrow terminals.
+
+    A second paragraph keeps the transcript layout visible.
 
 
 
@@ -15,6 +15,6 @@
 
 
   ────────────────────────────────────────────────────────────────────────────
-  › A Sample Book · Ada Reader
+  ❯ A Sample Book · Ada Reader
   ────────────────────────────────────────────────────────────────────────────
-  50 tok/s                                                         ? shortcuts
+  lagom · 50 tok/s                                             ? for shortcuts

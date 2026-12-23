@@ -55,6 +55,7 @@ type Model struct {
 	helpOffset     int // -1 hides the shortcuts panel.
 	helpRowsWidth  int
 	helpRowsCache  []string
+	confirmQuit    bool // Quit confirmation dialog is open.
 
 	pendingWidth, pendingHeight int
 	resizeID                    uint64
@@ -134,6 +135,16 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, cmd
 		}
 	case tea.MouseMsg:
+		if r.confirmQuit && msg.Button == tea.MouseButtonLeft && msg.Action == tea.MouseActionPress {
+			if r.quitClick(msg.X-paneMargin, msg.Y) {
+				return r, tea.Quit
+			}
+			return r, nil
+		}
+		if r.helpOffset >= 0 && msg.Button == tea.MouseButtonLeft && msg.Action == tea.MouseActionPress {
+			r.helpClick(msg.X-paneMargin, msg.Y)
+			return r, nil
+		}
 		switch msg.Button {
 		case tea.MouseButtonWheelUp:
 			r.scrollVisiblePanel(-3)
@@ -174,8 +185,12 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 // the live reader. Enter finishes a stream or flips instantly; Space,
 // Down, Right, and j move forward.
 func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
+	if r.confirmQuit {
+		return r.confirmQuitKey(msg)
+	}
 	if isQuitKey(msg) {
-		return tea.Quit
+		r.confirmQuit = true
+		return nil
 	}
 	if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" {
 		if r.helpOffset >= 0 {

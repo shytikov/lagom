@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
@@ -24,7 +25,7 @@ func TestViewGoldens(t *testing.T) {
 			}
 			model.finishStream()
 			model.layoutHistory()
-			got := ansi.Strip(model.View()) + "\n"
+			got := normalizeGolden(ansi.Strip(model.View()))
 			path := filepath.Join("testdata", name)
 			if os.Getenv("UPDATE_GOLDEN") != "" {
 				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -43,4 +44,12 @@ func TestViewGoldens(t *testing.T) {
 			}
 		})
 	}
+}
+
+func normalizeGolden(view string) string {
+	lines := strings.Split(view, "\n")
+	for i := range lines {
+		lines[i] = strings.TrimRight(lines[i], " ")
+	}
+	return strings.Join(lines, "\n") + "\n"
 }

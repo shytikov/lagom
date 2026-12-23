@@ -97,7 +97,8 @@ func (r *Model) scrollHistory(delta int) {
 // G returns to the live turn.
 func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
 	if isQuitKey(msg) {
-		return tea.Quit
+		r.confirmQuit = true
+		return nil
 	}
 	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
 		r.scrollHistory(delta)

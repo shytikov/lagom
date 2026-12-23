@@ -18,16 +18,15 @@ const (
 	composerRows   = 4 // Dividers above and below the input, plus the input and status line.
 	composerGap    = 1
 	minHeight      = 10
-	responseIndent = 3
+	responseIndent = 2 // Claude Code indents continuation lines two spaces.
 )
 
 var (
-	streamSpinner  = [...]string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
-	accent         = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#805217", Dark: "#E5B871"})
-	dim            = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#616773", Dark: "#929BAE"})
-	faint          = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#747783", Dark: "#7D8594"})
-	title          = lipgloss.NewStyle().Bold(true)
-	chapterHeading = accent.Bold(true)
+	streamSpinner = [...]string{"✻", "✳", "✶", "✷", "✵", "✴", "✸", "✹", "✺"}
+	accent        = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#C85A35", Dark: "#D97757"})
+	dim           = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#616773", Dark: "#929BAE"})
+	faint         = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#747783", Dark: "#7D8594"})
+	title         = lipgloss.NewStyle().Bold(true)
 )
 
 // fits reports whether the terminal is at least the minimum size for the
@@ -63,11 +62,7 @@ func (r Model) View() string {
 	}
 	width := r.frameWidth()
 	rows := make([]string, 0, r.height)
-	if r.helpOffset >= 0 {
-		rows = r.appendHelp(rows)
-	} else {
-		rows = r.appendTranscript(rows)
-	}
+	rows = r.appendTranscript(rows)
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
@@ -83,9 +78,9 @@ func (r Model) View() string {
 		bookInfo = "Untitled book"
 	}
 	bookInfo = ansi.Truncate(bookInfo, max(0, width-3), "…")
-	bookLine := title.Render(bookInfo)
+	bookLine := bookInfo // Prompt text is regular weight, like typed input.
 	rule := faint.Render(strings.Repeat("─", width))
-	bookIndicator := "›"
+	bookIndicator := "❯"
 	if r.streaming {
 		bookIndicator = streamSpinner[r.workFrame%len(streamSpinner)]
 	}
@@ -95,7 +90,12 @@ func (r Model) View() string {
 		rule,
 		r.footer(width),
 	)
-
+	if r.helpOffset >= 0 {
+		rows = r.overlayHelp(rows)
+	}
+	if r.confirmQuit {
+		rows = r.overlayQuit(rows)
+	}
 	return renderRows(rows)
 }
 
@@ -117,6 +117,9 @@ func (r Model) footer(width int) string {
 	if r.instant {
 		status = "instant"
 	}
+	if width >= 40 {
+		status = "lagom · " + status
+	}
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
@@ -128,16 +131,18 @@ func (r Model) footer(width int) string {
 func (r Model) controls(width int) string {
 	var labels []string
 	switch {
+	case r.confirmQuit:
+		labels = []string{"y to quit · n to stay", "y · n"}
 	case r.helpOffset >= 0:
-		labels = []string{"esc close", "esc"}
+		labels = []string{"esc / x to close", "esc"}
 	case r.historyTop >= 0:
-		labels = []string{"end latest · ? shortcuts", "end latest · ?", "end · ?"}
+		labels = []string{"end for latest · ? for shortcuts", "end for latest · ?", "end · ?"}
 	case r.streaming:
-		labels = []string{"enter finish · ? shortcuts", "enter finish · ?", "↵ · ?"}
+		labels = []string{"enter to finish · ? for shortcuts", "enter to finish · ?", "↵ · ?"}
 	case r.instant:
-		labels = []string{"space next · ? shortcuts", "space next · ?", "space · ?"}
+		labels = []string{"space for next · ? for shortcuts", "space for next · ?", "space · ?"}
 	default:
-		labels = []string{"? shortcuts"}
+		labels = []string{"? for shortcuts"}
 	}
 	for _, label := range labels {
 		if ansi.StringWidth(label) <= width {
@@ -198,7 +203,7 @@ func (r Model) openingRows() []string {
 		rows = append(rows, title.Render(ansi.Truncate(r.book.Title, r.frameWidth(), "…")))
 	}
 	if r.book.Author != "" {
-		rows = append(rows, dim.Render(ansi.Truncate(r.book.Author, r.frameWidth(), "…")))
+		rows = append(rows, dim.Italic(true).Render(ansi.Truncate(r.book.Author, r.frameWidth(), "…")))
 	}
 	return append(rows, "")
 }
@@ -211,6 +216,7 @@ type liveTurnState struct {
 	pageAnchor    int
 	revealed      int
 	streaming     bool
+	workFrame     int
 }
 
 // liveTurnCache memoizes the rendered live turn. View calls this on
@@ -231,6 +237,7 @@ func (r Model) liveTurnRows() []string {
 	state := liveTurnState{
 		width: r.width, height: r.height, current: r.current,
 		pageAnchor: r.pageAnchor, revealed: r.revealed, streaming: r.streaming,
+		workFrame: r.workFrame,
 	}
 	if r.liveCache != nil && r.liveCache.valid && r.liveCache.state == state {
 		return r.liveCache.rows
@@ -260,7 +267,8 @@ func (r Model) buildLiveTurnRows() []string {
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		switch {
 		case i == 0 && r.streaming && r.revealed == current.start():
-			content = dim.Render("Reading ahead…") + accent.Render("█")
+			// Claude Code's thinking line: animated star, italic gray verb.
+			content = accent.Render(streamSpinner[r.workFrame%len(streamSpinner)]) + " " + dim.Italic(true).Render("Reading…")
 		case r.streaming && lastVisible:
 			content += accent.Render("█")
 		}
@@ -269,10 +277,11 @@ func (r Model) buildLiveTurnRows() []string {
 	return rows
 }
 
-// turnPrefix marks the first row of a turn and indents the rest.
+// turnPrefix marks the first row of a turn with a coral bullet and
+// indents the rest, in the style of Claude Code's assistant turns.
 func turnPrefix(i int) string {
 	if i == 0 {
-		return accent.Render("◆") + "  "
+		return accent.Render("●") + " "
 	}
 	return strings.Repeat(" ", responseIndent)
 }
@@ -295,11 +304,7 @@ func renderBookText(text string, offset int, headings []epub.Heading) string {
 		from := max(0, heading.Start-offset)
 		to := min(len(text), heading.End-offset)
 		result.WriteString(text[cursor:from])
-		style := title
-		if heading.Level <= 2 {
-			style = chapterHeading
-		}
-		result.WriteString(style.Render(text[from:to]))
+		result.WriteString(title.Render(text[from:to]))
 		cursor = to
 	}
 	result.WriteString(text[cursor:])
@@ -332,9 +337,9 @@ func appendTurnStats(rows []string, turn readingTurn, width int) []string {
 	}
 	summary := strings.Join(parts, " · ")
 	for i, line := range wrapLines(summary, width-4) {
-		prefix := "    "
+		prefix := "     "
 		if i == 0 {
-			prefix = "  ↳ "
+			prefix = "  ⎿  "
 		}
 		rows = append(rows, faint.Italic(true).Render(prefix+summary[line.start:line.end]))
 	}

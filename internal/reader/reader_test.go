@@ -51,14 +51,14 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if !r.streaming || r.revealed != 0 {
 		t.Fatal("first page should be ready to stream")
 	}
-	if view := ansi.Strip(r.View()); !strings.Contains(view, "◆  Reading ahead…") || strings.Contains(view, "These words") {
+	if view := ansi.Strip(r.View()); !strings.Contains(view, "Reading…") || strings.Contains(view, "These words") {
 		t.Fatal("the response should show a waiting indicator before revealing book text")
 	}
 	r = update(streamTickMsg(r.streamID))
 	if r.revealed <= r.pages[0].start() || r.revealed >= r.pages[0].end() {
 		t.Fatal("first tick should reveal part of the page")
 	}
-	if view := ansi.Strip(r.View()); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") || strings.Contains(view, "Reading ahead…") {
+	if view := ansi.Strip(r.View()); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") || strings.Contains(view, "Reading…") {
 		t.Fatal("the streaming marker should follow the text as soon as the response begins")
 	}
 	r = update(tea.KeyMsg{Type: tea.KeyDown})
@@ -142,13 +142,13 @@ func TestStreamingSpinnerUsesBookIndicator(t *testing.T) {
 	model.width, model.height = 80, 20
 	model.streaming, model.workFrame = true, 2
 	view := ansi.Strip(model.View())
-	if !strings.Contains(view, "⠹ Example") || strings.Contains(view, "Working") {
+	if !strings.Contains(view, "✶ Example") || strings.Contains(view, "Working") {
 		t.Fatalf("streaming header = %q, want spinner before title and no Working label", view)
 	}
 	model.streaming = false
 	view = ansi.Strip(model.View())
-	if !strings.Contains(view, "› Example") {
-		t.Fatalf("idle header = %q, want chevron before title", view)
+	if !strings.Contains(view, "❯ Example") {
+		t.Fatalf("idle header = %q, want prompt glyph before title", view)
 	}
 }
 
