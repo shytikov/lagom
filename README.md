@@ -12,7 +12,7 @@ AI forced us back to reading, then made everything feel like another prompt. We 
 
 ## Install
 
-Requires Go 1.24 or later. From this checkout:
+Requires Go 1.26 or later. From this checkout:
 
 ```sh
 go build -o lagom .

@@ -3,18 +3,18 @@ package reader
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
 // confirmQuitKey resolves the quit dialog: y or Enter confirms, every
 // other key cancels, so an accidental second q cannot exit.
-func (r *Model) confirmQuitKey(msg tea.KeyMsg) tea.Cmd {
+func (r *Model) confirmQuitKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch {
-	case msg.Type == tea.KeyEnter:
+	case msg.Code == tea.KeyEnter:
 		return tea.Quit
-	case msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "y":
+	case msg.Text == "y":
 		return tea.Quit
 	}
 	r.confirmQuit = false

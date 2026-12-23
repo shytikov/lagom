@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/compat"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/epub"
@@ -23,9 +25,9 @@ const (
 
 var (
 	streamSpinner = [...]string{"✻", "✳", "✶", "✷", "✵", "✴", "✸", "✹", "✺"}
-	accent        = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#C85A35", Dark: "#D97757"})
-	dim           = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#616773", Dark: "#929BAE"})
-	faint         = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#747783", Dark: "#7D8594"})
+	accent        = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#C85A35"), Dark: lipgloss.Color("#D97757")})
+	dim           = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#616773"), Dark: lipgloss.Color("#929BAE")})
+	faint         = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#747783"), Dark: lipgloss.Color("#7D8594")})
 	title         = lipgloss.NewStyle().Bold(true)
 )
 
@@ -53,12 +55,12 @@ func (r Model) responseHeight() int {
 
 // View renders the transcript or help panel plus the composer, padding
 // the transcript to fill the available rows.
-func (r Model) View() string {
+func (r Model) View() tea.View {
 	if r.width == 0 || r.height == 0 {
-		return ""
+		return r.teaView("")
 	}
 	if !r.fits() {
-		return ansi.Truncate("Enlarge terminal · q quit", r.width, "…")
+		return r.teaView(ansi.Truncate("Enlarge terminal · q quit", r.width, "…"))
 	}
 	width := r.frameWidth()
 	rows := make([]string, 0, r.height)
@@ -96,7 +98,14 @@ func (r Model) View() string {
 	if r.confirmQuit {
 		rows = r.overlayQuit(rows)
 	}
-	return renderRows(rows)
+	return r.teaView(renderRows(rows))
+}
+
+func (r Model) teaView(content string) tea.View {
+	view := tea.NewView(content)
+	view.AltScreen = true
+	view.MouseMode = tea.MouseModeCellMotion
+	return view
 }
 
 // renderRows applies the side margin to non-empty rows and joins them.

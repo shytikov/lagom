@@ -3,7 +3,7 @@ package reader
 import (
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/shytikov/lagom/internal/epub"
 )
@@ -95,7 +95,7 @@ func (r *Model) scrollHistory(delta int) {
 // historyKey handles keys while scrolled back through the transcript.
 // Navigation scrolls history; page-turn keys are inert, and Esc, End, or
 // G returns to the live turn.
-func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
+func (r *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		r.confirmQuit = true
 		return nil
@@ -108,7 +108,7 @@ func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
 		r.historyTop = top
 		return nil
 	}
-	switch msg.Type {
+	switch msg.Code {
 	case tea.KeyEscape, tea.KeyEnd:
 		r.historyTop = -1
 	case tea.KeyUp:
@@ -121,14 +121,12 @@ func (r *Model) historyKey(msg tea.KeyMsg) tea.Cmd {
 		r.scrollHistory(r.transcriptHeight())
 	case tea.KeyHome:
 		r.historyTop = 0
-	case tea.KeyRunes:
-		if !msg.Paste {
-			switch string(msg.Runes) {
-			case "j":
-				r.scrollHistory(1)
-			case "k":
-				r.scrollHistory(-1)
-			}
+	default:
+		switch msg.Text {
+		case "j":
+			r.scrollHistory(1)
+		case "k":
+			r.scrollHistory(-1)
 		}
 	}
 	return nil

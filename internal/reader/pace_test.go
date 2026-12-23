@@ -22,7 +22,7 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	if got := model.pace.wordsPerMinute(); got != 8 {
 		t.Fatalf("pace after four words in 30 seconds = %d wpm, want 8", got)
 	}
-	view := ansi.Strip(model.View())
+	view := ansi.Strip(model.View().Content)
 	rows := strings.Split(view, "\n")
 	if !strings.Contains(view, "finish in ~") || strings.Contains(rows[len(rows)-1], "wpm") {
 		t.Fatal("the history should show its finish estimate, not the raw pace")

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/shytikov/lagom/internal/epub"
 )
@@ -134,24 +134,25 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			cmd := r.advanceStream()
 			return r, cmd
 		}
-	case tea.MouseMsg:
-		if r.confirmQuit && msg.Button == tea.MouseButtonLeft && msg.Action == tea.MouseActionPress {
+	case tea.MouseClickMsg:
+		if r.confirmQuit && msg.Button == tea.MouseLeft {
 			if r.quitClick(msg.X-paneMargin, msg.Y) {
 				return r, tea.Quit
 			}
 			return r, nil
 		}
-		if r.helpOffset >= 0 && msg.Button == tea.MouseButtonLeft && msg.Action == tea.MouseActionPress {
+		if r.helpOffset >= 0 && msg.Button == tea.MouseLeft {
 			r.helpClick(msg.X-paneMargin, msg.Y)
 			return r, nil
 		}
+	case tea.MouseWheelMsg:
 		switch msg.Button {
-		case tea.MouseButtonWheelUp:
+		case tea.MouseWheelUp:
 			r.scrollVisiblePanel(-3)
-		case tea.MouseButtonWheelDown:
+		case tea.MouseWheelDown:
 			r.scrollVisiblePanel(3)
 		}
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		cmd := r.handleKey(msg)
 		return r, cmd
 	}
@@ -184,7 +185,7 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 // first, then help, history, half-page scroll, and history jumps, then
 // the live reader. Enter finishes a stream or flips instantly; Space,
 // Down, Right, and j move forward.
-func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
+func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if r.confirmQuit {
 		return r.confirmQuitKey(msg)
 	}
@@ -192,7 +193,7 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 		r.confirmQuit = true
 		return nil
 	}
-	if msg.Type == tea.KeyRunes && !msg.Paste && string(msg.Runes) == "?" {
+	if msg.String() == "?" {
 		if r.helpOffset >= 0 {
 			r.helpOffset = -1
 		} else {
@@ -217,7 +218,11 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 		r.historyTop = top
 		return nil
 	}
-	switch msg.Type {
+	if msg.String() == "ctrl+h" {
+		r.quickTurn(-1)
+		return nil
+	}
+	switch msg.Code {
 	case tea.KeyDown, tea.KeySpace, tea.KeyPgDown, tea.KeyRight:
 		return r.stagePage(1)
 	case tea.KeyUp, tea.KeyLeft:
@@ -232,13 +237,10 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 		} else {
 			r.quickTurn(1)
 		}
-	case tea.KeyBackspace, tea.KeyCtrlH:
+	case tea.KeyBackspace:
 		r.quickTurn(-1)
-	case tea.KeyRunes:
-		if msg.Paste {
-			break
-		}
-		for _, key := range msg.Runes {
+	default:
+		for _, key := range msg.Text {
 			switch key {
 			case 'j':
 				return r.stagePage(1)
@@ -256,27 +258,17 @@ func (r *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
 
 // isQuitKey reports q or Ctrl+C. Paste events are excluded so pasted
 // text containing q does not quit.
-func isQuitKey(msg tea.KeyMsg) bool {
-	if msg.Type == tea.KeyCtrlC {
-		return true
-	}
-	if msg.Type == tea.KeyRunes && !msg.Paste {
-		for _, key := range msg.Runes {
-			if key == 'q' {
-				return true
-			}
-		}
-	}
-	return false
+func isQuitKey(msg tea.KeyPressMsg) bool {
+	return msg.String() == "q" || msg.String() == "ctrl+c"
 }
 
 // halfPageScroll maps Ctrl+u and Ctrl+d to a half-screen scroll delta.
-func halfPageScroll(msg tea.KeyMsg, height int) (int, bool) {
+func halfPageScroll(msg tea.KeyPressMsg, height int) (int, bool) {
 	delta := max(1, height/2)
-	switch msg.Type {
-	case tea.KeyCtrlU:
+	switch msg.String() {
+	case "ctrl+u":
 		return -delta, true
-	case tea.KeyCtrlD:
+	case "ctrl+d":
 		return delta, true
 	default:
 		return 0, false
@@ -285,11 +277,8 @@ func halfPageScroll(msg tea.KeyMsg, height int) (int, bool) {
 
 // historyJump maps h and g to the top of history and G to the bottom.
 // The bottom value is -1, which is the sentinel for following the live turn.
-func historyJump(msg tea.KeyMsg) (int, bool) {
-	if msg.Type != tea.KeyRunes || msg.Paste {
-		return 0, false
-	}
-	switch string(msg.Runes) {
+func historyJump(msg tea.KeyPressMsg) (int, bool) {
+	switch msg.Text {
 	case "h", "g":
 		return 0, true
 	case "G":

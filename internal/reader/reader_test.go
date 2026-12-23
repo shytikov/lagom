@@ -5,11 +5,19 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/epub"
 )
+
+func textKey(text string) tea.KeyPressMsg {
+	code := tea.KeyExtended
+	if len([]rune(text)) == 1 {
+		code = []rune(text)[0]
+	}
+	return tea.KeyPressMsg{Code: code, Text: text}
+}
 
 func seededRandom(seed uint64) *rand.Rand {
 	return rand.New(rand.NewPCG(seed, seed+1))
@@ -51,21 +59,21 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if !r.streaming || r.revealed != 0 {
 		t.Fatal("first page should be ready to stream")
 	}
-	if view := ansi.Strip(r.View()); !strings.Contains(view, "Reading…") || strings.Contains(view, "These words") {
+	if view := ansi.Strip(r.View().Content); !strings.Contains(view, "Reading…") || strings.Contains(view, "These words") {
 		t.Fatal("the response should show a waiting indicator before revealing book text")
 	}
 	r = update(streamTickMsg(r.streamID))
 	if r.revealed <= r.pages[0].start() || r.revealed >= r.pages[0].end() {
 		t.Fatal("first tick should reveal part of the page")
 	}
-	if view := ansi.Strip(r.View()); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") || strings.Contains(view, "Reading…") {
+	if view := ansi.Strip(r.View().Content); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") || strings.Contains(view, "Reading…") {
 		t.Fatal("the streaming marker should follow the text as soon as the response begins")
 	}
-	r = update(tea.KeyMsg{Type: tea.KeyDown})
+	r = update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if r.current != 1 || !r.streaming || r.turnAt.IsZero() {
 		t.Fatal("Down should immediately start streaming the next page without a prompt")
 	}
-	view := ansi.Strip(r.View())
+	view := ansi.Strip(r.View().Content)
 	if !strings.Contains(view, "Example") || strings.Contains(view, "Let’s read") {
 		t.Fatal("the composer should show book information instead of a generated prompt")
 	}
@@ -75,14 +83,14 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if current.start() > anchor || current.end() < anchor {
 		t.Fatal("resizing should keep the prior reading position on screen")
 	}
-	r = update(tea.KeyMsg{Type: tea.KeyEnter})
+	r = update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if r.streaming || r.revealed != current.end() {
 		t.Fatal("Enter should reveal the rest of the page")
 	}
-	if strings.Contains(ansi.Strip(r.View()), "█") {
+	if strings.Contains(ansi.Strip(r.View().Content), "█") {
 		t.Fatal("the streaming marker should disappear when the response completes")
 	}
-	rows := strings.Split(r.View(), "\n")
+	rows := strings.Split(r.View().Content, "\n")
 	if len(rows) != r.height {
 		t.Fatalf("view has %d rows, want %d", len(rows), r.height)
 	}
@@ -97,7 +105,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if current.start() > anchor || current.end() < anchor {
 		t.Fatal("resizing repeatedly should keep the original reading position on screen")
 	}
-	rows = strings.Split(r.View(), "\n")
+	rows = strings.Split(r.View().Content, "\n")
 	if got, want := strings.TrimSpace(ansi.Strip(rows[r.height-2])), strings.Repeat("─", r.frameWidth()); got != want {
 		t.Fatalf("composer divider should span the resized frame, got %q", got)
 	}
@@ -111,7 +119,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 		t.Fatal("restoring the original terminal size should restore the original page")
 	}
 
-	r = update(tea.KeyMsg{Type: tea.KeyUp})
+	r = update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if r.current != 0 || !r.streaming {
 		t.Fatal("Up should immediately stream the previous page without a prompt")
 	}
@@ -127,10 +135,10 @@ func TestInstantModeRevealsPagesWithoutStreaming(t *testing.T) {
 	if cmd != nil || reading.streaming || reading.revealed != reading.pages[0].end() {
 		t.Fatalf("initial instant page = revealed %d/%d, streaming %t, command %t", reading.revealed, reading.pages[0].end(), reading.streaming, cmd != nil)
 	}
-	if !strings.Contains(ansi.Strip(reading.View()), "First page.") {
+	if !strings.Contains(ansi.Strip(reading.View().Content), "First page.") {
 		t.Fatal("instant mode should show the first page immediately")
 	}
-	model, cmd = model.Update(tea.KeyMsg{Type: tea.KeyDown})
+	model, cmd = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	reading = model.(Model)
 	if cmd != nil || reading.current != 1 || reading.streaming || reading.revealed != reading.pages[1].end() {
 		t.Fatalf("next instant page = current %d, revealed %d/%d, streaming %t, command %t", reading.current, reading.revealed, reading.pages[1].end(), reading.streaming, cmd != nil)
@@ -141,12 +149,12 @@ func TestStreamingSpinnerUsesBookIndicator(t *testing.T) {
 	model := New(epub.Book{Title: "Example"}, DefaultTokenRunes, DefaultSpeed)
 	model.width, model.height = 80, 20
 	model.streaming, model.workFrame = true, 2
-	view := ansi.Strip(model.View())
+	view := ansi.Strip(model.View().Content)
 	if !strings.Contains(view, "✶ Example") || strings.Contains(view, "Working") {
 		t.Fatalf("streaming header = %q, want spinner before title and no Working label", view)
 	}
 	model.streaming = false
-	view = ansi.Strip(model.View())
+	view = ansi.Strip(model.View().Content)
 	if !strings.Contains(view, "❯ Example") {
 		t.Fatalf("idle header = %q, want prompt glyph before title", view)
 	}
@@ -176,12 +184,12 @@ func TestStreamBurstKeepsWhitespaceAndPunctuationSeparate(t *testing.T) {
 func TestQuickPageTurns(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")}, DefaultTokenRunes, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	if r := model.(Model); r.current != 0 || !r.streaming {
 		t.Fatal("Backspace at the start should leave the opening stream alone")
 	}
 	for _, step := range []struct {
-		key  tea.KeyType
+		key  rune
 		page int
 	}{
 		{tea.KeyEnter, 0},
@@ -191,16 +199,16 @@ func TestQuickPageTurns(t *testing.T) {
 		{tea.KeyBackspace, 0},
 	} {
 		var cmd tea.Cmd
-		model, cmd = model.Update(tea.KeyMsg{Type: step.key})
+		model, cmd = model.Update(tea.KeyPressMsg{Code: step.key})
 		r := model.(Model)
 		if cmd != nil || r.current != step.page || r.streaming || r.revealed != r.pages[step.page].end() {
 			t.Fatalf("%v should reveal page %d immediately, got page %d (streaming: %t)", step.key, step.page, r.current, r.streaming)
 		}
 	}
 
-	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	tick := streamTickMsg(model.(Model).streamID)
-	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	model, _ = model.Update(tick)
 	r := model.(Model)
 	if r.current != 0 || r.streaming || r.revealed != r.pages[0].end() {
@@ -281,13 +289,13 @@ func TestReadingPercentUsesTextProgress(t *testing.T) {
 	if got := update(tea.WindowSizeMsg{Width: 80, Height: 20}); got != 0 {
 		t.Fatalf("opening progress = %d%%, want 0%%", got)
 	}
-	if got := update(tea.KeyMsg{Type: tea.KeyEnter}); got != 24 {
+	if got := update(tea.KeyPressMsg{Code: tea.KeyEnter}); got != 24 {
 		t.Fatalf("first section progress = %d%%, want 24%%", got)
 	}
 	if got := update(tea.WindowSizeMsg{Width: 40, Height: 14}); got != 24 {
 		t.Fatalf("resized progress = %d%%, want 24%%", got)
 	}
-	if got := update(tea.KeyMsg{Type: tea.KeyEnter}); got != 100 {
+	if got := update(tea.KeyPressMsg{Code: tea.KeyEnter}); got != 100 {
 		t.Fatalf("end progress = %d%%, want 100%%", got)
 	}
 }
@@ -309,8 +317,8 @@ func TestSpeedControlsAtMinimumWidth(t *testing.T) {
 		{"++", "150 tok/s"},
 		{"-", "100 tok/s"},
 	} {
-		model, _ = model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(step.keys)})
-		rows := strings.Split(ansi.Strip(model.View()), "\n")
+		model, _ = model.Update(textKey(step.keys))
+		rows := strings.Split(ansi.Strip(model.View().Content), "\n")
 		footer := rows[len(rows)-1]
 		if !strings.Contains(footer, step.rate) || ansi.StringWidth(footer) > minWidth {
 			t.Fatalf("footer = %q, want rate %q within %d columns", footer, step.rate, minWidth)

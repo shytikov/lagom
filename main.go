@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
@@ -56,7 +56,6 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 
 	book, err := openBook(flags.Arg(0), stdin)
 	if err == nil {
-		options := []tea.ProgramOption{tea.WithAltScreen(), tea.WithMouseCellMotion()}
 		if flags.Arg(0) == "-" {
 			// stdin carries the book; Bubble Tea reads keyboard input from the TTY.
 			tty, ttyErr := os.OpenFile("/dev/tty", os.O_RDWR, 0)
@@ -65,13 +64,12 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 				return 1
 			}
 			_ = tty.Close()
-			options = append(options, tea.WithInputTTY())
 		}
 		model := reader.New(book, *tokenRunes, *speed)
 		if *instant {
 			model = reader.NewInstant(book, *tokenRunes, *speed)
 		}
-		_, err = tea.NewProgram(model, options...).Run()
+		_, err = tea.NewProgram(model).Run()
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)

@@ -25,7 +25,7 @@ func TestViewGoldens(t *testing.T) {
 			}
 			model.finishStream()
 			model.layoutHistory()
-			got := normalizeGolden(ansi.Strip(model.View()))
+			got := normalizeGolden(ansi.Strip(model.View().Content))
 			path := filepath.Join("testdata", name)
 			if os.Getenv("UPDATE_GOLDEN") != "" {
 				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {

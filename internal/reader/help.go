@@ -3,8 +3,8 @@ package reader
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -108,7 +108,7 @@ func (r *Model) scrollHelp(delta int) {
 
 // helpKey handles keys while the shortcuts panel is open. Esc closes it;
 // navigation scrolls it. Page-turn keys are inert here.
-func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
+func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		r.confirmQuit = true
 		return nil
@@ -117,7 +117,7 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 		r.scrollHelp(delta)
 		return nil
 	}
-	switch msg.Type {
+	switch msg.Code {
 	case tea.KeyEscape:
 		r.helpOffset = -1
 	case tea.KeyUp:
@@ -134,20 +134,18 @@ func (r *Model) helpKey(msg tea.KeyMsg) tea.Cmd {
 		if r.fits() {
 			r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
 		}
-	case tea.KeyRunes:
-		if !msg.Paste {
-			switch string(msg.Runes) {
-			case "j":
-				r.scrollHelp(1)
-			case "k":
-				r.scrollHelp(-1)
-			case "x":
-				r.helpOffset = -1
-			case "g":
-				r.helpOffset = 0
-			case "G":
-				r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
-			}
+	default:
+		switch msg.Text {
+		case "j":
+			r.scrollHelp(1)
+		case "k":
+			r.scrollHelp(-1)
+		case "x":
+			r.helpOffset = -1
+		case "g":
+			r.helpOffset = 0
+		case "G":
+			r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
 		}
 	}
 	return nil
