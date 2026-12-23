@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -66,5 +67,17 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Open() = %#v, want %#v", got, want)
+	}
+}
+
+func TestTrimmedBounds(t *testing.T) {
+	for _, text := range []string{"", " \t\n ", "  chapter title\n"} {
+		lo, hi := trimmedBounds(text)
+		if lo < 0 || hi < lo || hi > len(text) {
+			t.Errorf("trimmedBounds(%q) = (%d, %d), want a valid subrange", text, lo, hi)
+		}
+		if got := text[lo:hi]; got != strings.TrimSpace(text) {
+			t.Errorf("trimmedBounds(%q) gives %q, want %q", text, got, strings.TrimSpace(text))
+		}
 	}
 }

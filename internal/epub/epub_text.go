@@ -17,13 +17,19 @@ func documentSection(data []byte) (Section, error) {
 	var body textBody
 	body.walk(document, false)
 	raw := body.text.String()
-	left := strings.TrimLeftFunc(raw, unicode.IsSpace)
-	removed := len(raw) - len(left)
+	lo, hi := trimmedBounds(raw)
 	for i := range body.headings {
-		body.headings[i].Start -= removed
-		body.headings[i].End -= removed
+		body.headings[i].Start -= lo
+		body.headings[i].End -= lo
 	}
-	return Section{Text: strings.TrimRightFunc(left, unicode.IsSpace), Headings: body.headings}, nil
+	return Section{Text: raw[lo:hi], Headings: body.headings}, nil
+}
+
+// trimmedBounds returns the subrange of s with surrounding whitespace removed.
+func trimmedBounds(s string) (lo, hi int) {
+	lo = len(s) - len(strings.TrimLeftFunc(s, unicode.IsSpace))
+	hi = max(lo, len(strings.TrimRightFunc(s, unicode.IsSpace)))
+	return lo, hi
 }
 
 // Pending separators are written when the next visible character arrives.
@@ -125,12 +131,9 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 	if level > 0 {
 		// Exclude separators emitted while entering the heading.
 		end := body.text.Len()
-		raw := body.text.String()[start:end]
-		left := strings.TrimLeftFunc(raw, unicode.IsSpace)
-		heading := strings.TrimRightFunc(left, unicode.IsSpace)
-		if heading != "" {
-			start += len(raw) - len(left)
-			body.headings = append(body.headings, Heading{Start: start, End: start + len(heading), Level: level})
+		lo, hi := trimmedBounds(body.text.String()[start:end])
+		if lo < hi {
+			body.headings = append(body.headings, Heading{Start: start + lo, End: start + hi, Level: level})
 		}
 	}
 	if breaks > 0 {
