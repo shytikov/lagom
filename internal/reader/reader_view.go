@@ -84,15 +84,15 @@ func (r Model) View() string {
 	}
 	bookInfo = ansi.Truncate(bookInfo, max(0, width-3), "…")
 	bookLine := title.Render(bookInfo)
-	upperRule := faint.Render(strings.Repeat("─", width))
+	rule := faint.Render(strings.Repeat("─", width))
 	bookIndicator := "›"
 	if r.streaming {
 		bookIndicator = streamSpinner[r.workFrame%len(streamSpinner)]
 	}
 	rows = append(rows,
-		upperRule,
+		rule,
 		accent.Render(bookIndicator+" ")+bookLine,
-		faint.Render(strings.Repeat("─", width)),
+		rule,
 		r.footer(width),
 	)
 
@@ -117,8 +117,9 @@ func (r Model) footer(width int) string {
 	if r.instant {
 		status = "instant"
 	}
-	controls := r.controls(width - ansi.StringWidth(status) - 1)
-	gap := max(0, width-ansi.StringWidth(controls)-ansi.StringWidth(status))
+	statusWidth := ansi.StringWidth(status)
+	controls := r.controls(width - statusWidth - 1)
+	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
 	return dim.Render(status) + strings.Repeat(" ", gap) + faint.Render(controls)
 }
 
@@ -255,10 +256,6 @@ func (r Model) buildLiveTurnRows() []string {
 		if r.revealed < line.start {
 			break
 		}
-		prefix := strings.Repeat(" ", responseIndent)
-		if i == 0 {
-			prefix = accent.Render("◆") + "  "
-		}
 		content := renderBookText(section.Text[line.start:min(line.end, r.revealed)], line.start, section.Headings)
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		switch {
@@ -267,9 +264,17 @@ func (r Model) buildLiveTurnRows() []string {
 		case r.streaming && lastVisible:
 			content += accent.Render("█")
 		}
-		rows = append(rows, prefix+content)
+		rows = append(rows, turnPrefix(i)+content)
 	}
 	return rows
+}
+
+// turnPrefix marks the first row of a turn and indents the rest.
+func turnPrefix(i int) string {
+	if i == 0 {
+		return accent.Render("◆") + "  "
+	}
+	return strings.Repeat(" ", responseIndent)
 }
 
 // renderBookText styles heading portions of text, whose byte offsets are
@@ -308,11 +313,7 @@ func appendArchivedTurn(rows []string, turn readingTurn, width int) []string {
 	if text != "" {
 		rows = append(rows, "")
 		for i, line := range wrapLines(text, width-responseIndent) {
-			prefix := strings.Repeat(" ", responseIndent)
-			if i == 0 {
-				prefix = accent.Render("◆") + "  "
-			}
-			rows = append(rows, prefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings))
+			rows = append(rows, turnPrefix(i)+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings))
 		}
 	}
 	return append(rows, "")

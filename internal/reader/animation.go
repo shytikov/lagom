@@ -54,7 +54,7 @@ func (r *Model) startStream() tea.Cmd {
 		return nil
 	}
 	r.pageAnchor = r.pages[r.current].start()
-	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
+	r.resetSeen()
 	r.revealed = r.pageAnchor
 	r.streamID++
 	r.workFrame = 0

@@ -120,39 +120,11 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			id := r.resizeID
 			return r, tea.Tick(80*time.Millisecond, func(time.Time) tea.Msg { return resizeDebounceMsg(id) })
 		}
-		oldWidth := r.width
-		wasFit := r.fits()
-		cmd := r.resize(msg.Width, msg.Height)
-		if r.fits() && (!wasFit || oldWidth != r.width) {
-			r.layoutHistory()
-			if r.streamTopValid {
-				r.anchorStreamView()
-			}
-		}
-		if r.historyTop >= 0 {
-			r.scrollHistory(0)
-		}
-		if r.helpOffset >= 0 {
-			r.scrollHelp(0)
-		}
+		cmd := r.applyResize(msg.Width, msg.Height)
 		return r, cmd
 	case resizeDebounceMsg:
 		if uint64(msg) == r.resizeID {
-			oldWidth := r.width
-			wasFit := r.fits()
-			cmd := r.resize(r.pendingWidth, r.pendingHeight)
-			if r.fits() && (!wasFit || oldWidth != r.width) {
-				r.layoutHistory()
-				if r.streamTopValid {
-					r.anchorStreamView()
-				}
-			}
-			if r.historyTop >= 0 {
-				r.scrollHistory(0)
-			}
-			if r.helpOffset >= 0 {
-				r.scrollHelp(0)
-			}
+			cmd := r.applyResize(r.pendingWidth, r.pendingHeight)
 			return r, cmd
 		}
 	case streamTickMsg:
@@ -173,6 +145,28 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return r, cmd
 	}
 	return r, nil
+}
+
+// applyResize resizes and restores the scroll positions of open panels.
+// The first size (and debounced resizes) share this path; history is
+// relaid out only when the width or fit state changed.
+func (r *Model) applyResize(width, height int) tea.Cmd {
+	oldWidth := r.width
+	wasFit := r.fits()
+	cmd := r.resize(width, height)
+	if r.fits() && (!wasFit || oldWidth != r.width) {
+		r.layoutHistory()
+		if r.streamTopValid {
+			r.anchorStreamView()
+		}
+	}
+	if r.historyTop >= 0 {
+		r.scrollHistory(0)
+	}
+	if r.helpOffset >= 0 {
+		r.scrollHelp(0)
+	}
+	return cmd
 }
 
 // handleKey routes keys by the topmost panel: quit and help toggle win
@@ -391,12 +385,11 @@ func (r *Model) turnPage(target int, submittedAt time.Time) {
 		turn.finishIn = r.projectedFinish(turn)
 	}
 	r.history = append(r.history, turn)
-	r.historyLines = appendArchivedTurn(r.historyLines, turn, r.frameWidth())
-	r.historyLines = appendTurnStats(r.historyLines, turn, r.frameWidth())
+	r.historyLines = r.archiveTurnRows(r.historyLines, turn)
 	r.current = target
 	r.turnAt = submittedAt
 	r.pageAnchor = r.pages[r.current].start()
-	r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor}
+	r.resetSeen()
 	r.streamTopValid = false
 }
 
@@ -410,8 +403,7 @@ func (r Model) progressAtTurn(turn readingTurn) int {
 	if total == 0 {
 		return 0
 	}
-	end := min(len(r.book.Sections[turn.section].Text), turn.start+len(turn.text))
-	read := r.sectionStarts[turn.section] + end
+	read := r.sectionStarts[turn.section] + turnEnd(r.book.Sections[turn.section].Text, turn)
 	return int(int64(read) * 100 / int64(total))
 }
 
@@ -423,8 +415,7 @@ func (r Model) projectedFinish(turn readingTurn) time.Duration {
 		return 0
 	}
 	section := r.book.Sections[turn.section].Text
-	end := min(len(section), turn.start+len(turn.text))
-	read := r.sectionWords[turn.section] + r.wordCountAt(turn.section, end)
+	read := r.sectionWords[turn.section] + r.wordCountAt(turn.section, turnEnd(section, turn))
 	remaining := max(0, r.totalWords-read)
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
 }
@@ -454,6 +445,15 @@ func (r Model) wordCountAt(section, end int) int {
 	return sort.Search(len(ends), func(i int) bool { return ends[i] > end })
 }
 
+// resetSeen marks the current page anchor as the only seen text.
+func (r *Model) resetSeen() { r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor} }
+
+// turnEnd is the byte offset just after a turn's archived text,
+// clamped to its section.
+func turnEnd(sectionText string, turn readingTurn) int {
+	return min(len(sectionText), turn.start+len(turn.text))
+}
+
 // wordCountRange counts words in the half-open byte range [start, end).
 func (r Model) wordCountRange(section, start, end int) int {
 	return r.wordCountAt(section, end) - r.wordCountAt(section, start)
@@ -465,9 +465,11 @@ func (r Model) readingPercent() int {
 	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
 		return 0
 	}
-	// Use a book-wide text offset so progress is independent of page count.
 	section := r.pages[r.current].section
-	read := r.sectionStarts[section] + r.revealed
 	total := r.sectionStarts[len(r.book.Sections)]
+	if total == 0 {
+		return 0
+	}
+	read := r.sectionStarts[section] + r.revealed
 	return int(int64(read) * 100 / int64(total))
 }

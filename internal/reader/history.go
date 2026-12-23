@@ -52,9 +52,15 @@ func (r Model) currentTurn() readingTurn {
 func (r *Model) layoutHistory() {
 	r.historyLines = r.openingRows()
 	for _, turn := range r.history {
-		r.historyLines = appendArchivedTurn(r.historyLines, turn, r.frameWidth())
-		r.historyLines = appendTurnStats(r.historyLines, turn, r.frameWidth())
+		r.historyLines = r.archiveTurnRows(r.historyLines, turn)
 	}
+}
+
+// archiveTurnRows appends a turn's text and stats at the current frame width.
+func (r Model) archiveTurnRows(rows []string, turn readingTurn) []string {
+	width := r.frameWidth()
+	rows = appendArchivedTurn(rows, turn, width)
+	return appendTurnStats(rows, turn, width)
 }
 
 // historyWindow returns the first visible row index and the bottommost
