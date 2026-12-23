@@ -141,7 +141,7 @@ func (r Model) controls(width int) string {
 	var labels []string
 	switch {
 	case r.confirmQuit:
-		labels = []string{"y to quit · n to stay", "y · n"}
+		labels = []string{"q / ctrl+c to quit · esc to stay", "q / ctrl+c · esc", "q · esc"}
 	case r.helpOffset >= 0:
 		labels = []string{"esc / x to close", "esc"}
 	case r.historyTop >= 0:

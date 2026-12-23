@@ -8,22 +8,27 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// confirmQuitKey resolves the quit dialog: y or Enter confirms, every
-// other key cancels, so an accidental second q cannot exit.
+// confirmQuitKey resolves the quit dialog: q or Ctrl+C confirms, and
+// Escape cancels. Other keys leave the dialog open.
 func (r *Model) confirmQuitKey(msg tea.KeyPressMsg) tea.Cmd {
-	switch {
-	case msg.Code == tea.KeyEnter:
-		return tea.Quit
-	case msg.Text == "y":
+	if isQuitKey(msg) {
 		return tea.Quit
 	}
-	r.confirmQuit = false
+	if msg.Code == tea.KeyEscape {
+		r.confirmQuit = false
+	}
 	return nil
 }
 
-// quitBoxWidth caps the confirmation window at 40 cells, or the frame
-// width on narrow terminals.
-func (r Model) quitBoxWidth() int { return min(r.frameWidth(), 40) }
+// quitBoxWidth fits the longer dialog line, including border and padding,
+// or the frame width on narrow terminals.
+func (r Model) quitBoxWidth() int {
+	contentWidth := max(
+		ansi.StringWidth("Stop reading and exit?"),
+		ansi.StringWidth("[q] Quit")+6+ansi.StringWidth("[Esc] Stay"),
+	)
+	return min(r.frameWidth(), contentWidth+4)
+}
 
 // quitBoxRect is the dialog position and size in frame coordinates,
 // centered over the transcript area.
@@ -41,7 +46,7 @@ func (r Model) quitBox() []string {
 	body := []string{
 		header,
 		dim.Render("Stop reading and exit?"),
-		accent.Render("[y] Quit") + strings.Repeat(" ", 6) + dim.Render("[n] Stay"),
+		accent.Render("[q] Quit") + strings.Repeat(" ", 6) + dim.Render("[Esc] Stay"),
 	}
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
@@ -62,9 +67,9 @@ func (r Model) overlayQuit(rows []string) []string {
 func (r *Model) quitClick(x, y int) bool {
 	bx, by, bw, bh := r.quitBoxRect()
 	switch {
-	case y == by+3 && x >= bx+2 && x < bx+2+len("[y] Quit"):
+	case y == by+3 && x >= bx+2 && x < bx+2+len("[q] Quit"):
 		return true
-	case y == by+3 && x >= bx+2+len("[y] Quit")+6 && x < bx+2+len("[y] Quit")+6+len("[n] Stay"):
+	case y == by+3 && x >= bx+2+len("[q] Quit")+6 && x < bx+2+len("[q] Quit")+6+len("[Esc] Stay"):
 		r.confirmQuit = false
 	case y >= by && y <= by+1 && x >= bx+bw-3 && x < bx+bw:
 		r.confirmQuit = false
