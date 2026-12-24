@@ -1,0 +1,130 @@
+package reader
+
+import (
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+)
+
+// modal.go holds the geometry and key handling shared by the floating
+// windows (shortcuts, table of contents, quit dialog). Each panel
+// keeps its own content, box, and click behaviour.
+
+// modalBoxWidth caps a floating window at 58 cells, or the frame width
+// on narrow terminals.
+func (r Model) modalBoxWidth() int { return min(r.frameWidth(), 58) }
+
+// modalInnerWidth is the content width inside a box's border and padding.
+func modalInnerWidth(width int) int { return max(8, width-4) }
+
+// modalHeight fits contentRows (plus header and borders) when the
+// transcript is tall enough, otherwise fills the transcript area.
+func modalHeight(contentRows, transcriptHeight int) int {
+	return min(transcriptHeight, contentRows+3)
+}
+
+// modalVisibleHeight is the number of content rows that fit below a
+// box's title.
+func modalVisibleHeight(boxHeight int) int { return max(1, boxHeight-3) }
+
+// modalBottom is the largest scroll offset that keeps a panel scrolled
+// to its last content row.
+func modalBottom(contentRows, visible int) int { return max(0, contentRows-visible) }
+
+// modalRect centers a box of the given size over the transcript area,
+// in frame coordinates. It is pure so mouse clicks can hit-test the
+// same rectangle View renders.
+func (r Model) modalRect(width, height int) (x, y int) {
+	return (r.frameWidth() - width) / 2, (r.transcriptHeight() - height) / 2
+}
+
+// scrollModalOffset moves a panel's scroll offset by delta, clamped
+// to the scrollable range.
+func scrollModalOffset(offset, delta, bottom int) int {
+	return min(max(0, offset+delta), bottom)
+}
+
+// boxHeader renders a box title with a close button (✕) right-aligned
+// within inner.
+func boxHeader(titleText string, inner int) string {
+	header := title.Render(titleText)
+	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + accent.Render("✕")
+}
+
+// renderModalBox draws body lines in a rounded, bordered box with one
+// cell of horizontal padding.
+func renderModalBox(body []string) []string {
+	box := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color("#9A8F82")).
+		Padding(0, 1).
+		Render(strings.Join(body, "\n"))
+	return strings.Split(box, "\n")
+}
+
+// onModalClose reports whether a click landed on the close button in
+// the top-right of the box at frame position (bx, by) and width bw.
+func onModalClose(x, y, bx, by, bw int) bool {
+	return y >= by && y <= by+1 && x >= bx+bw-3 && x < bx+bw
+}
+
+// outsideModal reports whether a click missed the box at frame
+// position (bx, by) and size (bw, bh).
+func outsideModal(x, y, bx, by, bw, bh int) bool {
+	return x < bx || x >= bx+bw || y < by || y >= by+bh
+}
+
+// scrollModalKey handles keys while a scrollable panel is open: quit
+// wins, half-page scrolls work, arrows and j/k move one row, PageUp
+// and PageDown (and Space) move a page, Home/g jump to the top, End/G
+// to the bottom, and Esc/x close. Enter is delegated to onEnter, which
+// may be nil when Enter should scroll a page instead.
+func scrollModalKey(r *Model, msg tea.KeyPressMsg, offset *int, visible, bottom int, onEnter func() tea.Cmd) tea.Cmd {
+	if isQuitKey(msg) {
+		r.confirmQuit = true
+		return nil
+	}
+	if delta, ok := halfPageScroll(msg, visible); ok {
+		*offset = scrollModalOffset(*offset, delta, bottom)
+		return nil
+	}
+	switch msg.Code {
+	case tea.KeyEscape:
+		*offset = -1
+	case tea.KeyUp:
+		*offset = scrollModalOffset(*offset, -1, bottom)
+	case tea.KeyDown:
+		*offset = scrollModalOffset(*offset, 1, bottom)
+	case tea.KeyPgUp:
+		*offset = scrollModalOffset(*offset, -visible, bottom)
+	case tea.KeyPgDown, tea.KeySpace:
+		*offset = scrollModalOffset(*offset, visible, bottom)
+	case tea.KeyHome:
+		*offset = 0
+	case tea.KeyEnd:
+		if r.fits() {
+			*offset = bottom
+		}
+	case tea.KeyEnter:
+		if onEnter != nil {
+			return onEnter()
+		}
+		*offset = scrollModalOffset(*offset, visible, bottom)
+	default:
+		switch msg.Text {
+		case "j":
+			*offset = scrollModalOffset(*offset, 1, bottom)
+		case "k":
+			*offset = scrollModalOffset(*offset, -1, bottom)
+		case "x":
+			*offset = -1
+		case "g":
+			*offset = 0
+		case "G":
+			*offset = bottom
+		}
+	}
+	return nil
+}
