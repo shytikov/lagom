@@ -6,12 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
 )
 
@@ -132,112 +129,4 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		return 1
 	}
 	return 0
-}
-
-// resumeHint is the way back in, printed on exit: a label line, then
-// just the command. It returns "" when the session file has no usable
-// ID, in which case nothing is printed.
-func resumeHint(sessionPath string) string {
-	if id := reader.SessionID(sessionPath); id != "" {
-		return "To resume this session:\nlagom -session " + id
-	}
-	return ""
-}
-
-// sessionBookPath resolves a session ID to the absolute path of the
-// book recorded in its session file.
-func sessionBookPath(id string) (string, error) {
-	session, _, ok := reader.FindSession(id)
-	if !ok {
-		return "", fmt.Errorf("no saved session with ID %q", id)
-	}
-	if session.Book == "" {
-		return "", fmt.Errorf("session %q does not record a book (saved by an older version)", id)
-	}
-	if _, err := os.Stat(session.Book); err != nil {
-		return "", fmt.Errorf("session %q book %q is no longer available: %w", id, session.Book, err)
-	}
-	return session.Book, nil
-}
-
-// flagSet reports whether the named flag was given explicitly.
-func flagSet(flags *flag.FlagSet, name string) bool {
-	found := false
-	flags.Visit(func(flag *flag.Flag) {
-		if flag.Name == name {
-			found = true
-		}
-	})
-	return found
-}
-
-// lastBookPath returns the most recently opened file, recorded by
-// rememberBook, so lagom with no arguments resumes it.
-func lastBookPath() (string, bool) {
-	data, err := os.ReadFile(lastBookFile())
-	if err != nil {
-		return "", false
-	}
-	path := strings.TrimSpace(string(data))
-	if path == "" || path == "-" {
-		return "", false
-	}
-	if _, err := os.Stat(path); err != nil {
-		return "", false
-	}
-	return path, true
-}
-
-// rememberBook records path as the most recent book. Best effort.
-func rememberBook(path string) {
-	file := lastBookFile()
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		return
-	}
-	_ = os.WriteFile(file, []byte(path), 0o644)
-}
-
-func lastBookFile() string {
-	if dir, err := reader.CacheDir(); err == nil {
-		return filepath.Join(dir, "last-book")
-	}
-	return filepath.Join(os.TempDir(), "lagom-last-book")
-}
-
-// openBook loads an EPUB file, or reads all of stdin when source is "-".
-// Piped input is normalized to one section: CRLF and lone CR become LF,
-// tabs become spaces, and other control characters are dropped. Metadata
-// and heading formatting are unavailable in this mode.
-func openBook(source string, stdin io.Reader) (epub.Book, error) {
-	if source != "-" {
-		return epub.Open(source)
-	}
-	data, err := io.ReadAll(io.LimitReader(stdin, maxStandardInputSize+1))
-	if err != nil {
-		return epub.Book{}, fmt.Errorf("read standard input: %w", err)
-	}
-	if len(data) > maxStandardInputSize {
-		return epub.Book{}, fmt.Errorf("standard input exceeds %d MiB", maxStandardInputSize>>20)
-	}
-	input := strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(string(data))
-	text := strings.Map(func(r rune) rune {
-		switch {
-		case r == '\n':
-			return r
-		case r == '\t':
-			return ' '
-		case unicode.IsControl(r):
-			return -1
-		default:
-			return r
-		}
-	}, input)
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return epub.Book{}, fmt.Errorf("standard input has no readable text")
-	}
-	return epub.Book{
-		Title:    "Standard input",
-		Sections: []epub.Section{{Text: text}},
-	}, nil
 }
