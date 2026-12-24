@@ -108,12 +108,14 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 				blank := current.end()
 				current.lines = append(current.lines, textLine{start: blank, end: blank})
 			}
-			current.lines = append(current.lines, offsetLines(slices.Clone(lines), paragraph.start)...)
-			words := countWords(paragraph.text)
-			if wordCount != nil {
-				words = wordCount(section, paragraph.start, paragraph.start+len(paragraph.text))
+			for _, line := range lines {
+				current.lines = append(current.lines, textLine{line.start + paragraph.start, line.end + paragraph.start})
 			}
-			currentWords += words
+			if wordCount == nil {
+				currentWords += countWords(paragraph.text)
+			} else {
+				currentWords += wordCount(section, paragraph.start, paragraph.start+len(paragraph.text))
+			}
 			if currentWords >= replyWordTarget {
 				flush()
 			}
