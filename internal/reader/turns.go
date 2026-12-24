@@ -9,10 +9,10 @@ import (
 
 // resize repaginates at the new size and restores the reading position
 // from pageAnchor, the start of the page that was current at the last
-// turn, so repeated resizes cannot drift backward. While streaming, the
-// revealed offset is never moved backward.
+// turn. Text already revealed is retained in seen across reflows.
 func (r *Model) resize(width, height int) tea.Cmd {
-	oldWidth := r.frameWidth()
+	oldWidth := r.width
+	wasFit := r.fits()
 	oldHeight := r.height
 	r.width, r.height = width, height
 	if !r.fits() {
@@ -24,76 +24,53 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		if len(r.pages) == 0 {
 			return nil
 		}
-		if r.restoreSession(r.pendingRestore) {
-			r.pendingRestore = nil
+		restored := r.restoreSession(r.pendingRestore)
+		r.pendingRestore = nil
+		if restored {
 			r.anchorStreamView()
 			return nil
 		}
-		r.pendingRestore = nil
-		return r.startStream()
+		return r.startStream(r.instant)
 	}
-	if oldWidth == r.frameWidth() && oldHeight == height {
+	if wasFit && oldWidth == width && oldHeight == height {
 		return nil
 	}
 
+	previous := r.pages[r.current]
+	incomplete := r.revealed < previous.end()
 	r.seen = r.visibleSpan()
-	section := r.pages[r.current].section
 	r.pages = r.paginate()
 	// Use the last page turn's position so repeated resizes cannot drift backward.
-	r.current = r.pageContaining(section, r.pageAnchor)
-	if r.streaming {
-		current := r.pages[r.current]
-		r.revealed = max(r.revealed, current.start())
-		if r.revealed < current.end() {
-			r.planStreamBurst()
-			r.anchorStreamView()
-			return nil
-		}
+	r.current = r.pageContaining(previous.section, r.pageAnchor)
+	current := r.pages[r.current]
+	r.revealed = min(max(r.seen.end, current.start()), current.end())
+	switch {
+	case r.streaming && r.revealed < current.end():
+		r.planStreamBurst()
+	case r.streaming || (!incomplete && r.revealed < current.end()):
+		r.finishStream()
 	}
-	r.finishStream()
 	r.anchorStreamView()
 	return nil
 }
 
-// quickTurn flips to a page without streaming: it finishes any current
-// stream first and reveals the target page in full. Pace is recorded
-// only when the stream had already finished, so a mid-stream flip
-// does not read as an instant page.
-func (r *Model) quickTurn(delta int) {
-	target := r.current + delta
-	if !r.fits() || target < 0 || target >= len(r.pages) {
-		return
-	}
-	wasStreaming := r.streaming
-	if wasStreaming {
-		r.finishStream()
-	}
-	r.turnPage(target, time.Now(), wasStreaming)
-	r.finishStream()
-	r.anchorStreamView()
-	r.saveSession()
-}
-
 // stagePage turns to the next or previous page by delta.
 func (r *Model) stagePage(delta int) tea.Cmd {
-	return r.jumpToPage(r.current + delta)
+	return r.jumpToPage(r.current+delta, r.instant)
 }
 
-// jumpToPage turns to the page at target and starts streaming it,
-// finishing any current stream first. Pace is recorded only when the
-// stream had already finished, so a mid-stream flip does not read as
-// an instant page.
-func (r *Model) jumpToPage(target int) tea.Cmd {
-	if !r.fits() || target < 0 || target >= len(r.pages) {
+// jumpToPage archives the current page and reveals the target at the chosen pace.
+func (r *Model) jumpToPage(target int, instant bool) tea.Cmd {
+	if !r.fits() || target < 0 || target >= len(r.pages) || target == r.current {
 		return nil
 	}
-	wasStreaming := r.streaming
-	if wasStreaming {
+	incomplete := r.revealed < r.pages[r.current].end()
+	if r.streaming {
 		r.finishStream()
 	}
-	r.turnPage(target, time.Now(), wasStreaming)
-	cmd := r.startStream()
-	r.saveSession()
+	r.turnPage(target, time.Now(), incomplete)
+	cmd := r.startStream(instant)
+	r.PersistSession()
 	return cmd
 }
 
@@ -111,7 +88,7 @@ func (r Model) firstPageForSection(section int) int {
 // page. Pace is recorded only for forward turns from a finished stream,
 // so rewinds and mid-stream skips do not distort the estimate. It also
 // snapshots this turn's ETA from the updated pace.
-func (r *Model) turnPage(target int, submittedAt time.Time, wasStreaming bool) {
+func (r *Model) turnPage(target int, submittedAt time.Time, incomplete bool) {
 	// Archive only the text shown before the reader moved on.
 	turn := r.currentTurn()
 	// Pace counts only time spent with the page fully revealed: the
@@ -121,7 +98,7 @@ func (r *Model) turnPage(target int, submittedAt time.Time, wasStreaming bool) {
 		from = r.revealedAt
 	}
 	turn.elapsed = submittedAt.Sub(from)
-	if target > r.current && !wasStreaming {
+	if target > r.current && !incomplete {
 		// Update the cumulative weighted pace before snapshotting this turn's ETA.
 		r.pace.record(turn.text, turn.elapsed)
 		turn.finishIn = r.projectedFinish(turn)

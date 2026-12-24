@@ -45,7 +45,7 @@ type randomSource interface {
 // startStream begins revealing the current page: it resets the revealed
 // offset to the page start and schedules the first tick after a short
 // delay. In instant mode the whole page is revealed at once instead.
-func (r *Model) startStream() tea.Cmd {
+func (r *Model) startStream(instant bool) tea.Cmd {
 	if r.current < 0 || r.current >= len(r.pages) {
 		r.streaming = false
 		return nil
@@ -57,13 +57,12 @@ func (r *Model) startStream() tea.Cmd {
 	r.workFrame = 0
 	r.streamTokens = 1
 	r.streamJitter = 0
-	if r.instant {
-		r.revealed = r.pages[r.current].end()
-		r.revealedAt = time.Now()
-		r.streaming = false
+	if instant {
+		r.finishStream()
 		r.anchorStreamView()
 		return nil
 	}
+	r.revealedAt = time.Time{}
 	r.streaming = true
 	r.planStreamBurst()
 	r.anchorStreamView()

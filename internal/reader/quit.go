@@ -11,7 +11,6 @@ import (
 // Escape cancels. Other keys leave the dialog open.
 func (r *Model) confirmQuitKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isQuitKey(msg) {
-		r.saveSession()
 		return tea.Quit
 	}
 	if msg.Code == tea.KeyEscape {

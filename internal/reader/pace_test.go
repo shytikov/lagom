@@ -65,7 +65,7 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 		t.Fatalf("chapter ETA after second page = %v, want 30s for 100 words at 200 wpm", got)
 	}
 	model.turnPage(1, start.Add(2*time.Minute), false)
-	model.startStream()
+	model.startStream(model.instant)
 	model.advanceStream()
 	model.turnPage(2, start.Add(3*time.Minute), true) // Still streaming: no pace sample.
 	if got := model.pace.wordsPerMinute(); got != 200 {

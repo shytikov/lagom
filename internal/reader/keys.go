@@ -55,8 +55,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if msg.String() == "ctrl+h" {
-		r.quickTurn(-1)
-		return nil
+		return r.jumpToPage(r.current-1, true)
 	}
 	switch msg.Code {
 	case tea.KeyDown, tea.KeySpace, tea.KeyPgDown, tea.KeyRight:
@@ -68,13 +67,17 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case tea.KeyHome:
 		r.scrollHistory(-len(r.historyLines))
 	case tea.KeyEnter:
-		if r.streaming {
-			r.finishStream()
-		} else {
-			r.quickTurn(1)
+		if !r.fits() || len(r.pages) == 0 {
+			return nil
 		}
+		if r.revealed < r.pages[r.current].end() || r.streaming {
+			r.finishStream()
+			r.PersistSession()
+			return nil
+		}
+		return r.jumpToPage(r.current+1, true)
 	case tea.KeyBackspace:
-		r.quickTurn(-1)
+		return r.jumpToPage(r.current-1, true)
 	default:
 		for _, key := range msg.Text {
 			switch key {

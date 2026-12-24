@@ -15,6 +15,10 @@ func (r Model) pageContaining(section, anchor int) int {
 		return candidate.section > section ||
 			(candidate.section == section && candidate.start() > anchor)
 	})
+	if next < len(r.pages) && r.pages[next].section == section &&
+		(next == 0 || r.pages[next-1].section != section) {
+		return next
+	}
 	return max(0, next-1)
 }
 
@@ -80,8 +84,11 @@ func (r Model) wordCountAt(section, end int) int {
 	return sort.Search(len(ends), func(i int) bool { return ends[i] > end })
 }
 
-// resetSeen marks the current page anchor as the only seen text.
-func (r *Model) resetSeen() { r.seen = textLine{start: r.pageAnchor, end: r.pageAnchor} }
+// resetSeen starts the seen span at the first line of the current page.
+func (r *Model) resetSeen() {
+	start := r.pages[r.current].start()
+	r.seen = textLine{start: start, end: start}
+}
 
 // turnEnd is the byte offset just after a turn's archived text,
 // clamped to its section.
@@ -101,7 +108,7 @@ func (r Model) chapterPercent() int {
 	if !ok {
 		return 0
 	}
-	return percentOf(r.revealed, len(r.book.Sections[section].Text))
+	return percentOf(r.visibleSpan().end, len(r.book.Sections[section].Text))
 }
 
 // readingPercent is the percentage of book text revealed so far, using
@@ -111,5 +118,5 @@ func (r Model) readingPercent() int {
 	if !ok {
 		return 0
 	}
-	return percentOf(r.sectionStarts[section]+r.revealed, r.sectionStarts[len(r.book.Sections)])
+	return percentOf(r.sectionStarts[section]+r.visibleSpan().end, r.sectionStarts[len(r.book.Sections)])
 }

@@ -147,26 +147,24 @@ func TestSessionPathChangesWhenFileChanges(t *testing.T) {
 	}
 }
 
-// writeCacheSession writes a session under the real user cache dir
-// (where FindSession looks) and removes it when the test finishes.
 func writeCacheSession(t *testing.T, name string, session Session) string {
 	t.Helper()
 	dir, err := sessionsDir()
 	if err != nil {
-		t.Skipf("no user cache dir: %v", err)
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, name)
 	if err := SaveSession(path, session); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Remove(path) })
 	return path
 }
 
 func TestFindSessionByID(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("HOME", cache)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LocalAppData", cache)
 	prefix := "f" + strings.Repeat("1", 7) // 8 hex digits
 	older := Session{Version: sessionVersion, ID: prefix, Book: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
 	newer := Session{Version: sessionVersion, ID: prefix, Book: "/books/newer.epub", SavedAt: time.Now()}
@@ -196,5 +194,53 @@ func TestSessionID(t *testing.T) {
 	}
 	if got := SessionID("/x/session.json"); got != "" {
 		t.Fatalf("SessionID of non-hash name = %q, want empty", got)
+	}
+}
+
+func TestEnterFinishesPartiallyRestoredPage(t *testing.T) {
+	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
+	model := tea.Model(New(Config{Book: book, Restore: &Session{
+		Version: sessionVersion, Revealed: len("First"),
+	}}))
+	model = applyWindowSize(model, 80, 20)
+	model = applyWindowSize(model, 60, 16)
+	if r := model.(Model); r.streaming || r.revealed != len("First") {
+		t.Fatalf("restored page should still be partially revealed, got offset %d", r.revealed)
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if r := model.(Model); r.current != 0 || r.revealed != len("First page.") {
+		t.Fatalf("Enter should finish the restored page, got page %d at offset %d", r.current, r.revealed)
+	}
+}
+
+func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session.json")
+	saved := Session{Version: sessionVersion, Anchor: 10, Revealed: 20}
+	if err := SaveSession(path, saved); err != nil {
+		t.Fatal(err)
+	}
+	model := tea.Model(New(Config{Book: sessionBook(), SessionPath: path, Restore: &saved}))
+	model = applyWindowSize(model, minWidth-1, minHeight)
+	if model.(Model).PersistSession() {
+		t.Fatal("a reader without pages should not persist a session")
+	}
+	if got, ok := LoadSession(path); !ok || got != saved {
+		t.Fatalf("saved position changed to %+v", got)
+	}
+}
+
+func TestNarrowResizePreservesSavedProgress(t *testing.T) {
+	text := strings.Repeat("These are widely spaced words. ", 25)
+	book := epub.Book{Sections: plainSections(text)}
+	model := tea.Model(New(Config{Book: book, Instant: true}))
+	model = applyWindowSize(model, 120, 35)
+	before := model.(Model).Session()
+	model = applyWindowSize(model, minWidth, minHeight)
+	r := model.(Model)
+	if r.pages[r.current].end() >= before.Revealed {
+		t.Fatal("test requires a page that shrinks on resize")
+	}
+	if after := r.Session(); after.Anchor != before.Anchor || after.Revealed != before.Revealed {
+		t.Fatalf("resize changed saved position from %+v to %+v", before, after)
 	}
 }

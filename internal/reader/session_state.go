@@ -1,6 +1,9 @@
 package reader
 
-import "time"
+import (
+	"time"
+	"unicode/utf8"
+)
 
 // Session snapshots the current reading position for persistence. With
 // no pages yet it returns a versioned empty session. It stamps the
@@ -16,18 +19,15 @@ func (r Model) Session() Session {
 	}
 	current := r.pages[r.current]
 	session.Section = current.section
-	session.Anchor = current.start()
-	session.Revealed = min(max(r.revealed, current.start()), current.end())
+	session.Anchor = r.pageAnchor
+	session.Revealed = r.visibleSpan().end
 	return session
 }
 
-// saveSession persists the current position when the model was created
-// with a session path. Write failures are ignored: the session is a
-// convenience, never a reason to disturb reading.
-func (r *Model) saveSession() {
-	if r.sessionPath != "" {
-		_ = SaveSession(r.sessionPath, r.Session())
-	}
+// PersistSession saves the current position when a page has been laid out.
+func (r Model) PersistSession() bool {
+	_, ready := r.currentSection()
+	return ready && r.sessionPath != "" && SaveSession(r.sessionPath, r.Session()) == nil
 }
 
 // restoreSession positions the model at the saved offset, revealing the
@@ -42,12 +42,24 @@ func (r *Model) restoreSession(session *Session) bool {
 	if session.Book != "" && r.bookPath != "" && session.Book != r.bookPath {
 		return false
 	}
-	r.current = r.pageContaining(session.Section, session.Anchor)
-	current := r.pages[r.current]
-	r.pageAnchor = current.start()
-	r.revealed = min(max(session.Revealed, current.start()), current.end())
+	index := r.pageContaining(session.Section, session.Anchor)
+	current := r.pages[index]
+	if current.section != session.Section {
+		return false
+	}
+	r.current = index
+	text := r.book.Sections[current.section].Text
+	r.pageAnchor = min(max(0, session.Anchor), len(text))
+	revealed := min(max(session.Revealed, current.start()), len(text))
+	for revealed > current.start() && revealed < len(text) && !utf8.RuneStart(text[revealed]) {
+		revealed--
+	}
+	r.revealed = min(revealed, current.end())
 	r.resetSeen()
-	r.streaming = false
+	r.seen.end = revealed
+	if r.instant || r.revealed == current.end() {
+		r.finishStream()
+	}
 	r.pace = readingPace{words: max(0, session.PaceWords), elapsed: max(0, session.PaceElapsed)}
 	r.streamTopValid = false
 	return true
