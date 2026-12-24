@@ -59,6 +59,7 @@ type Model struct {
 	helpRowsWidth  int
 	helpRowsCache  []string
 	confirmQuit    bool // Quit confirmation dialog is open.
+	search         bookSearch
 
 	pendingRestore *Session // Consumed by the first resize.
 	sessionPath    string   // Cache file to write on page turns; "" disables saving.
@@ -161,6 +162,12 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			cmd := r.advanceStream()
 			return r, cmd
 		}
+	case searchResultMsg:
+		r.applySearchResult(msg)
+	case tea.PasteMsg:
+		if r.search.open {
+			r.appendSearch(msg.Content)
+		}
 	case tea.MouseClickMsg:
 		if !r.fits() || msg.Button != tea.MouseLeft {
 			return r, nil
@@ -168,6 +175,14 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if r.confirmQuit {
 			if r.quitClick(msg.X-paneMargin, msg.Y) {
 				return r, tea.Quit
+			}
+			return r, nil
+		}
+		if r.search.open {
+			box := r.searchBoxRect()
+			x := msg.X - paneMargin
+			if box.isClose(x, msg.Y) || !box.contains(x, msg.Y) {
+				r.closeSearch()
 			}
 			return r, nil
 		}
@@ -180,7 +195,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, nil
 		}
 	case tea.MouseWheelMsg:
-		if r.confirmQuit || !r.fits() {
+		if r.confirmQuit || r.search.open || !r.fits() {
 			return r, nil
 		}
 		delta := 3
@@ -216,6 +231,9 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 	oldWidth := r.width
 	wasFit := r.fits()
 	cmd := r.resize(width, height)
+	if !r.fits() {
+		r.cancelSearch()
+	}
 	if r.fits() && (!wasFit || oldWidth != r.width) {
 		r.layoutHistory()
 		if r.streamTopValid {

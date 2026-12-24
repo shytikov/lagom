@@ -77,6 +77,7 @@ type liveTurnState struct {
 	revealed      int
 	streaming     bool
 	workFrame     int
+	searchMatch   searchMatch
 }
 
 // liveTurnCache memoizes the rendered live turn. View calls this on
@@ -97,7 +98,7 @@ func (r Model) liveTurnRows() []string {
 	state := liveTurnState{
 		width: r.width, height: r.height, current: r.current,
 		pageAnchor: r.pageAnchor, revealed: r.revealed, streaming: r.streaming,
-		workFrame: r.workFrame,
+		workFrame: r.workFrame, searchMatch: r.search.match,
 	}
 	if r.liveCache != nil && r.liveCache.valid && r.liveCache.state == state {
 		return r.liveCache.rows
@@ -127,7 +128,14 @@ func (r Model) buildLiveTurnRows() []string {
 			rows = append(rows, accent.Render(r.spinner()+" ")+dim.Italic(true).Render("Reading…"))
 			continue
 		}
-		content := renderBookText(section.Text[line.start:min(line.end, r.revealed)], line.start, section.Headings)
+		end := min(line.end, r.revealed)
+		match := r.search.match
+		content := renderBookText(section.Text[line.start:end], line.start, section.Headings)
+		if from, to := max(line.start, match.start), min(end, match.end); match.section == current.section && from < to {
+			content = renderBookText(section.Text[line.start:from], line.start, section.Headings) +
+				accent.Reverse(true).Render(section.Text[from:to]) +
+				renderBookText(section.Text[to:end], to, section.Headings)
+		}
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		if r.streaming && lastVisible {
 			content += accent.Render("█")

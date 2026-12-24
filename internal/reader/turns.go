@@ -79,7 +79,8 @@ func (r *Model) jumpToPage(target int, instant bool) tea.Cmd {
 // page. Pace is recorded only for forward turns from a finished stream,
 // so rewinds and mid-stream skips do not distort the estimate. It also
 // snapshots this turn's ETA from the updated pace.
-func (r *Model) turnPage(target int, submittedAt time.Time, incomplete bool) {
+func (r *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
+	r.cancelSearch()
 	// Archive only the text shown before the reader moved on.
 	turn := r.currentTurn()
 	// Pace counts only time spent with the page fully revealed: the
@@ -89,7 +90,7 @@ func (r *Model) turnPage(target int, submittedAt time.Time, incomplete bool) {
 		from = r.revealedAt
 	}
 	turn.elapsed = submittedAt.Sub(from)
-	if target > r.current && !incomplete {
+	if target > r.current && !skipPace {
 		// Update the cumulative weighted pace before snapshotting this turn's ETA.
 		r.pace.record(turn.text, turn.elapsed)
 		turn.finishIn = r.projectedFinish(turn)

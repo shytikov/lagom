@@ -12,11 +12,18 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if r.confirmQuit {
 		return r.confirmQuitKey(msg)
 	}
+	if r.search.open {
+		return r.searchKey(msg)
+	}
 	if isQuitKey(msg) {
 		r.confirmQuit = true
 		return nil
 	}
 	if !r.fits() {
+		return nil
+	}
+	if msg.String() == "/" {
+		r.openSearch()
 		return nil
 	}
 	if msg.String() == "t" {
@@ -43,6 +50,12 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if r.helpOffset >= 0 {
 		return r.helpKey(msg)
+	}
+	switch msg.String() {
+	case "n":
+		return r.findMatch(r.search.pattern, false, true)
+	case "N":
+		return r.findMatch(r.search.pattern, true, true)
 	}
 	if r.historyTop >= 0 {
 		return r.historyKey(msg)

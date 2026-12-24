@@ -88,6 +88,9 @@ The same keys do different things depending on where you are. The panel itself i
 | **h**, **g** / **G** | Jump to the first / latest turn |
 | **?** | Open or close the shortcuts panel |
 | **t** | Open or close the table of contents |
+| **/** | Search the book |
+| **n** | Jump to the next search match |
+| **N** | Jump to the previous search match |
 | **q**, **Ctrl+C** | Open the quit dialog. Press either key again to quit, or **Esc** to continue reading. |
 
 The prompt shows the book title and author on the left. The status on the right shows the streaming rate while text arrives and the book completion percentage when the page is ready. It also indicates instant mode and history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
@@ -123,6 +126,10 @@ While the panel is open, page-turn keys are inert:
 
 Press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to scroll, then press **Enter** to open the first visible chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
 
+### Search
+
+Press **/**, type a word or phrase, then press **Enter** to jump to a match. Search ignores case, starts from the current page, and wraps around the book. Press **n** for the next match and **N** for the previous one. Press **Esc** to close the search box.
+
 ## How it works
 
 Pages group complete paragraphs into replies of about 155 words, ending at the first paragraph boundary that reaches that target. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
@@ -134,7 +141,7 @@ Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, somet
 ## Limitations
 
 - DRM-free EPUBs only; encrypted books won't open.
-- Bookmarks and search are unavailable. Resume your saved reading position with `lagom -session <id>` or plain `lagom`.
+- Bookmarks are unavailable. Resume your saved reading position with `lagom -session <id>` or plain `lagom`.
 - Stdin input is capped at 32 MiB and loses EPUB metadata and heading formatting.
 
 ## Development

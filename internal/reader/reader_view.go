@@ -70,7 +70,7 @@ func (r Model) View() tea.View {
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
-	if r.helpOffset >= 0 || r.tocOffset >= 0 || r.confirmQuit {
+	if r.helpOffset >= 0 || r.tocOffset >= 0 || r.search.open || r.confirmQuit {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
 		muteRows(rows)
@@ -87,6 +87,9 @@ func (r Model) View() tea.View {
 	}
 	if r.helpOffset >= 0 {
 		rows = r.overlayHelp(rows)
+	}
+	if r.search.open {
+		rows = r.overlaySearch(rows)
 	}
 	if r.confirmQuit {
 		rows = r.overlayQuit(rows)
@@ -222,6 +225,10 @@ func (r Model) controls(width int) string {
 	switch {
 	case r.confirmQuit:
 		labels = []string{"q quit · esc stay", "q · esc"}
+	case r.search.open:
+		labels = []string{"esc close", "esc"}
+	case r.search.running:
+		labels = []string{"searching…"}
 	case r.tocOffset >= 0 || r.helpOffset >= 0:
 		labels = []string{"esc close", "esc"}
 	case r.historyTop >= 0:
@@ -229,9 +236,9 @@ func (r Model) controls(width int) string {
 	case r.streaming:
 		labels = []string{"enter finish · ? keys", "↵ · ?"}
 	case r.current+1 < len(r.pages):
-		labels = []string{"space next · t chapters · ? keys", "space next · ?", "→ · ?"}
+		labels = []string{"space next · / search · ? keys", "space next · /", "→ · /"}
 	default:
-		labels = []string{"t chapters · ? keys", "t · ?", "? keys"}
+		labels = []string{"/ search · ? keys", "/ · ?", "? keys"}
 	}
 	for _, label := range labels {
 		if ansi.StringWidth(label) <= width {
