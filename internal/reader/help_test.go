@@ -52,6 +52,28 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 	}
 }
 
+func TestModalMutesTranscript(t *testing.T) {
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	if strings.Contains(model.View().Content, "\x1b[2m") {
+		t.Fatal("transcript should not be dimmed without a modal")
+	}
+	// The help window dims the transcript behind it, then restores it.
+	model, _ = model.Update(textKey("?"))
+	if !strings.Contains(model.View().Content, "\x1b[2m") {
+		t.Fatal("opening help should dim the transcript")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if strings.Contains(model.View().Content, "\x1b[2m") {
+		t.Fatal("closing help should restore the transcript")
+	}
+	// The quit dialog dims it too.
+	model, _ = model.Update(textKey("q"))
+	if !strings.Contains(model.View().Content, "\x1b[2m") {
+		t.Fatal("opening the quit dialog should dim the transcript")
+	}
+}
+
 func TestShortcutsScrollInNarrowPane(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, DefaultTokenRunes, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})

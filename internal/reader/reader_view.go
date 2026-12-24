@@ -28,6 +28,7 @@ var (
 	accent        = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#C85A35"), Dark: lipgloss.Color("#D97757")})
 	dim           = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#616773"), Dark: lipgloss.Color("#929BAE")})
 	faint         = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#747783"), Dark: lipgloss.Color("#7D8594")})
+	muted         = lipgloss.NewStyle().Faint(true) // Terminal dim attribute, applied to the transcript behind a modal.
 	title         = lipgloss.NewStyle().Bold(true)
 )
 
@@ -69,6 +70,11 @@ func (r Model) View() tea.View {
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
+	if r.helpOffset >= 0 || r.confirmQuit {
+		// Mute the whole transcript behind the modal; the composer
+		// and the box itself stay bright.
+		muteRows(rows)
+	}
 
 	bookInfo := strings.Join(nonEmpty(r.book.Title, r.book.Author), " · ")
 	if bookInfo == "" {
@@ -99,6 +105,16 @@ func (r Model) teaView(content string) tea.View {
 	view.AltScreen = true
 	view.MouseMode = tea.MouseModeCellMotion
 	return view
+}
+
+// muteRows strips existing styling from each row and re-renders it
+// dimmed, so the transcript recedes behind a modal window.
+func muteRows(rows []string) {
+	for i, row := range rows {
+		if row != "" {
+			rows[i] = muted.Render(ansi.Strip(row))
+		}
+	}
 }
 
 // renderRows applies the side margin to non-empty rows and joins them.
