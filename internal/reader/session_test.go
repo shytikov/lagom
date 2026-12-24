@@ -1,0 +1,200 @@
+package reader
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/shytikov/lagom/internal/epub"
+)
+
+func sessionBook() epub.Book {
+	paragraph := strings.TrimSpace(strings.Repeat("These words come from the book. ", 12))
+	return epub.Book{Title: "Example", Sections: plainSections(
+		strings.Repeat(paragraph+"\n\n", 12), "Second chapter.")}
+}
+
+func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
+	book := sessionBook()
+	model := tea.Model(New(book, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	r := model.(Model)
+	if r.current != 2 {
+		t.Fatalf("expected to be on page 2, got %d", r.current)
+	}
+	session := r.Session()
+	if session.Version != sessionVersion || session.Section != 0 || session.Anchor != r.pages[2].start() {
+		t.Fatalf("snapshot should record page 2's anchor, got %+v", session)
+	}
+
+	restored := tea.Model(NewWithSession(book, DefaultTokenRunes, DefaultSpeed, &session, ""))
+	restored, _ = restored.Update(tea.WindowSizeMsg{Width: 40, Height: 12})
+	got := restored.(Model)
+	if got.streaming {
+		t.Fatal("restored page should not be streaming")
+	}
+	if got.pages[got.current].start() > session.Anchor || got.revealed != session.Revealed {
+		t.Fatalf("restored page should start at or before the anchor and show the saved offset, current=%d anchor=%d revealed=%d",
+			got.current, session.Anchor, got.revealed)
+	}
+	if got.current == 0 {
+		t.Fatal("restore should not restart at the first page")
+	}
+}
+
+func TestSaveLoadSessionFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "session.json")
+	session := Session{Version: sessionVersion, ID: "12121212", Book: "/books/one.epub",
+		Section: 1, Anchor: 42, Revealed: 99, Speed: 75, TokenRunes: 5,
+		PaceWords: 120, PaceElapsed: 30 * time.Second}
+	if err := SaveSession(path, session); err != nil {
+		t.Fatalf("SaveSession: %v", err)
+	}
+	loaded, ok := LoadSession(path)
+	if !ok || loaded != session {
+		t.Fatalf("LoadSession should round-trip, got %+v, %v", loaded, ok)
+	}
+	if _, ok := LoadSession(filepath.Join(t.TempDir(), "missing.json")); ok {
+		t.Fatal("missing file should not load")
+	}
+	bad := filepath.Join(t.TempDir(), "bad.json")
+	if err := os.WriteFile(bad, []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := LoadSession(bad); ok {
+		t.Fatal("malformed file should not load")
+	}
+	stale := session
+	stale.Version = sessionVersion + 1
+	if err := SaveSession(bad, stale); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := LoadSession(bad); ok {
+		t.Fatal("outdated version should not load")
+	}
+}
+
+func TestSessionStampsBookAndID(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "book.epub")
+	if err := os.WriteFile(path, []byte("book"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sessionPath, err := SessionPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := tea.Model(NewWithSession(sessionBook(), DefaultTokenRunes, DefaultSpeed, nil, sessionPath).WithBookPath(path))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	session := model.(Model).Session()
+	if session.Book != path {
+		t.Fatalf("session.Book = %q, want %q", session.Book, path)
+	}
+	if session.ID != SessionID(sessionPath) || session.ID == "" {
+		t.Fatalf("session.ID = %q, want %q", session.ID, SessionID(sessionPath))
+	}
+	if err := SaveSession(sessionPath, session); err != nil {
+		t.Fatal(err)
+	}
+	loaded, ok := LoadSession(sessionPath)
+	if !ok || loaded.Book != path || loaded.ID != session.ID {
+		t.Fatalf("saved session should round-trip book and ID, got %+v, %v", loaded, ok)
+	}
+}
+
+func TestRestoreSessionRejectsBadSectionAndDifferentBook(t *testing.T) {
+	book := sessionBook()
+	bad := &Session{Version: sessionVersion, Section: 99, Anchor: 0}
+	model := tea.Model(NewWithSession(book, DefaultTokenRunes, DefaultSpeed, bad, ""))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if r := model.(Model); r.current != 0 || !r.streaming {
+		t.Fatal("bad section should fall back to streaming the first page")
+	}
+
+	other := &Session{Version: sessionVersion, Book: "/elsewhere/other.epub", Section: 0, Anchor: 0}
+	model = tea.Model(NewWithSession(book, DefaultTokenRunes, DefaultSpeed, other, "").WithBookPath("/books/one.epub"))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if r := model.(Model); r.current != 0 || !r.streaming {
+		t.Fatal("session stamped for another book should fall back to streaming the first page")
+	}
+}
+
+func TestSessionPathChangesWhenFileChanges(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "book.epub")
+	if err := os.WriteFile(path, []byte("book"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	first, err := SessionPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("book, longer"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	second, err := SessionPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == second {
+		t.Fatal("changed file should get a different session path")
+	}
+}
+
+// writeCacheSession writes a session under the real user cache dir
+// (where FindSession looks) and removes it when the test finishes.
+func writeCacheSession(t *testing.T, name string, session Session) string {
+	t.Helper()
+	dir, err := sessionsDir()
+	if err != nil {
+		t.Skipf("no user cache dir: %v", err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, name)
+	if err := SaveSession(path, session); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(path) })
+	return path
+}
+
+func TestFindSessionByID(t *testing.T) {
+	prefix := "f" + strings.Repeat("1", 7) // 8 hex digits
+	older := Session{Version: sessionVersion, ID: prefix, Book: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
+	newer := Session{Version: sessionVersion, ID: prefix, Book: "/books/newer.epub", SavedAt: time.Now()}
+	olderPath := writeCacheSession(t, prefix+"a"+strings.Repeat("0", 55)+".json", older)
+	newerPath := writeCacheSession(t, prefix+"b"+strings.Repeat("0", 55)+".json", newer)
+
+	if got, path, ok := FindSession(prefix); !ok || got.Book != newer.Book || path != newerPath {
+		t.Fatalf("FindSession(%q) = %+v, %q, %v; want most recently saved", prefix, got, path, ok)
+	}
+	if _, _, ok := FindSession(strings.ToUpper(prefix)); !ok {
+		t.Fatal("FindSession should accept an uppercase ID")
+	}
+	if _, _, ok := FindSession(strings.TrimSuffix(filepath.Base(olderPath), ".json")); !ok {
+		t.Fatal("FindSession should accept a full hash filename")
+	}
+	if _, _, ok := FindSession("deadbeef"); ok {
+		t.Fatal("unknown ID should not be found")
+	}
+	if _, _, ok := FindSession("not-hex!"); ok {
+		t.Fatal("malformed ID should not be found")
+	}
+}
+
+func TestSessionID(t *testing.T) {
+	if got := SessionID("/x/" + strings.Repeat("ab", 32) + ".json"); got != "abababab" {
+		t.Fatalf("SessionID = %q, want abababab", got)
+	}
+	if got := SessionID("/x/session.json"); got != "" {
+		t.Fatalf("SessionID of non-hash name = %q, want empty", got)
+	}
+}

@@ -57,6 +57,10 @@ type Model struct {
 	helpRowsCache  []string
 	confirmQuit    bool // Quit confirmation dialog is open.
 
+	pendingRestore *Session // Consumed by the first resize.
+	sessionPath    string   // Cache file to write on page turns; "" disables saving.
+	bookPath       string   // Absolute path of the book, stamped into saved sessions; "" unknown.
+
 	pendingWidth, pendingHeight int
 	resizeID                    uint64
 }
@@ -69,17 +73,36 @@ const maxCachedWidths = 3
 
 // New starts with the first page when the terminal reports its size.
 func New(book epub.Book, tokenRunes, speed int) Model {
-	return newModel(book, tokenRunes, speed, false)
+	return newModel(book, tokenRunes, speed, false, nil, "")
 }
 
 // NewInstant creates a reader that reveals each page as soon as it is selected.
 func NewInstant(book epub.Book, tokenRunes, speed int) Model {
-	return newModel(book, tokenRunes, speed, true)
+	return newModel(book, tokenRunes, speed, true, nil, "")
+}
+
+// NewWithSession starts with the first page, restoring session on the
+// first resize when one is supplied. sessionPath, when non-empty, is
+// written on every page turn.
+func NewWithSession(book epub.Book, tokenRunes, speed int, session *Session, sessionPath string) Model {
+	return newModel(book, tokenRunes, speed, false, session, sessionPath)
+}
+
+// NewInstantWithSession is NewWithSession for instant mode.
+func NewInstantWithSession(book epub.Book, tokenRunes, speed int, session *Session, sessionPath string) Model {
+	return newModel(book, tokenRunes, speed, true, session, sessionPath)
+}
+
+// WithBookPath records the absolute path of the book being read so
+// saved sessions can reopen it by session ID alone.
+func (m Model) WithBookPath(path string) Model {
+	m.bookPath = path
+	return m
 }
 
 // newModel precomputes book-wide byte and word offsets so progress and
 // pace lookups are binary searches instead of recounts.
-func newModel(book epub.Book, tokenRunes, speed int, instant bool) Model {
+func newModel(book epub.Book, tokenRunes, speed int, instant bool, restore *Session, sessionPath string) Model {
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
 	wordEnds := make([][]int, len(book.Sections))
@@ -89,19 +112,21 @@ func newModel(book epub.Book, tokenRunes, speed int, instant bool) Model {
 		sectionWords[i+1] = sectionWords[i] + len(wordEnds[i])
 	}
 	return Model{
-		book:          book,
-		instant:       instant,
-		wrapped:       make(map[int][][]wrappedParagraph),
-		rng:           rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		speed:         speed,
-		tokenRunes:    tokenRunes,
-		historyTop:    -1,
-		liveCache:     &liveTurnCache{},
-		helpOffset:    -1,
-		sectionStarts: sectionStarts,
-		sectionWords:  sectionWords,
-		wordEnds:      wordEnds,
-		totalWords:    sectionWords[len(sectionWords)-1],
+		book:           book,
+		instant:        instant,
+		wrapped:        make(map[int][][]wrappedParagraph),
+		rng:            rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		speed:          speed,
+		tokenRunes:     tokenRunes,
+		historyTop:     -1,
+		liveCache:      &liveTurnCache{},
+		helpOffset:     -1,
+		pendingRestore: restore,
+		sessionPath:    sessionPath,
+		sectionStarts:  sectionStarts,
+		sectionWords:   sectionWords,
+		wordEnds:       wordEnds,
+		totalWords:     sectionWords[len(sectionWords)-1],
 	}
 }
 
@@ -317,6 +342,12 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		if len(r.pages) == 0 {
 			return nil
 		}
+		if r.restoreSession(r.pendingRestore) {
+			r.pendingRestore = nil
+			r.anchorStreamView()
+			return nil
+		}
+		r.pendingRestore = nil
 		return r.startStream()
 	}
 	if oldWidth == r.frameWidth() && oldHeight == height {
@@ -360,6 +391,7 @@ func (r *Model) quickTurn(delta int) {
 	r.turnPage(target, time.Now())
 	r.finishStream()
 	r.anchorStreamView()
+	r.saveSession()
 }
 
 // stagePage turns to a page and starts streaming it, finishing any
@@ -373,7 +405,9 @@ func (r *Model) stagePage(delta int) tea.Cmd {
 		r.finishStream()
 	}
 	r.turnPage(target, time.Now())
-	return r.startStream()
+	cmd := r.startStream()
+	r.saveSession()
+	return cmd
 }
 
 // turnPage archives the current turn into history and starts the target
