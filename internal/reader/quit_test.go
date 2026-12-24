@@ -49,7 +49,8 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("a second Ctrl+C should confirm quitting")
 	}
 	// Clicking Stay cancels.
-	x, y, _, _ := model.(Model).quitBoxRect()
+	box := model.(Model).quitBoxRect()
+	x, y := box.x, box.y
 	model, cmd = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 16, Y: y + 3})
 	if cmd != nil || model.(Model).confirmQuit {
 		t.Fatal("clicking Stay should cancel the quit dialog")
@@ -58,7 +59,8 @@ func TestQuitConfirmationDialog(t *testing.T) {
 	model = tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("q"))
-	x, y, _, _ = model.(Model).quitBoxRect()
+	box = model.(Model).quitBoxRect()
+	x, y = box.x, box.y
 	if _, cmd = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 3, Y: y + 3}); cmd == nil {
 		t.Fatal("clicking Quit should quit")
 	}

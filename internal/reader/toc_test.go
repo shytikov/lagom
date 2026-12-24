@@ -33,7 +33,8 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 		t.Fatalf("table of contents overlay should keep %d rows, got %d", 24, len(lines))
 	}
 	// Clicking the third chapter jumps to its first page and closes.
-	x, y, _, _ := r.tocBoxRect()
+	box := r.tocBoxRect()
+	x, y := box.x, box.y
 	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + 2 + 2})
 	r = model.(Model)
 	if r.tocOffset >= 0 {

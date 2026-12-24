@@ -79,10 +79,8 @@ func (r Model) helpBoxHeight() int {
 }
 
 // helpBoxRect is the box position and size in frame coordinates.
-func (r Model) helpBoxRect() (x, y, width, height int) {
-	width, height = r.modalBoxWidth(), r.helpBoxHeight()
-	x, y = r.modalRect(width, height)
-	return x, y, width, height
+func (r Model) helpBoxRect() rect {
+	return r.modalRect(r.modalBoxWidth(), r.helpBoxHeight())
 }
 
 // helpHeight is the number of shortcut rows that fit below the box title.
@@ -113,8 +111,8 @@ func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 // button or outside the box; clicks inside the box leave it open. x, y
 // are frame coordinates (terminal column minus the side margin).
 func (r *Model) helpClick(x, y int) {
-	bx, by, bw, bh := r.helpBoxRect()
-	if onModalClose(x, y, bx, by, bw) || outsideModal(x, y, bx, by, bw, bh) {
+	box := r.helpBoxRect()
+	if box.isClose(x, y) || !box.contains(x, y) {
 		r.helpOffset = -1
 	}
 }
@@ -132,27 +130,26 @@ func (r Model) helpBox() []string {
 // overlayHelp splices the help box over the transcript rows at its
 // centered position, replacing the cells underneath with the box.
 func (r Model) overlayHelp(rows []string) []string {
-	x, y, width, _ := r.helpBoxRect()
-	return overlayBox(rows, r.helpBox(), x, y, width)
+	return overlayBox(rows, r.helpBox(), r.helpBoxRect())
 }
 
-// overlayBox splices box lines over rows at frame position (x, y),
+// overlayBox splices box lines over rows at the given frame position,
 // replacing the cells underneath.
-func overlayBox(rows, box []string, x, y, width int) []string {
+func overlayBox(rows, box []string, at rect) []string {
 	for i, line := range box {
-		if y+i >= len(rows) {
+		if at.y+i >= len(rows) {
 			break
 		}
-		row := rows[y+i]
-		left := ansi.Cut(row, 0, x)
-		if gap := x - ansi.StringWidth(left); gap > 0 {
+		row := rows[at.y+i]
+		left := ansi.Cut(row, 0, at.x)
+		if gap := at.x - ansi.StringWidth(left); gap > 0 {
 			left += strings.Repeat(" ", gap)
 		}
 		tail := ""
-		if ansi.StringWidth(row) > x+width {
-			tail = ansi.Cut(row, x+width, 1<<30)
+		if ansi.StringWidth(row) > at.x+at.width {
+			tail = ansi.Cut(row, at.x+at.width, 1<<30)
 		}
-		rows[y+i] = left + line + tail
+		rows[at.y+i] = left + line + tail
 	}
 	return rows
 }

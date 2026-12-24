@@ -34,10 +34,8 @@ func (r Model) tocBoxHeight() int {
 }
 
 // tocBoxRect is the box position and size in frame coordinates.
-func (r Model) tocBoxRect() (x, y, width, height int) {
-	width, height = r.modalBoxWidth(), r.tocBoxHeight()
-	x, y = r.modalRect(width, height)
-	return x, y, width, height
+func (r Model) tocBoxRect() rect {
+	return r.modalRect(r.modalBoxWidth(), r.tocBoxHeight())
 }
 
 // tocHeight is the number of chapter rows that fit below the box title.
@@ -80,12 +78,12 @@ func (r *Model) jumpToTOCEntry(index int) tea.Cmd {
 // click outside closes the panel; other clicks inside leave it open.
 // x, y are frame coordinates (terminal column minus the side margin).
 func (r *Model) tocClick(x, y int) tea.Cmd {
-	bx, by, bw, bh := r.tocBoxRect()
-	if onModalClose(x, y, bx, by, bw) || outsideModal(x, y, bx, by, bw, bh) {
+	box := r.tocBoxRect()
+	if box.isClose(x, y) || !box.contains(x, y) {
 		r.tocOffset = -1
 		return nil
 	}
-	return r.jumpToTOCEntry(r.tocOffset + y - by - 2)
+	return r.jumpToTOCEntry(r.tocOffset + y - box.y - 2)
 }
 
 // tocBox renders the table of contents window: a rounded, bordered box
@@ -111,6 +109,5 @@ func (r Model) tocBox() []string {
 // overlayTOC splices the table of contents box over the transcript rows
 // at its centered position.
 func (r Model) overlayTOC(rows []string) []string {
-	x, y, width, _ := r.tocBoxRect()
-	return overlayBox(rows, r.tocBox(), x, y, width)
+	return overlayBox(rows, r.tocBox(), r.tocBoxRect())
 }

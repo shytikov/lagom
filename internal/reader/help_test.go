@@ -24,7 +24,8 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 		t.Fatalf("help overlay should keep %d rows, got %d", 24, len(lines))
 	}
 	r := model.(Model)
-	x, y, w, _ := r.helpBoxRect()
+	box := r.helpBoxRect()
+	x, y, w := box.x, box.y, box.width
 
 	// Clicking inside the box leaves it open.
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + 2})

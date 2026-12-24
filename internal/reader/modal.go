@@ -33,11 +33,23 @@ func modalVisibleHeight(boxHeight int) int { return max(1, boxHeight-3) }
 // to its last content row.
 func modalBottom(contentRows, visible int) int { return max(0, contentRows-visible) }
 
+// rect is a box in frame coordinates (terminal column minus the side
+// margin). Floating windows use it for both rendering and click
+// hit-testing, so the two cannot drift apart.
+type rect struct {
+	x, y          int
+	width, height int
+}
+
 // modalRect centers a box of the given size over the transcript area,
 // in frame coordinates. It is pure so mouse clicks can hit-test the
 // same rectangle View renders.
-func (r Model) modalRect(width, height int) (x, y int) {
-	return (r.frameWidth() - width) / 2, (r.transcriptHeight() - height) / 2
+func (r Model) modalRect(width, height int) rect {
+	return rect{
+		x:     (r.frameWidth() - width) / 2,
+		y:     (r.transcriptHeight() - height) / 2,
+		width: width, height: height,
+	}
 }
 
 // scrollModalOffset moves a panel's scroll offset by delta, clamped
@@ -64,16 +76,15 @@ func renderModalBox(body []string) []string {
 	return strings.Split(box, "\n")
 }
 
-// onModalClose reports whether a click landed on the close button in
-// the top-right of the box at frame position (bx, by) and width bw.
-func onModalClose(x, y, bx, by, bw int) bool {
-	return y >= by && y <= by+1 && x >= bx+bw-3 && x < bx+bw
+// contains reports whether (x, y) is inside the box.
+func (b rect) contains(x, y int) bool {
+	return x >= b.x && x < b.x+b.width && y >= b.y && y < b.y+b.height
 }
 
-// outsideModal reports whether a click missed the box at frame
-// position (bx, by) and size (bw, bh).
-func outsideModal(x, y, bx, by, bw, bh int) bool {
-	return x < bx || x >= bx+bw || y < by || y >= by+bh
+// isClose reports whether a click landed on the close button in the
+// top-right of the box.
+func (b rect) isClose(x, y int) bool {
+	return y >= b.y && y <= b.y+1 && x >= b.x+b.width-3 && x < b.x+b.width
 }
 
 // scrollModalKey handles keys while a scrollable panel is open: quit
