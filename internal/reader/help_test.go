@@ -52,25 +52,38 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 	}
 }
 
+func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
+	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain"}
+	muteRows(rows)
+	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
+		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
+	}
+	if rows[1] != "" {
+		t.Fatalf("muteRows should leave empty rows alone, got %q", rows[1])
+	}
+	if rows[2] == "plain" || ansi.Strip(rows[2]) != "plain" {
+		t.Fatalf("muteRows should restyle plain rows, got %q", rows[2])
+	}
+}
+
 func TestModalMutesTranscript(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, DefaultTokenRunes, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	if strings.Contains(model.View().Content, "\x1b[2m") {
-		t.Fatal("transcript should not be dimmed without a modal")
-	}
-	// The help window dims the transcript behind it, then restores it.
-	model, _ = model.Update(textKey("?"))
-	if !strings.Contains(model.View().Content, "\x1b[2m") {
-		t.Fatal("opening help should dim the transcript")
-	}
-	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if strings.Contains(model.View().Content, "\x1b[2m") {
-		t.Fatal("closing help should restore the transcript")
-	}
-	// The quit dialog dims it too.
-	model, _ = model.Update(textKey("q"))
-	if !strings.Contains(model.View().Content, "\x1b[2m") {
-		t.Fatal("opening the quit dialog should dim the transcript")
+	m := model.(Model)
+	m.finishStream()
+	model = m
+	before := model.View().Content
+	// Opening a modal changes the transcript's styling (and adds the
+	// box); closing it restores the original view exactly.
+	for _, open := range []tea.KeyPressMsg{textKey("?"), textKey("q")} {
+		model, _ = model.Update(open)
+		if got := model.View().Content; got == before {
+			t.Fatal("opening a modal should restyle the transcript")
+		}
+		model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		if got := model.View().Content; got != before {
+			t.Fatalf("closing the modal should restore the view, got %q, want %q", got, before)
+		}
 	}
 }
 

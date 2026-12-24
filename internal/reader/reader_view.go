@@ -26,10 +26,10 @@ const (
 var (
 	streamSpinner = [...]string{"✻", "✳", "✶", "✷", "✵", "✴", "✸", "✹", "✺"}
 	accent        = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#C85A35"), Dark: lipgloss.Color("#D97757")})
-	dim           = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#616773"), Dark: lipgloss.Color("#929BAE")})
-	faint         = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#747783"), Dark: lipgloss.Color("#7D8594")})
-	muted         = lipgloss.NewStyle().Faint(true) // Terminal dim attribute, applied to the transcript behind a modal.
-	title         = lipgloss.NewStyle().Bold(true)
+	// dim is the terminal dim attribute, used for all secondary text:
+	// footers, help, progress bars, and the transcript behind a modal.
+	dim   = lipgloss.NewStyle().Faint(true)
+	title = lipgloss.NewStyle().Bold(true)
 )
 
 // fits reports whether the terminal is at least the minimum size for the
@@ -115,7 +115,7 @@ func (r Model) teaView(content string) tea.View {
 func muteRows(rows []string) {
 	for i, row := range rows {
 		if row != "" {
-			rows[i] = muted.Render(ansi.Strip(row))
+			rows[i] = dim.Render(ansi.Strip(row))
 		}
 	}
 }
@@ -151,7 +151,7 @@ func progressBar(width, percent int) string {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return faint.Render(strings.Repeat("━", position) + "·" + strings.Repeat("─", width-position-1))
+	return dim.Render(strings.Repeat("━", position) + "·" + strings.Repeat("─", width-position-1))
 }
 
 // footer shows the current chapter on the left and the most useful
@@ -404,7 +404,7 @@ func appendTurnETA(rows []string, turn readingTurn, width int) []string {
 		if i == 0 {
 			prefix = "  ⎿  "
 		}
-		rows = append(rows, faint.Italic(true).Render(prefix+summary[line.start:line.end]))
+		rows = append(rows, dim.Italic(true).Render(prefix+summary[line.start:line.end]))
 	}
 	return rows
 }
