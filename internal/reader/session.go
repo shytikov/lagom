@@ -103,6 +103,16 @@ func isHex(s string) bool {
 	return true
 }
 
+// sessionStem returns the hash stem of a session filename, reporting
+// false unless it is a 64-digit hex .json name.
+func sessionStem(name string) (string, bool) {
+	if !strings.HasSuffix(name, ".json") {
+		return "", false
+	}
+	stem := strings.TrimSuffix(name, ".json")
+	return stem, len(stem) == 64 && isHex(stem)
+}
+
 // FindSession looks up a session by its user-facing ID, returning the
 // session and the file it was read from. A full 64-digit hash filename
 // is accepted as well. When several files share an ID prefix, the most
@@ -124,11 +134,8 @@ func FindSession(id string) (Session, string, bool) {
 	var best Session
 	var bestPath string
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
-			continue
-		}
-		stem := strings.TrimSuffix(entry.Name(), ".json")
-		if len(stem) != 64 || !isHex(stem) || !strings.HasPrefix(stem, id) {
+		stem, ok := sessionStem(entry.Name())
+		if !ok || !strings.HasPrefix(stem, id) {
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())
@@ -192,13 +199,10 @@ func (r Model) Session() Session {
 		Speed: r.speed, TokenRunes: r.tokenRunes,
 		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
 	}
-	if r.current < 0 || r.current >= len(r.pages) {
-		return session
-	}
-	current := r.pages[r.current]
 	if _, ok := r.currentSection(); !ok {
 		return session
 	}
+	current := r.pages[r.current]
 	session.Section = current.section
 	session.Anchor = current.start()
 	session.Revealed = min(max(r.revealed, current.start()), current.end())
