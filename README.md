@@ -31,7 +31,7 @@ go run . "path/to/book.epub"
 lagom "path/to/book.epub"
 ```
 
-The first page starts streaming as soon as the session opens. Press **Space**, **↓**, or **j** for the next page; **↑** or **k** for the previous one. Press **?** for the full shortcut panel, and **q** or **Ctrl+C** to close the book.
+The first page starts streaming as soon as the session opens. Press **Space**, **↓**, or **j** for the next page; **↑** or **k** for the previous one. Press **?** for the full shortcut panel, and **q** or **Ctrl+C** twice to close the book.
 
 ## Usage
 
@@ -87,7 +87,8 @@ The same keys do different things depending on where you are. The panel itself i
 | **Home** | Jump to the beginning of the history |
 | **h**, **g** / **G** | Jump to the first / latest turn |
 | **?** | Open or close the shortcuts panel |
-| **q**, **Ctrl+C** | Quit |
+| **t** | Open or close the table of contents |
+| **q**, **Ctrl+C** | Open the quit dialog. Press either key again to quit, or **Esc** to continue reading. |
 
 The composer shows the title and author, because even a fake agent needs to know what it's reading. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
@@ -118,6 +119,10 @@ While the panel is open, page-turn keys are inert:
 | **End**, **G** | Jump to the bottom |
 | **Esc**, **?** | Close the panel |
 
+### Table of contents
+
+Press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to scroll, then press **Enter** to open the first visible chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
+
 ## How it works
 
 Pages group complete paragraphs into replies of about 155 words, ending at the first paragraph boundary that reaches that target. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
@@ -129,7 +134,7 @@ Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, somet
 ## Limitations
 
 - DRM-free EPUBs only; encrypted books won't open.
-- No bookmarks, search, or table-of-contents navigation. (Reading position is saved per book; resume it with `lagom -session <id>` or plain `lagom`.)
+- Bookmarks and search are unavailable. Resume your saved reading position with `lagom -session <id>` or plain `lagom`.
 - Stdin input is capped at 32 MiB and loses EPUB metadata and heading formatting.
 
 ## Development
