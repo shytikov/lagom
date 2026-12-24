@@ -7,7 +7,8 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Extract text and heading ranges together so formatting survives reflow.
+// documentSection extracts text and heading ranges together, so
+// formatting survives reflow.
 func documentSection(data []byte) (Section, error) {
 	source, _ := xmlSource(data)
 	document, err := html.Parse(source)

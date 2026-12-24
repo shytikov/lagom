@@ -63,21 +63,13 @@ func (r Model) overlayQuit(rows []string) []string {
 	return overlayBox(rows, r.quitBox(), x, y, width)
 }
 
-// quitClick reports whether the click confirms quitting. Clicking the
-// Quit button confirms; Stay, ✕, outside, or anywhere else cancels.
+// quitClick reports whether the click confirms quitting. Only the
+// Quit button confirms; any other click dismisses the dialog.
 func (r *Model) quitClick(x, y int) bool {
-	bx, by, bw, bh := r.quitBoxRect()
-	switch {
-	case y == by+3 && x >= bx+2 && x < bx+2+len("[q] Quit"):
+	bx, by, _, _ := r.quitBoxRect()
+	if y == by+3 && x >= bx+2 && x < bx+2+len("[q] Quit") {
 		return true
-	case y == by+3 && x >= bx+2+len("[q] Quit")+6 && x < bx+2+len("[q] Quit")+6+len("[Esc] Stay"):
-		r.confirmQuit = false
-	case y >= by && y <= by+1 && x >= bx+bw-3 && x < bx+bw:
-		r.confirmQuit = false
-	case x < bx || x >= bx+bw || y < by || y >= by+bh:
-		r.confirmQuit = false
-	default:
-		r.confirmQuit = false
 	}
+	r.confirmQuit = false
 	return false
 }

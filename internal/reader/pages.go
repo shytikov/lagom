@@ -44,7 +44,8 @@ const replyWordTarget = 155
 func (page page) start() int { return page.lines[0].start }
 func (page page) end() int   { return page.lines[len(page.lines)-1].end }
 
-// Pack complete paragraphs onto each page and give oversized paragraphs their own pages.
+// paginate wraps and packs sections without the per-width wrap cache
+// used by Model.paginate; it exists for tests.
 func paginate(sections []epub.Section, width, height int) []page {
 	return paginateWrapped(wrapParagraphs(sections, width), height, nil)
 }
@@ -108,11 +109,11 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 				current.lines = append(current.lines, textLine{start: blank, end: blank})
 			}
 			current.lines = append(current.lines, offsetLines(slices.Clone(lines), paragraph.start)...)
-			if wordCount == nil {
-				currentWords += countWords(paragraph.text)
-			} else {
-				currentWords += wordCount(section, paragraph.start, paragraph.start+len(paragraph.text))
+			words := countWords(paragraph.text)
+			if wordCount != nil {
+				words = wordCount(section, paragraph.start, paragraph.start+len(paragraph.text))
 			}
+			currentWords += words
 			if currentWords >= replyWordTarget {
 				flush()
 			}
@@ -184,7 +185,8 @@ func wrapLines(text string, width int) []textLine {
 	return slices.Collect(wrappedLines(text, width))
 }
 
-// Yield lines lazily so pagination can stop at the pane height.
+// wrappedLines yields display lines lazily, so pagination can stop at
+// the pane height without wrapping the rest of a paragraph.
 func wrappedLines(text string, width int) iter.Seq[textLine] {
 	return func(yield func(textLine) bool) {
 		offset := 0

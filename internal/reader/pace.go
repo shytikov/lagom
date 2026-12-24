@@ -64,7 +64,8 @@ func forEachWord(text string, yield func(word string, end int)) {
 	}
 }
 
-// Use the total words and elapsed time so short pages don't skew the estimate.
+// wordsPerMinute derives the pace from the accumulated totals, so
+// short pages do not skew the estimate. It returns 0 with no sample.
 func (p readingPace) wordsPerMinute() int {
 	if p.elapsed == 0 {
 		return 0

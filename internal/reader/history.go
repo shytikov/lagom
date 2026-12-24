@@ -24,7 +24,8 @@ type readingTurn struct {
 	finishIn    time.Duration
 }
 
-// Include text from previous layouts when a resize moves it off screen.
+// visibleSpan returns the union of the text seen in this turn and the
+// text revealed so far, so a resize cannot lose text that scrolled off.
 func (r Model) visibleSpan() textLine {
 	if r.current < 0 || r.current >= len(r.pages) {
 		return textLine{}
@@ -48,7 +49,8 @@ func (r Model) currentTurn() readingTurn {
 	}
 }
 
-// Reflowing rebuilds all archived text, so keep this O(history) work off the scroll and render paths.
+// layoutHistory rebuilds all archived text at the current width.
+// Reflowing is O(history), so it runs on resize, not on scroll or render.
 func (r *Model) layoutHistory() {
 	r.historyLines = r.openingRows()
 	for _, turn := range r.history {

@@ -96,14 +96,19 @@ func (r Model) helpBoxRect() (x, y, width, height int) {
 // helpHeight is the number of shortcut rows that fit below the box title.
 func (r Model) helpHeight() int { return max(1, r.helpBoxHeight()-3) }
 
+// helpBottom is the largest helpOffset that keeps the panel scrolled
+// to its last row.
+func (r *Model) helpBottom() int {
+	return max(0, len(r.prepareHelpRows())-r.helpHeight())
+}
+
 // scrollHelp moves the help viewport by delta rows, clamped to the
 // scrollable range.
 func (r *Model) scrollHelp(delta int) {
 	if !r.fits() {
 		return
 	}
-	bottom := max(0, len(r.prepareHelpRows())-r.helpHeight())
-	r.helpOffset = min(max(0, r.helpOffset+delta), bottom)
+	r.helpOffset = min(max(0, r.helpOffset+delta), r.helpBottom())
 }
 
 // helpKey handles keys while the shortcuts panel is open. Esc closes it;
@@ -132,7 +137,7 @@ func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 		r.helpOffset = 0
 	case tea.KeyEnd:
 		if r.fits() {
-			r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
+			r.helpOffset = r.helpBottom()
 		}
 	default:
 		switch msg.Text {
@@ -145,7 +150,7 @@ func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 		case "g":
 			r.helpOffset = 0
 		case "G":
-			r.helpOffset = max(0, len(r.prepareHelpRows())-r.helpHeight())
+			r.helpOffset = r.helpBottom()
 		}
 	}
 	return nil

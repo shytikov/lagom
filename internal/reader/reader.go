@@ -11,7 +11,6 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
-// Model tracks the current page, simulated response, and session transcript.
 // Model is the Bubble Tea model for one reading session. All state is
 // derived from the book plus the terminal size; pagination is rebuilt on
 // resize, and history is archived text, not page numbers, so it survives
@@ -358,12 +357,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 	section := r.pages[r.current].section
 	r.pages = r.paginate()
 	// Use the last page turn's position so repeated resizes cannot drift backward.
-	next := sort.Search(len(r.pages), func(i int) bool {
-		candidate := r.pages[i]
-		return candidate.section > section ||
-			(candidate.section == section && candidate.start() > r.pageAnchor)
-	})
-	r.current = max(0, next-1)
+	r.current = r.pageContaining(section, r.pageAnchor)
 	if r.streaming {
 		current := r.pages[r.current]
 		r.revealed = max(r.revealed, current.start())
@@ -434,18 +428,49 @@ func (r *Model) turnPage(target int, submittedAt time.Time) {
 	r.streamTopValid = false
 }
 
+// pageContaining returns the index of the page holding anchor in
+// section: the last page starting at or before anchor, or the first
+// page when anchor precedes every page in the section. The caller
+// must have paginated at least once.
+func (r Model) pageContaining(section, anchor int) int {
+	next := sort.Search(len(r.pages), func(i int) bool {
+		candidate := r.pages[i]
+		return candidate.section > section ||
+			(candidate.section == section && candidate.start() > anchor)
+	})
+	return max(0, next-1)
+}
+
+// currentSection returns the section index of the current page, or
+// false before pagination or when the page's section is out of range.
+func (r Model) currentSection() (int, bool) {
+	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+		return 0, false
+	}
+	section := r.pages[r.current].section
+	if section < 0 || section >= len(r.book.Sections) {
+		return 0, false
+	}
+	return section, true
+}
+
+// percentOf converts a read/total byte count to a whole percentage,
+// returning 0 when nothing has been read or the total is empty.
+func percentOf(read, total int) int {
+	if read <= 0 || total <= 0 {
+		return 0
+	}
+	return int(int64(read) * 100 / int64(total))
+}
+
 // progressAtTurn is the percentage of book text covered by the end of
 // the turn, measured in byte offsets across all sections.
 func (r Model) progressAtTurn(turn readingTurn) int {
 	if turn.section < 0 || turn.section >= len(r.book.Sections) {
 		return 0
 	}
-	total := r.sectionStarts[len(r.book.Sections)]
-	if total == 0 {
-		return 0
-	}
 	read := r.sectionStarts[turn.section] + turnEnd(r.book.Sections[turn.section].Text, turn)
-	return int(int64(read) * 100 / int64(total))
+	return percentOf(read, r.sectionStarts[len(r.book.Sections)])
 }
 
 // projectedFinish estimates the remaining reading time from the
@@ -501,30 +526,21 @@ func (r Model) wordCountRange(section, start, end int) int {
 }
 
 // chapterPercent is the percentage of the current section (chapter)
-// revealed so far, using the revealed byte offset in that section.
-// It returns 0 before pagination.
+// revealed so far. It returns 0 before pagination.
 func (r Model) chapterPercent() int {
-	if r.current < 0 || r.current >= len(r.pages) {
+	section, ok := r.currentSection()
+	if !ok {
 		return 0
 	}
-	section := r.pages[r.current].section
-	if section < 0 || section >= len(r.book.Sections) || len(r.book.Sections[section].Text) == 0 {
-		return 0
-	}
-	return int(int64(r.revealed) * 100 / int64(len(r.book.Sections[section].Text)))
+	return percentOf(r.revealed, len(r.book.Sections[section].Text))
 }
 
 // readingPercent is the percentage of book text revealed so far, using
 // the book-wide byte offset so it is stable across resizes.
 func (r Model) readingPercent() int {
-	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+	section, ok := r.currentSection()
+	if !ok {
 		return 0
 	}
-	section := r.pages[r.current].section
-	total := r.sectionStarts[len(r.book.Sections)]
-	if total == 0 {
-		return 0
-	}
-	read := r.sectionStarts[section] + r.revealed
-	return int(int64(read) * 100 / int64(total))
+	return percentOf(r.sectionStarts[section]+r.revealed, r.sectionStarts[len(r.book.Sections)])
 }

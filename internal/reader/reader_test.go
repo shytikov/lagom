@@ -343,13 +343,12 @@ func TestFooterIndentsChapterAndStaysWithinWidth(t *testing.T) {
 }
 
 func TestProgressBarMarksPositionWithMarker(t *testing.T) {
-	var model Model
 	for _, step := range []struct {
 		width, percent, marker int
 	}{
 		{10, 0, 0}, {10, 50, 5}, {10, 100, 9}, {10, -5, 0}, {10, 250, 9}, {0, 50, -1},
 	} {
-		got := ansi.Strip(model.progressBar(step.width, step.percent))
+		got := ansi.Strip(progressBar(step.width, step.percent))
 		if step.width == 0 {
 			if got != "" {
 				t.Fatalf("progressBar(0, %d) = %q, want empty", step.percent, got)

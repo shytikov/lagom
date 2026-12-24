@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 )
@@ -184,11 +183,13 @@ func (r Model) Session() Session {
 		Speed: r.speed, TokenRunes: r.tokenRunes,
 		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
 	}
-	if r.current < 0 || r.current >= len(r.pages) || r.pages[r.current].section < 0 ||
-		r.pages[r.current].section >= len(r.book.Sections) {
+	if r.current < 0 || r.current >= len(r.pages) {
 		return session
 	}
 	current := r.pages[r.current]
+	if _, ok := r.currentSection(); !ok {
+		return session
+	}
 	session.Section = current.section
 	session.Anchor = current.start()
 	session.Revealed = min(max(r.revealed, current.start()), current.end())
@@ -216,12 +217,7 @@ func (r *Model) restoreSession(session *Session) bool {
 	if session.Book != "" && r.bookPath != "" && session.Book != r.bookPath {
 		return false
 	}
-	next := sort.Search(len(r.pages), func(i int) bool {
-		candidate := r.pages[i]
-		return candidate.section > session.Section ||
-			(candidate.section == session.Section && candidate.start() > session.Anchor)
-	})
-	r.current = max(0, next-1)
+	r.current = r.pageContaining(session.Section, session.Anchor)
 	current := r.pages[r.current]
 	r.pageAnchor = current.start()
 	r.revealed = min(max(session.Revealed, current.start()), current.end())

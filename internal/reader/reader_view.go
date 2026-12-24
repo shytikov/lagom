@@ -38,7 +38,8 @@ func (r Model) fits() bool { return r.width >= minWidth && r.height >= minHeight
 // frameWidth is the content width after the side margins.
 func (r Model) frameWidth() int { return r.width - 2*paneMargin }
 
-// Set aside a cell after the text for the streaming cursor.
+// responseWidth is the text width inside the frame, minus the turn
+// indent and a cell reserved for the streaming cursor.
 func (r Model) responseWidth() int { return r.frameWidth() - responseIndent - 1 }
 
 // transcriptHeight is the number of rows available for the transcript
@@ -69,26 +70,19 @@ func (r Model) View() tea.View {
 		rows = append(rows, "")
 	}
 
-	bookInfo := strings.TrimSpace(r.book.Title)
-	if r.book.Author != "" {
-		if bookInfo != "" {
-			bookInfo += " · "
-		}
-		bookInfo += r.book.Author
-	}
+	bookInfo := strings.Join(nonEmpty(r.book.Title, r.book.Author), " · ")
 	if bookInfo == "" {
 		bookInfo = "Untitled book"
 	}
 	bookInfo = ansi.Truncate(bookInfo, max(0, width-3), "…")
-	bookLine := bookInfo // Prompt text is regular weight, like typed input.
 	bookIndicator := "❯"
 	if r.streaming {
 		bookIndicator = streamSpinner[r.workFrame%len(streamSpinner)]
 	}
 	rows = append(rows,
-		r.progressBar(width, r.readingPercent()),
-		accent.Render(bookIndicator+" ")+bookLine,
-		r.progressBar(width, r.chapterPercent()),
+		progressBar(width, r.readingPercent()),
+		accent.Render(bookIndicator+" ")+bookInfo,
+		progressBar(width, r.chapterPercent()),
 		r.footer(width),
 	)
 	if r.helpOffset >= 0 {
@@ -118,11 +112,22 @@ func renderRows(rows []string) string {
 	return strings.Join(rows, "\n")
 }
 
+// nonEmpty returns the values that still contain text after trimming.
+func nonEmpty(values ...string) []string {
+	var kept []string
+	for _, value := range values {
+		if value = strings.TrimSpace(value); value != "" {
+			kept = append(kept, value)
+		}
+	}
+	return kept
+}
+
 // progressBar renders a full-width double-weight bar for percent
 // (clamped to 0–100): the elapsed portion is a heavy line, the
 // remainder a light line, with a single · marking the current
 // position. The line weight and marker, not colour, carry the progress.
-func (r Model) progressBar(width, percent int) string {
+func progressBar(width, percent int) string {
 	if width <= 0 {
 		return ""
 	}
@@ -387,7 +392,7 @@ func appendTurnStats(rows []string, turn readingTurn, width int) []string {
 }
 
 // relativeDuration formats a duration compactly, dropping the smallest
-// units and rounding to whole minutes.
+// units and rounding to whole minutes. The largest two units are kept.
 func relativeDuration(duration time.Duration) string {
 	if duration < time.Minute {
 		return "under 1m"
@@ -395,16 +400,19 @@ func relativeDuration(duration time.Duration) string {
 	minutes := int(duration.Round(time.Minute) / time.Minute)
 	days, minutes := minutes/1440, minutes%1440
 	hours, minutes := minutes/60, minutes%60
-	switch {
-	case days > 0 && hours > 0:
-		return fmt.Sprintf("%dd %dh", days, hours)
-	case days > 0:
-		return fmt.Sprintf("%dd", days)
-	case hours > 0 && minutes > 0:
-		return fmt.Sprintf("%dh %dm", hours, minutes)
-	case hours > 0:
-		return fmt.Sprintf("%dh", hours)
-	default:
-		return fmt.Sprintf("%dm", minutes)
+	var parts []string
+	for _, unit := range []struct {
+		value int
+		name  string
+	}{
+		{days, "d"}, {hours, "h"}, {minutes, "m"},
+	} {
+		if unit.value > 0 {
+			parts = append(parts, fmt.Sprintf("%d%s", unit.value, unit.name))
+		}
+		if len(parts) == 2 {
+			break
+		}
 	}
+	return strings.Join(parts, " ")
 }
