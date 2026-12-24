@@ -90,7 +90,7 @@ The same keys do different things depending on where you are. The panel itself i
 | **t** | Open or close the table of contents |
 | **q**, **Ctrl+C** | Open the quit dialog. Press either key again to quit, or **Esc** to continue reading. |
 
-The composer shows the title and author, because even a fake agent needs to know what it's reading. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
+The prompt shows the book title and author on the left. The status on the right shows the streaming rate while text arrives and the book completion percentage when the page is ready. It also indicates instant mode and history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
 ### Scrolled through history
 

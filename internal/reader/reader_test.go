@@ -142,18 +142,29 @@ func TestInstantModeRevealsPagesWithoutStreaming(t *testing.T) {
 	}
 }
 
-func TestStreamingSpinnerUsesBookIndicator(t *testing.T) {
-	model := New(Config{Book: epub.Book{Title: "Example"}})
-	model.width, model.height = 80, 20
-	model.streaming, model.workFrame = true, 2
-	view := ansi.Strip(model.View().Content)
-	if !strings.Contains(view, "✶ Example") || strings.Contains(view, "Working") {
-		t.Fatalf("streaming header = %q, want spinner before title and no Working label", view)
+func TestPromptShowsBookAndStreamingRate(t *testing.T) {
+	model := New(Config{Book: epub.Book{
+		Title:    "Example with a very long title",
+		Sections: plainSections("First page."),
+	}})
+	model.resize(minWidth, minHeight)
+	updated, _ := model.Update(textKey("+"))
+	model = updated.(Model)
+	prompt := func() string {
+		rows := strings.Split(ansi.Strip(model.View().Content), "\n")
+		return rows[len(rows)-3]
 	}
-	model.streaming = false
-	view = ansi.Strip(model.View().Content)
-	if !strings.Contains(view, "❯ Example") {
-		t.Fatalf("idle header = %q, want prompt glyph before title", view)
+	got := prompt()
+	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, "◐ 75 tok/s") || ansi.StringWidth(got) > minWidth {
+		t.Fatalf("streaming prompt = %q, want book and updated rate within %d cells", got, minWidth)
+	}
+	model.finishStream()
+	if got := prompt(); !strings.HasPrefix(got, "  ❯ Example") || !strings.HasSuffix(got, "100% read") {
+		t.Fatalf("idle prompt = %q, want book and progress", got)
+	}
+	model.historyTop = 0
+	if got := prompt(); !strings.HasSuffix(got, "History") {
+		t.Fatalf("history prompt = %q, want history status", got)
 	}
 }
 

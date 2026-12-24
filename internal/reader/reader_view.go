@@ -16,12 +16,12 @@ const (
 	composerRows   = 4 // Dividers above and below the input, plus the input and status line.
 	composerGap    = 1
 	minHeight      = 10
-	responseIndent = 2 // Claude Code indents continuation lines two spaces.
+	responseIndent = 2
 )
 
 var (
-	streamSpinner = [...]string{"✻", "✳", "✶", "✷", "✵", "✴", "✸", "✹", "✺"}
-	accent        = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#C85A35"), Dark: lipgloss.Color("#D97757")})
+	streamSpinner = [...]string{"◐", "◓", "◑", "◒"}
+	accent        = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#087762"), Dark: lipgloss.Color("#78CDB2")})
 	// dim is the terminal dim attribute, used for all secondary text:
 	// footers, help, progress bars, and the transcript behind a modal.
 	dim   = lipgloss.NewStyle().Faint(true)
@@ -76,18 +76,9 @@ func (r Model) View() tea.View {
 		muteRows(rows)
 	}
 
-	bookInfo := strings.Join(nonEmpty(r.book.Title, r.book.Author), " · ")
-	if bookInfo == "" {
-		bookInfo = "Untitled book"
-	}
-	bookInfo = ansi.Truncate(bookInfo, max(0, width-3), "…")
-	bookIndicator := "❯"
-	if r.streaming {
-		bookIndicator = streamSpinner[r.workFrame%len(streamSpinner)]
-	}
 	rows = append(rows,
 		progressBar(width, r.readingPercent()),
-		accent.Render(bookIndicator+" ")+bookInfo,
+		r.promptRow(width),
 		progressBar(width, r.chapterPercent()),
 		r.footer(width),
 	)
@@ -101,6 +92,38 @@ func (r Model) View() tea.View {
 		rows = r.overlayQuit(rows)
 	}
 	return r.teaView(renderRows(rows))
+}
+
+// promptRow keeps the book under a fixed prompt and puts the current
+// reading state on the right, where it stays visible as the title clips.
+func (r Model) promptRow(width int) string {
+	bookInfo := strings.Join(nonEmpty(r.book.Title, r.book.Author), " · ")
+	if bookInfo == "" {
+		bookInfo = "Untitled book"
+	}
+	var status string
+	switch {
+	case r.historyTop >= 0:
+		status = dim.Render("History")
+	case r.streaming:
+		status = accent.Render(r.spinner()) + dim.Render(fmt.Sprintf(" %d tok/s", r.speed))
+	case r.instant:
+		status = dim.Render("Instant")
+	case len(r.pages) > 0:
+		status = dim.Render(fmt.Sprintf("%d%% read", r.readingPercent()))
+	}
+	available := width - responseIndent
+	if status == "" {
+		return accent.Render("❯ ") + title.Render(ansi.Truncate(bookInfo, available, "…"))
+	}
+	statusWidth := ansi.StringWidth(status)
+	label := ansi.Truncate(bookInfo, available-statusWidth-2, "…")
+	gap := available - ansi.StringWidth(label) - statusWidth
+	return accent.Render("❯ ") + title.Render(label) + strings.Repeat(" ", gap) + status
+}
+
+func (r Model) spinner() string {
+	return streamSpinner[r.workFrame%len(streamSpinner)]
 }
 
 func (r Model) teaView(content string) tea.View {
@@ -151,7 +174,7 @@ func progressBar(width, percent int) string {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return dim.Render(strings.Repeat("━", position) + "·" + strings.Repeat("─", width-position-1))
+	return dim.Render(strings.Repeat("━", position)) + accent.Render("·") + dim.Render(strings.Repeat("─", width-position-1))
 }
 
 // footer shows the current chapter on the left and the most useful
@@ -198,17 +221,17 @@ func (r Model) controls(width int) string {
 	var labels []string
 	switch {
 	case r.confirmQuit:
-		labels = []string{"q / ctrl+c to quit · esc to stay", "q / ctrl+c · esc", "q · esc"}
+		labels = []string{"q quit · esc stay", "q · esc"}
 	case r.tocOffset >= 0 || r.helpOffset >= 0:
-		labels = []string{"esc / x to close", "esc"}
+		labels = []string{"esc close", "esc"}
 	case r.historyTop >= 0:
-		labels = []string{"end for latest · ? for shortcuts", "end for latest · ?", "end · ?"}
+		labels = []string{"end latest · ? keys", "end · ?"}
 	case r.streaming:
-		labels = []string{"enter to finish · ? for shortcuts", "enter to finish · ?", "↵ · ?"}
-	case r.instant:
-		labels = []string{"space for next · ? for shortcuts", "space for next · ?", "space · ?"}
+		labels = []string{"enter finish · ? keys", "↵ · ?"}
+	case r.current+1 < len(r.pages):
+		labels = []string{"space next · t chapters · ? keys", "space next · ?", "→ · ?"}
 	default:
-		labels = []string{"? for shortcuts"}
+		labels = []string{"t chapters · ? keys", "t · ?", "? keys"}
 	}
 	for _, label := range labels {
 		if ansi.StringWidth(label) <= width {

@@ -59,10 +59,11 @@ func (r *Model) anchorStreamView() {
 func (r Model) openingRows() []string {
 	var rows []string
 	if r.book.Title != "" {
-		rows = append(rows, title.Render(ansi.Truncate(r.book.Title, r.frameWidth(), "…")))
+		rows = append(rows, accent.Render("◆ ")+title.Render(ansi.Truncate(r.book.Title, r.frameWidth()-responseIndent, "…")))
 	}
 	if r.book.Author != "" {
-		rows = append(rows, dim.Italic(true).Render(ansi.Truncate(r.book.Author, r.frameWidth(), "…")))
+		author := ansi.Truncate(r.book.Author, r.frameWidth()-responseIndent, "…")
+		rows = append(rows, strings.Repeat(" ", responseIndent)+dim.Italic(true).Render(author))
 	}
 	return append(rows, "")
 }
@@ -122,13 +123,13 @@ func (r Model) buildLiveTurnRows() []string {
 		if r.revealed < line.start {
 			break
 		}
+		if i == 0 && r.streaming && r.revealed == current.start() {
+			rows = append(rows, accent.Render(r.spinner()+" ")+dim.Italic(true).Render("Reading…"))
+			continue
+		}
 		content := renderBookText(section.Text[line.start:min(line.end, r.revealed)], line.start, section.Headings)
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
-		switch {
-		case i == 0 && r.streaming && r.revealed == current.start():
-			// Claude Code's thinking line: animated star, italic gray verb.
-			content = accent.Render(streamSpinner[r.workFrame%len(streamSpinner)]) + " " + dim.Italic(true).Render("Reading…")
-		case r.streaming && lastVisible:
+		if r.streaming && lastVisible {
 			content += accent.Render("█")
 		}
 		rows = append(rows, turnPrefix(i)+content)
@@ -136,8 +137,7 @@ func (r Model) buildLiveTurnRows() []string {
 	return rows
 }
 
-// turnPrefix marks the first row of a turn with a coral bullet and
-// indents the rest, in the style of Claude Code's assistant turns.
+// turnPrefix marks the first row of a turn and indents continuations.
 func turnPrefix(i int) string {
 	if i == 0 {
 		return accent.Render("●") + " "
