@@ -96,9 +96,10 @@ func (r Model) tocBox() []string {
 	start := min(r.tocOffset, max(0, len(entries)-r.tocHeight()))
 	inner := modalInnerWidth(r.modalBoxWidth())
 	body := []string{boxHeader("Table of contents", inner)}
+	current, hasCurrent := r.currentSection()
 	for _, entry := range entries[start:min(len(entries), start+r.tocHeight())] {
 		label := ansi.Truncate(entry.label, inner, "…")
-		if section, ok := r.currentSection(); ok && section == entry.section {
+		if hasCurrent && current == entry.section {
 			body = append(body, accent.Render(label))
 		} else {
 			body = append(body, dim.Render(label))
