@@ -41,9 +41,9 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 
 | Option | Default | Meaning |
 |---|---:|---|
-| `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). |
+| `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). Values outside this range show pages instantly. |
 | `-token-runes N` | `5` | Average target runes per simulated token (at least 1). |
-| `-instant` | off | Show each page immediately, without the simulated streaming delay. Navigation and history still work; it behaves like a plain pager. |
+| `-instant` | off | Show each page immediately. Shorthand for `-speed 0`. |
 | `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
 | `-h`, `-help` | — | Show usage. |
 

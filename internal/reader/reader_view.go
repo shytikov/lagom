@@ -110,7 +110,7 @@ func (r Model) promptRow(width int) string {
 		status = dim.Render("History")
 	case r.streaming:
 		status = accent.Render(r.spinner()) + dim.Render(fmt.Sprintf(" %d tok/s", r.speed))
-	case r.instant:
+	case r.speed == InstantSpeed:
 		status = dim.Render("Instant")
 	case len(r.pages) > 0:
 		status = dim.Render(fmt.Sprintf("%d%% read", r.readingPercent()))

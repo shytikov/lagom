@@ -9,6 +9,7 @@ import (
 
 const (
 	responseDelay     = 280 * time.Millisecond
+	InstantSpeed      = 0
 	MinSpeed          = 1
 	DefaultSpeed      = 50
 	MaxSpeed          = 150
@@ -45,7 +46,7 @@ type randomSource interface {
 // startStream begins revealing the current page: it resets the revealed
 // offset to the page start and schedules the first tick after a short
 // delay. In instant mode the whole page is revealed at once instead.
-func (r *Model) startStream(instant bool) tea.Cmd {
+func (r *Model) startStream(revealImmediately bool) tea.Cmd {
 	if r.current < 0 || r.current >= len(r.pages) {
 		r.streaming = false
 		return nil
@@ -57,7 +58,7 @@ func (r *Model) startStream(instant bool) tea.Cmd {
 	r.workFrame = 0
 	r.streamTokens = 1
 	r.streamJitter = 0
-	if instant {
+	if revealImmediately || r.speed == InstantSpeed {
 		r.finishStream()
 		r.anchorStreamView()
 		return nil
@@ -118,6 +119,9 @@ func (r *Model) finishStream() {
 // at the ends. A custom launch rate snaps to the nearest preset in that
 // direction instead of jumping past it.
 func (r *Model) changeSpeed(direction int) {
+	if r.speed == InstantSpeed {
+		return
+	}
 	index, exact := slices.BinarySearch(streamSpeeds[:], r.speed)
 	if exact {
 		index += direction

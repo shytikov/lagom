@@ -57,7 +57,7 @@ func (r *Model) restoreSession(session *Session) bool {
 	r.revealed = min(revealed, current.end())
 	r.resetSeen()
 	r.seen.end = revealed
-	if r.instant || r.revealed == current.end() {
+	if r.speed == InstantSpeed || r.revealed == current.end() {
 		r.finishStream()
 	}
 	r.pace = readingPace{words: max(0, session.PaceWords), elapsed: max(0, session.PaceElapsed)}

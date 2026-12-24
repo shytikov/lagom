@@ -27,7 +27,8 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	tokenRunes := flags.Int("token-runes", reader.DefaultTokenRunes, "average target runes per text token")
-	speed := flags.Int("speed", reader.DefaultSpeed, "starting speed in tokens per second")
+	speed := flags.Int("speed", reader.DefaultSpeed,
+		fmt.Sprintf("starting speed in tokens per second (%d–%d; other values show pages instantly)", reader.MinSpeed, reader.MaxSpeed))
 	instant := flags.Bool("instant", false, "show each page immediately")
 	sessionID := flags.String("session", "", "resume the saved session with this ID instead of naming a book")
 	flags.Usage = func() {
@@ -40,12 +41,9 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		}
 		return 2
 	}
+
 	if *tokenRunes < 1 {
 		fmt.Fprintln(stderr, "lagom: -token-runes must be at least 1")
-		return 2
-	}
-	if *speed < reader.MinSpeed || *speed > reader.MaxSpeed {
-		fmt.Fprintf(stderr, "lagom: -speed must be between %d and %d tokens per second\n", reader.MinSpeed, reader.MaxSpeed)
 		return 2
 	}
 
@@ -94,19 +92,21 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	}
 	// Explicit flags take precedence over the saved playback settings.
 	if session != nil {
-		if !flagSet(flags, "speed") && session.Speed >= reader.MinSpeed && session.Speed <= reader.MaxSpeed {
+		if !flagSet(flags, "speed") {
 			*speed = session.Speed
 		}
 		if !flagSet(flags, "token-runes") && session.TokenRunes >= 1 {
 			*tokenRunes = session.TokenRunes
 		}
 	}
+	if *instant {
+		*speed = reader.InstantSpeed
+	}
 	model := reader.New(reader.Config{
 		Book:        book,
 		BookPath:    bookPath,
 		TokenRunes:  *tokenRunes,
 		Speed:       *speed,
-		Instant:     *instant,
 		Restore:     session,
 		SessionPath: sessionPath,
 	})

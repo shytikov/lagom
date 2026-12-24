@@ -41,7 +41,6 @@ type Model struct {
 	burstBytes   int
 	burstTokens  int
 	streamJitter int // Offset of the last release from its nominal timing.
-	instant      bool
 	speed        int
 	tokenRunes   int
 
@@ -83,13 +82,13 @@ const maxCachedWidths = 3
 // Config carries the construction inputs for a reader. It is consumed
 // once by New; mutable runtime state such as the current speed stays
 // on Model, and Restore is a one-shot snapshot consumed on first resize.
-// Zero Speed and TokenRunes select the defaults.
+// A speed outside MinSpeed through MaxSpeed selects instant mode.
+// Zero TokenRunes selects the default.
 type Config struct {
 	Book        epub.Book
 	BookPath    string   // Absolute path, stamped into saved sessions; "" unknown.
 	TokenRunes  int      // Average target runes per text token.
-	Speed       int      // Starting streaming speed, in tokens per second.
-	Instant     bool     // Reveal each page as soon as it is selected.
+	Speed       int      // Starting stream speed in tokens per second.
 	Restore     *Session // Saved position to restore on first resize; nil starts at the first page.
 	SessionPath string   // Cache file written on page turns; "" disables saving.
 }
@@ -101,8 +100,8 @@ func New(cfg Config) Model {
 	if cfg.TokenRunes == 0 {
 		cfg.TokenRunes = DefaultTokenRunes
 	}
-	if cfg.Speed == 0 {
-		cfg.Speed = DefaultSpeed
+	if cfg.Speed < MinSpeed || cfg.Speed > MaxSpeed {
+		cfg.Speed = InstantSpeed
 	}
 	book := cfg.Book
 	sectionStarts := make([]int, len(book.Sections)+1)
@@ -115,7 +114,6 @@ func New(cfg Config) Model {
 	}
 	return Model{
 		book:           book,
-		instant:        cfg.Instant,
 		wrapped:        make(map[int][][]wrappedParagraph),
 		rng:            rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		speed:          cfg.Speed,

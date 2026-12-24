@@ -20,7 +20,7 @@ func sessionBook() epub.Book {
 
 func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
-	model := tea.Model(New(Config{Book: book}))
+	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: book}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -33,7 +33,7 @@ func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 		t.Fatalf("snapshot should record page 2's anchor, got %+v", session)
 	}
 
-	restored := tea.Model(New(Config{Book: book, Restore: &session}))
+	restored := tea.Model(New(Config{Speed: DefaultSpeed, Book: book, Restore: &session}))
 	restored, _ = restored.Update(tea.WindowSizeMsg{Width: 40, Height: 12})
 	got := restored.(Model)
 	if got.streaming {
@@ -90,7 +90,7 @@ func TestSessionStampsBookAndID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	model := tea.Model(New(Config{Book: sessionBook(), BookPath: path, SessionPath: sessionPath}))
+	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: sessionBook(), BookPath: path, SessionPath: sessionPath}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	session := model.(Model).Session()
 	if session.Book != path {
@@ -111,14 +111,14 @@ func TestSessionStampsBookAndID(t *testing.T) {
 func TestRestoreSessionRejectsBadSectionAndDifferentBook(t *testing.T) {
 	book := sessionBook()
 	bad := &Session{Version: sessionVersion, Section: 99, Anchor: 0}
-	model := tea.Model(New(Config{Book: book, Restore: bad}))
+	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: book, Restore: bad}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if r := model.(Model); r.current != 0 || !r.streaming {
 		t.Fatal("bad section should fall back to streaming the first page")
 	}
 
 	other := &Session{Version: sessionVersion, Book: "/elsewhere/other.epub", Section: 0, Anchor: 0}
-	model = tea.Model(New(Config{Book: book, BookPath: "/books/one.epub", Restore: other}))
+	model = tea.Model(New(Config{Speed: DefaultSpeed, Book: book, BookPath: "/books/one.epub", Restore: other}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if r := model.(Model); r.current != 0 || !r.streaming {
 		t.Fatal("session stamped for another book should fall back to streaming the first page")
@@ -199,7 +199,7 @@ func TestSessionID(t *testing.T) {
 
 func TestEnterFinishesPartiallyRestoredPage(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
-	model := tea.Model(New(Config{Book: book, Restore: &Session{
+	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: book, Restore: &Session{
 		Version: sessionVersion, Revealed: len("First"),
 	}}))
 	model = applyWindowSize(model, 80, 20)
@@ -219,7 +219,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	if err := SaveSession(path, saved); err != nil {
 		t.Fatal(err)
 	}
-	model := tea.Model(New(Config{Book: sessionBook(), SessionPath: path, Restore: &saved}))
+	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: sessionBook(), SessionPath: path, Restore: &saved}))
 	model = applyWindowSize(model, minWidth-1, minHeight)
 	if model.(Model).PersistSession() {
 		t.Fatal("a reader without pages should not persist a session")
@@ -232,7 +232,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 	text := strings.Repeat("These are widely spaced words. ", 25)
 	book := epub.Book{Sections: plainSections(text)}
-	model := tea.Model(New(Config{Book: book, Instant: true}))
+	model := tea.Model(New(Config{Book: book, Speed: InstantSpeed}))
 	model = applyWindowSize(model, 120, 35)
 	before := model.(Model).Session()
 	model = applyWindowSize(model, minWidth, minHeight)

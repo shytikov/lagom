@@ -30,7 +30,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 			r.anchorStreamView()
 			return nil
 		}
-		return r.startStream(r.instant)
+		return r.startStream(false)
 	}
 	if wasFit && oldWidth == width && oldHeight == height {
 		return nil
@@ -57,11 +57,11 @@ func (r *Model) resize(width, height int) tea.Cmd {
 
 // stagePage turns to the next or previous page by delta.
 func (r *Model) stagePage(delta int) tea.Cmd {
-	return r.jumpToPage(r.current+delta, r.instant)
+	return r.jumpToPage(r.current+delta, false)
 }
 
 // jumpToPage archives the current page and reveals the target at the chosen pace.
-func (r *Model) jumpToPage(target int, instant bool) tea.Cmd {
+func (r *Model) jumpToPage(target int, revealImmediately bool) tea.Cmd {
 	if !r.fits() || target < 0 || target >= len(r.pages) || target == r.current {
 		return nil
 	}
@@ -70,7 +70,7 @@ func (r *Model) jumpToPage(target int, instant bool) tea.Cmd {
 		r.finishStream()
 	}
 	r.turnPage(target, time.Now(), incomplete)
-	cmd := r.startStream(instant)
+	cmd := r.startStream(revealImmediately)
 	r.PersistSession()
 	return cmd
 }

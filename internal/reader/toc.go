@@ -69,7 +69,7 @@ func (r *Model) jumpToTOCEntry(index int) tea.Cmd {
 	}
 	r.tocOffset = -1
 	r.historyTop = -1
-	return r.jumpToPage(entries[index].page, r.instant)
+	return r.jumpToPage(entries[index].page, false)
 }
 
 // tocClick handles a click inside or outside the table of contents.

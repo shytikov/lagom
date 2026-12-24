@@ -12,7 +12,7 @@ import (
 
 func TestPaceIgnoresStreamingTime(t *testing.T) {
 	book := epub.Book{Sections: plainSections("One two three four.", "Five six seven eight nine ten.")}
-	model := New(Config{Book: book})
+	model := New(Config{Speed: DefaultSpeed, Book: book})
 	model.resize(80, 20)
 	start := time.Date(2026, 12, 20, 12, 30, 0, 0, time.Local)
 	// The page streamed for ten minutes, then was read for thirty seconds.
@@ -28,7 +28,7 @@ func TestPaceIgnoresStreamingTime(t *testing.T) {
 func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	para := strings.TrimSpace(strings.Repeat("word ", 100))
 	book := epub.Book{Sections: plainSections(para+"\n\n"+para+"\n\n"+para, strings.Repeat("word ", 100))}
-	model := New(Config{Book: book})
+	model := New(Config{Speed: DefaultSpeed, Book: book})
 	model.resize(80, 20)
 	if len(model.pages) != 4 {
 		t.Fatalf("pages = %d, want four 100-word pages", len(model.pages))
@@ -68,7 +68,7 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 		t.Fatalf("book ETA after the final chapter = %v, want zero", got)
 	}
 	model.turnPage(1, start.Add(2*time.Minute), false)
-	model.startStream(model.instant)
+	model.startStream(false)
 	model.advanceStream()
 	model.turnPage(2, start.Add(3*time.Minute), true) // Still streaming: no pace sample.
 	if got := model.pace.wordsPerMinute(); got != 200 {
