@@ -89,7 +89,7 @@ The same keys do different things depending on where you are. The panel itself i
 | **?** | Open or close the shortcuts panel |
 | **q**, **Ctrl+C** | Quit |
 
-The composer shows the title and author, because even a fake agent needs to know what it's reading. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
+The composer shows the title and author, because even a fake agent needs to know what it's reading. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
 ### Scrolled through history
 

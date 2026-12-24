@@ -81,15 +81,14 @@ func (r Model) View() tea.View {
 	}
 	bookInfo = ansi.Truncate(bookInfo, max(0, width-3), "…")
 	bookLine := bookInfo // Prompt text is regular weight, like typed input.
-	rule := faint.Render(strings.Repeat("─", width))
 	bookIndicator := "❯"
 	if r.streaming {
 		bookIndicator = streamSpinner[r.workFrame%len(streamSpinner)]
 	}
 	rows = append(rows,
-		rule,
+		r.progressBar(width, r.readingPercent()),
 		accent.Render(bookIndicator+" ")+bookLine,
-		rule,
+		r.progressBar(width, r.chapterPercent()),
 		r.footer(width),
 	)
 	if r.helpOffset >= 0 {
@@ -119,10 +118,25 @@ func renderRows(rows []string) string {
 	return strings.Join(rows, "\n")
 }
 
+// progressBar renders a full-width double-weight bar for percent
+// (clamped to 0–100): the elapsed portion is a heavy line, the
+// remainder a light line, with a single · marking the current
+// position. The line weight and marker, not colour, carry the progress.
+func (r Model) progressBar(width, percent int) string {
+	if width <= 0 {
+		return ""
+	}
+	position := min(width-1, max(0, percent*width/100))
+	return faint.Render(strings.Repeat("━", position) + "·" + strings.Repeat("─", width-position-1))
+}
+
 // footer shows the current chapter on the left and the most useful
-// next action on the right, right-aligned within width.
+// next action on the right, right-aligned within width. The chapter
+// is indented two spaces to line up under the book title, after the
+// "❯ " prompt; truncating the prefixed status (not the label alone)
+// keeps the indent inside the width budget for the controls.
 func (r Model) footer(width int) string {
-	status := ansi.Truncate(r.chapterLabel(), max(0, width-2), "…")
+	status := ansi.Truncate("  "+r.chapterLabel(), max(0, width-2), "…")
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)

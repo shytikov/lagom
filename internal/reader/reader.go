@@ -500,6 +500,20 @@ func (r Model) wordCountRange(section, start, end int) int {
 	return r.wordCountAt(section, end) - r.wordCountAt(section, start)
 }
 
+// chapterPercent is the percentage of the current section (chapter)
+// revealed so far, using the revealed byte offset in that section.
+// It returns 0 before pagination.
+func (r Model) chapterPercent() int {
+	if r.current < 0 || r.current >= len(r.pages) {
+		return 0
+	}
+	section := r.pages[r.current].section
+	if section < 0 || section >= len(r.book.Sections) || len(r.book.Sections[section].Text) == 0 {
+		return 0
+	}
+	return int(int64(r.revealed) * 100 / int64(len(r.book.Sections[section].Text)))
+}
+
 // readingPercent is the percentage of book text revealed so far, using
 // the book-wide byte offset so it is stable across resizes.
 func (r Model) readingPercent() int {

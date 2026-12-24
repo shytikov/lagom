@@ -106,8 +106,8 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 		t.Fatal("resizing repeatedly should keep the original reading position on screen")
 	}
 	rows = strings.Split(r.View().Content, "\n")
-	if got, want := strings.TrimSpace(ansi.Strip(rows[r.height-2])), strings.Repeat("─", r.frameWidth()); got != want {
-		t.Fatalf("composer divider should span the resized frame, got %q", got)
+	if got := strings.TrimSpace(ansi.Strip(rows[r.height-2])); len([]rune(got)) != r.frameWidth() || strings.Trim(got, "━─·") != "" {
+		t.Fatalf("composer divider should be a full-width progress bar, got %q", got)
 	}
 	firstLine := current.lines[0]
 	if width := ansi.StringWidth(content[firstLine.start:firstLine.end]); width <= 86 {
@@ -321,6 +321,88 @@ func TestFooterShowsCurrentChapterNotSpeed(t *testing.T) {
 	}
 	if got := model.(Model).chapterLabel(); got != "Chapter One" {
 		t.Fatalf("chapterLabel = %q, want Chapter One", got)
+	}
+}
+
+func TestFooterIndentsChapterAndStaysWithinWidth(t *testing.T) {
+	long := strings.Repeat("A very long chapter title ", 4)
+	model := New(epub.Book{Title: "Example", Sections: []epub.Section{
+		{Text: long + "Body.", Headings: []epub.Heading{{Start: 0, End: len(long), Level: 1}}},
+	}}, DefaultTokenRunes, DefaultSpeed)
+	model.resize(minWidth, minHeight)
+	footer := ansi.Strip(model.footer(minWidth))
+	if !strings.HasPrefix(footer, "  ") {
+		t.Fatalf("footer = %q, want two-space indent", footer)
+	}
+	if ansi.StringWidth(footer) > minWidth {
+		t.Fatalf("footer = %q exceeds width %d", footer, minWidth)
+	}
+	if !strings.Contains(footer, "…") || !strings.HasSuffix(footer, "?") {
+		t.Fatalf("footer = %q, want truncated chapter and ? control", footer)
+	}
+}
+
+func TestProgressBarMarksPositionWithMarker(t *testing.T) {
+	var model Model
+	for _, step := range []struct {
+		width, percent, marker int
+	}{
+		{10, 0, 0}, {10, 50, 5}, {10, 100, 9}, {10, -5, 0}, {10, 250, 9}, {0, 50, -1},
+	} {
+		got := ansi.Strip(model.progressBar(step.width, step.percent))
+		if step.width == 0 {
+			if got != "" {
+				t.Fatalf("progressBar(0, %d) = %q, want empty", step.percent, got)
+			}
+			continue
+		}
+		runs := []rune(got)
+		markerIndex := -1
+		for i, r := range runs {
+			if r == '·' {
+				markerIndex = i
+			}
+		}
+		if len(runs) != step.width || markerIndex != step.marker {
+			t.Fatalf("progressBar(%d, %d) = %q, want one marker at %d", step.width, step.percent, got, step.marker)
+		}
+		if strings.Trim(got, "━─·") != "" {
+			t.Fatalf("progressBar(%d, %d) = %q, want only heavy/light lines and the marker", step.width, step.percent, got)
+		}
+		if elapsed := string(runs[:markerIndex]); elapsed != strings.Repeat("━", markerIndex) {
+			t.Fatalf("progressBar(%d, %d) = %q, want %d heavy line(s) before the marker", step.width, step.percent, got, markerIndex)
+		}
+		if remaining := string(runs[markerIndex+1:]); remaining != strings.Repeat("─", len(runs)-markerIndex-1) {
+			t.Fatalf("progressBar(%d, %d) = %q, want light lines after the marker", step.width, step.percent, got)
+		}
+	}
+}
+
+func TestProgressBarsMarkBookAndChapterPosition(t *testing.T) {
+	book := epub.Book{Title: "Example", Sections: plainSections(
+		strings.Repeat("First chapter words. ", 20), strings.Repeat("Second chapter words. ", 20))}
+	model := New(book, DefaultTokenRunes, DefaultSpeed)
+	model.resize(80, 20)
+	model.finishStream()
+	rows := strings.Split(ansi.Strip(model.View().Content), "\n")
+	marker := func(row string) int {
+		for i, r := range []rune(strings.TrimSpace(row)) {
+			if r == '·' {
+				return i
+			}
+		}
+		return -1
+	}
+	bookBar, chapterBar := rows[len(rows)-4], rows[len(rows)-2]
+	bookMarker, chapterMarker := marker(bookBar), marker(chapterBar)
+	if len([]rune(strings.TrimSpace(bookBar))) != model.frameWidth() || len([]rune(strings.TrimSpace(chapterBar))) != model.frameWidth() {
+		t.Fatalf("bars should span the frame: book=%q chapter=%q", bookBar, chapterBar)
+	}
+	if bookMarker <= 0 || bookMarker >= model.frameWidth() {
+		t.Fatalf("book marker at %d of %d, want a partial position", bookMarker, model.frameWidth())
+	}
+	if chapterMarker <= bookMarker || chapterMarker >= model.frameWidth() {
+		t.Fatalf("chapter marker at %d, want further along than book marker %d but not at the end", chapterMarker, bookMarker)
 	}
 }
 
