@@ -36,7 +36,6 @@ type Session struct {
 	Anchor      int           `json:"anchor"`
 	Revealed    int           `json:"revealed"`
 	Speed       int           `json:"speed"`
-	TokenRunes  int           `json:"tokenRunes"`
 	PaceWords   int           `json:"paceWords"`
 	PaceElapsed time.Duration `json:"paceElapsed"`
 	SavedAt     time.Time     `json:"savedAt"`

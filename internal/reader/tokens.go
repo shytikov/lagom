@@ -45,47 +45,21 @@ func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource)
 	return max(time.Millisecond, delay)
 }
 
-// streamBurst reveals up to tokenLimit tokens. Punctuation and whitespace each
-// form their own token; other text tokens vary around the configured rune size.
-func streamBurst(text string, tokenLimit, targetRunes int, rng randomSource) (size, tokens int) {
-	graphemes := uniseg.NewGraphemes(text)
-	pending := ""
-	hasPending := false
-	nextCluster := func() (string, bool) {
-		if hasPending {
-			hasPending = false
-			return pending, true
+// streamBurst reveals up to tokenLimit tokens without splitting graphemes.
+// Changes in script group end a token, even in text without spaces.
+func streamBurst(text string, tokenLimit int, rng randomSource) (size, tokens int) {
+	cluster, rest, _, state := uniseg.FirstGraphemeClusterInString(text, -1)
+	for tokens < tokenLimit && cluster != "" {
+		target := tokenTarget(cluster)
+		limit := target
+		if target > 1 {
+			spread := target / 2
+			limit += rng.IntN(2*spread+1) - spread
 		}
-		if graphemes.Next() {
-			return graphemes.Str(), true
-		}
-		return "", false
-	}
-	for tokens < tokenLimit {
-		cluster, ok := nextCluster()
-		if !ok {
-			break
-		}
-		if standaloneToken(cluster) {
+		for count := 0; count < limit; count++ {
 			size += len(cluster)
-			tokens++
-			continue
-		}
-		limit := variableTokenRunes(targetRunes, len(text), rng)
-		runes := 0
-		for {
-			size += len(cluster)
-			runes += utf8.RuneCountInString(cluster)
-			if runes >= limit {
-				break
-			}
-			cluster, ok = nextCluster()
-			if !ok {
-				break
-			}
-			if standaloneToken(cluster) {
-				pending = cluster
-				hasPending = true
+			cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+			if cluster == "" || tokenTarget(cluster) != target {
 				break
 			}
 		}
@@ -94,26 +68,23 @@ func streamBurst(text string, tokenLimit, targetRunes int, rng randomSource) (si
 	return size, tokens
 }
 
-// standaloneToken reports whether a grapheme cluster is its own token:
-// any cluster containing a punctuation or whitespace rune.
-func standaloneToken(cluster string) bool {
-	for _, char := range cluster {
-		if unicode.IsPunct(char) || unicode.IsSpace(char) {
-			return true
-		}
-	}
-	return false
-}
-
-// variableTokenRunes picks a rune count for the next text token, spread
-// evenly around the target and clamped to what remains.
-func variableTokenRunes(targetRunes, availableRunes int, rng randomSource) int {
-	targetRunes = min(max(1, targetRunes), max(1, availableRunes))
-	if targetRunes == 1 {
+// tokenTarget estimates the number of graphemes per simulated token.
+// The targets control reading rhythm and are independent of model tokenizers.
+func tokenTarget(cluster string) int {
+	char, _ := utf8.DecodeRuneInString(cluster)
+	switch {
+	case unicode.IsSpace(char) || unicode.IsPunct(char) || unicode.IsSymbol(char):
 		return 1
+	case unicode.Is(unicode.Latin, char):
+		return 5
+	case unicode.Is(unicode.Cyrillic, char), unicode.Is(unicode.Greek, char):
+		return 4
+	case unicode.Is(unicode.Han, char), unicode.Is(unicode.Hiragana, char),
+		unicode.Is(unicode.Katakana, char), unicode.Is(unicode.Bopomofo, char):
+		return 1
+	case unicode.Is(unicode.Hangul, char):
+		return 2
+	default:
+		return 3
 	}
-	spread := max(1, targetRunes/2)
-	minimum := max(1, targetRunes-spread)
-	maximum := min(availableRunes, targetRunes+spread)
-	return minimum + rng.IntN(maximum-minimum+1)
 }

@@ -8,13 +8,12 @@ import (
 )
 
 const (
-	responseDelay     = 280 * time.Millisecond
-	InstantSpeed      = 0
-	MinSpeed          = 1
-	DefaultSpeed      = 50
-	MaxSpeed          = 150
-	DefaultTokenRunes = 5
-	maxStreamJitter   = 45
+	responseDelay   = 280 * time.Millisecond
+	InstantSpeed    = 0
+	MinSpeed        = 1
+	DefaultSpeed    = 50
+	MaxSpeed        = 150
+	maxStreamJitter = 45
 )
 
 // streamSpeeds are the presets cycled by changeSpeed, in tok/s.
@@ -102,7 +101,7 @@ func (r *Model) planStreamBurst() {
 	}
 	current := r.pages[r.current]
 	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
-	r.burstBytes, r.burstTokens = streamBurst(text, r.streamTokens, r.tokenRunes, r.rng)
+	r.burstBytes, r.burstTokens = streamBurst(text, r.streamTokens, r.rng)
 }
 
 // finishStream reveals the whole current page and stops ticking,

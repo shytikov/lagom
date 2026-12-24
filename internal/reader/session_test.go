@@ -51,7 +51,7 @@ func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 func TestSaveLoadSessionFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "session.json")
 	session := Session{Version: sessionVersion, ID: "12121212", Book: "/books/one.epub",
-		Section: 1, Anchor: 42, Revealed: 99, Speed: 75, TokenRunes: 5,
+		Section: 1, Anchor: 42, Revealed: 99, Speed: 75,
 		PaceWords: 120, PaceElapsed: 30 * time.Second}
 	if err := SaveSession(path, session); err != nil {
 		t.Fatalf("SaveSession: %v", err)
@@ -77,6 +77,18 @@ func TestSaveLoadSessionFile(t *testing.T) {
 	}
 	if _, ok := LoadSession(bad); ok {
 		t.Fatal("outdated version should not load")
+	}
+}
+
+func TestLoadSessionIgnoresLegacyTokenRunes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session.json")
+	data := []byte(`{"version":1,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3}`)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	session, ok := LoadSession(path)
+	if !ok || session.Section != 2 || session.Anchor != 42 || session.Revealed != 99 || session.Speed != 75 {
+		t.Fatalf("legacy session lost its position or speed: %+v", session)
 	}
 }
 

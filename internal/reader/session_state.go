@@ -11,7 +11,7 @@ import (
 func (r Model) Session() Session {
 	session := Session{
 		Version: sessionVersion, ID: SessionID(r.sessionPath), Book: r.bookPath,
-		Speed: r.speed, TokenRunes: r.tokenRunes,
+		Speed:     r.speed,
 		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
 	}
 	if _, ok := r.currentSection(); !ok {

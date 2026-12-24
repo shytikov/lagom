@@ -42,7 +42,6 @@ type Model struct {
 	burstTokens  int
 	streamJitter int // Offset of the last release from its nominal timing.
 	speed        int
-	tokenRunes   int
 
 	history        []readingTurn
 	seen           textLine // Text already shown in this turn, including before a resize.
@@ -83,11 +82,9 @@ const maxCachedWidths = 3
 // once by New; mutable runtime state such as the current speed stays
 // on Model, and Restore is a one-shot snapshot consumed on first resize.
 // A speed outside MinSpeed through MaxSpeed selects instant mode.
-// Zero TokenRunes selects the default.
 type Config struct {
 	Book        epub.Book
 	BookPath    string   // Absolute path, stamped into saved sessions; "" unknown.
-	TokenRunes  int      // Average target runes per text token.
 	Speed       int      // Starting stream speed in tokens per second.
 	Restore     *Session // Saved position to restore on first resize; nil starts at the first page.
 	SessionPath string   // Cache file written on page turns; "" disables saving.
@@ -97,9 +94,6 @@ type Config struct {
 // It precomputes book-wide byte and word offsets so progress and pace
 // lookups are binary searches instead of recounts.
 func New(cfg Config) Model {
-	if cfg.TokenRunes == 0 {
-		cfg.TokenRunes = DefaultTokenRunes
-	}
 	if cfg.Speed < MinSpeed || cfg.Speed > MaxSpeed {
 		cfg.Speed = InstantSpeed
 	}
@@ -117,7 +111,6 @@ func New(cfg Config) Model {
 		wrapped:        make(map[int][][]wrappedParagraph),
 		rng:            rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		speed:          cfg.Speed,
-		tokenRunes:     cfg.TokenRunes,
 		historyTop:     -1,
 		liveCache:      &liveTurnCache{},
 		helpOffset:     -1,

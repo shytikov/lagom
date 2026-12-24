@@ -42,13 +42,12 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 | Option | Default | Meaning |
 |---|---:|---|
 | `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). Values outside this range show pages instantly. |
-| `-token-runes N` | `5` | Average target runes per simulated token (at least 1). |
 | `-instant` | off | Show each page immediately. Shorthand for `-speed 0`. |
 | `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
 | `-h`, `-help` | — | Show usage. |
 
 ```sh
-lagom -speed 50 -token-runes 3 "path/to/book.epub"
+lagom -speed 50 "path/to/book.epub"
 lagom -instant "path/to/book.epub"
 lagom -session 12121212
 ```
@@ -136,7 +135,7 @@ Pages group complete paragraphs into replies of about 155 words, ending at the f
 
 When you move forward, history drops a little receipt after the previous passage: an estimate of how long it will take to finish the book at your average reading pace. The estimate is measured from when each page was fully revealed, so streaming time does not count as reading; pauses do. Rewinds don't.
 
-Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. A simulated token aims for five Unicode code points on average, with varied lengths; spaces and punctuation each get their own token.
+Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. Simulated token length varies with the writing script. Latin text averages five graphemes per token, Cyrillic and Greek average four, and Han characters and Japanese kana arrive one grapheme at a time. Spaces and punctuation each get their own token.
 
 ## Limitations
 

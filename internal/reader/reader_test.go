@@ -196,24 +196,34 @@ func TestPromptShowsBookAndStreamingRate(t *testing.T) {
 	}
 }
 
-func TestStreamBurstKeepsWhitespaceAndPunctuationSeparate(t *testing.T) {
+type midpointRandom struct{}
+
+func (midpointRandom) IntN(n int) int { return n / 2 }
+
+func TestStreamBurstAdaptsToScriptAndKeepsGraphemesWhole(t *testing.T) {
 	for _, sample := range []struct {
 		text, prefix string
-		limit, runes int
+		limit        int
 	}{
-		{" ", " ", 1, 5},
-		{",!", ",", 1, 5},
-		{"e\u0301x", "e\u0301", 1, 1},
-		{"👩‍💻x", "👩‍💻", 1, 1},
+		{"alphabetical", "alpha", 1},
+		{"e\u0301clair", "e\u0301clai", 1},
+		{"Приветмир", "Прив", 1},
+		{"αλφάβητο", "αλφά", 1},
+		{"漢字仮名", "漢", 1},
+		{"ひらがな", "ひ", 1},
+		{"カタカナ", "カ", 1},
+		{"안녕하세요", "안녕", 1},
+		{"العربية", "الع", 1},
+		{"abПривет", "abПрив", 2},
+		{"ab世界", "ab世", 2},
+		{"hello world", "hello ", 2},
+		{",!", ",", 1},
+		{"👩‍💻x", "👩‍💻", 1},
 	} {
-		size, tokens := streamBurst(sample.text, sample.limit, sample.runes, seededRandom(42))
-		if got := sample.text[:size]; got != sample.prefix || tokens != 1 {
-			t.Errorf("burst for %q = %q (%d tokens), want %q (1 token)", sample.text, got, tokens, sample.prefix)
+		size, tokens := streamBurst(sample.text, sample.limit, midpointRandom{})
+		if got := sample.text[:size]; got != sample.prefix || tokens != sample.limit {
+			t.Errorf("burst for %q = %q (%d tokens), want %q (%d tokens)", sample.text, got, tokens, sample.prefix, sample.limit)
 		}
-	}
-	size, tokens := streamBurst("hello world", 1, DefaultTokenRunes, seededRandom(42))
-	if got := "hello world"[:size]; strings.Contains(got, " ") || tokens != 1 {
-		t.Errorf("one text token = %q (%d tokens), want no spaces and one token", got, tokens)
 	}
 }
 
@@ -341,7 +351,7 @@ func TestFooterShowsCurrentChapterNotSpeed(t *testing.T) {
 		{Text: "Chapter One\n\nOne word at a time.", Headings: []epub.Heading{{Start: 0, End: len("Chapter One"), Level: 1}}},
 		{Text: "Second section."},
 	}}
-	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: book, TokenRunes: 3}))
+	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: book}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	footer := func() string {
 		rows := strings.Split(ansi.Strip(model.View().Content), "\n")
