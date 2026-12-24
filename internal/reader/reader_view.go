@@ -70,7 +70,7 @@ func (r Model) View() tea.View {
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
-	if r.helpOffset >= 0 || r.confirmQuit {
+	if r.helpOffset >= 0 || r.tocOffset >= 0 || r.confirmQuit {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
 		muteRows(rows)
@@ -91,6 +91,9 @@ func (r Model) View() tea.View {
 		progressBar(width, r.chapterPercent()),
 		r.footer(width),
 	)
+	if r.tocOffset >= 0 {
+		rows = r.overlayTOC(rows)
+	}
 	if r.helpOffset >= 0 {
 		rows = r.overlayHelp(rows)
 	}
@@ -161,20 +164,22 @@ func (r Model) footer(width int) string {
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
-	return dim.Render(status) + strings.Repeat(" ", gap) + faint.Render(controls)
+	return dim.Render(status) + strings.Repeat(" ", gap) + dim.Render(controls)
 }
 
-// chapterLabel names the chapter on the current page: its first
-// heading, or "Chapter N of M" when the section has no heading.
-// It returns "" before pagination.
+// chapterLabel names the chapter on the current page, or "" before
+// pagination.
 func (r Model) chapterLabel() string {
-	if r.current < 0 || r.current >= len(r.pages) {
-		return ""
+	if section, ok := r.currentSection(); ok {
+		return r.sectionLabel(section)
 	}
-	sectionIndex := r.pages[r.current].section
-	if sectionIndex < 0 || sectionIndex >= len(r.book.Sections) {
-		return ""
-	}
+	return ""
+}
+
+// sectionLabel names a chapter: its first heading, or "Chapter N of M"
+// when the section has no heading. The caller must pass a valid
+// section index.
+func (r Model) sectionLabel(sectionIndex int) string {
 	section := r.book.Sections[sectionIndex]
 	if len(section.Headings) > 0 {
 		heading := section.Headings[0]
@@ -194,6 +199,8 @@ func (r Model) controls(width int) string {
 	switch {
 	case r.confirmQuit:
 		labels = []string{"q / ctrl+c to quit · esc to stay", "q / ctrl+c · esc", "q · esc"}
+	case r.tocOffset >= 0:
+		labels = []string{"esc / x to close", "esc"}
 	case r.helpOffset >= 0:
 		labels = []string{"esc / x to close", "esc"}
 	case r.historyTop >= 0:

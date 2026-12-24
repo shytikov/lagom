@@ -55,6 +55,7 @@ type Model struct {
 	liveCache      *liveTurnCache
 	pace           readingPace
 	helpOffset     int // -1 hides the shortcuts panel.
+	tocOffset      int // -1 hides the table of contents.
 	helpRowsWidth  int
 	helpRowsCache  []string
 	confirmQuit    bool // Quit confirmation dialog is open.
@@ -123,6 +124,7 @@ func newModel(book epub.Book, tokenRunes, speed int, instant bool, restore *Sess
 		historyTop:     -1,
 		liveCache:      &liveTurnCache{},
 		helpOffset:     -1,
+		tocOffset:      -1,
 		pendingRestore: restore,
 		sessionPath:    sessionPath,
 		sectionStarts:  sectionStarts,
@@ -167,11 +169,22 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return r, nil
 		}
+		if r.tocOffset >= 0 && msg.Button == tea.MouseLeft {
+			return r, r.tocClick(msg.X-paneMargin, msg.Y)
+		}
 		if r.helpOffset >= 0 && msg.Button == tea.MouseLeft {
 			r.helpClick(msg.X-paneMargin, msg.Y)
 			return r, nil
 		}
 	case tea.MouseWheelMsg:
+		if r.tocOffset >= 0 {
+			if msg.Button == tea.MouseWheelUp {
+				r.scrollTOC(-3)
+			} else if msg.Button == tea.MouseWheelDown {
+				r.scrollTOC(3)
+			}
+			return r, nil
+		}
 		if r.helpOffset >= 0 {
 			if msg.Button == tea.MouseWheelUp {
 				r.scrollHelp(-3)
@@ -216,6 +229,9 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 	if r.helpOffset >= 0 {
 		r.scrollHelp(0)
 	}
+	if r.tocOffset >= 0 {
+		r.scrollTOC(0)
+	}
 	return cmd
 }
 
@@ -231,16 +247,29 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		r.confirmQuit = true
 		return nil
 	}
+	if msg.String() == "t" {
+		if r.tocOffset >= 0 {
+			r.tocOffset = -1
+		} else {
+			r.tocOffset = 0
+			r.helpOffset = -1
+		}
+		return nil
+	}
 	if msg.String() == "?" {
 		if r.helpOffset >= 0 {
 			r.helpOffset = -1
 		} else {
 			r.helpOffset = 0
+			r.tocOffset = -1
 			if r.fits() {
 				r.prepareHelpRows()
 			}
 		}
 		return nil
+	}
+	if r.tocOffset >= 0 {
+		return r.tocKey(msg)
 	}
 	if r.helpOffset >= 0 {
 		return r.helpKey(msg)
@@ -393,12 +422,16 @@ func (r *Model) quickTurn(delta int) {
 	r.saveSession()
 }
 
-// stagePage turns to a page and starts streaming it, finishing any
-// current stream first. Pace is recorded only when the stream had
-// already finished, so a mid-stream flip does not read as an instant
-// page.
+// stagePage turns to the next or previous page by delta.
 func (r *Model) stagePage(delta int) tea.Cmd {
-	target := r.current + delta
+	return r.jumpToPage(r.current + delta)
+}
+
+// jumpToPage turns to the page at target and starts streaming it,
+// finishing any current stream first. Pace is recorded only when the
+// stream had already finished, so a mid-stream flip does not read as
+// an instant page.
+func (r *Model) jumpToPage(target int) tea.Cmd {
 	if !r.fits() || target < 0 || target >= len(r.pages) {
 		return nil
 	}
@@ -410,6 +443,16 @@ func (r *Model) stagePage(delta int) tea.Cmd {
 	cmd := r.startStream()
 	r.saveSession()
 	return cmd
+}
+
+// firstPageForSection returns the index of the first page in section,
+// or -1 when the section has no pages.
+func (r Model) firstPageForSection(section int) int {
+	i := sort.Search(len(r.pages), func(i int) bool { return r.pages[i].section >= section })
+	if i >= len(r.pages) || r.pages[i].section != section {
+		return -1
+	}
+	return i
 }
 
 // turnPage archives the current turn into history and starts the target
