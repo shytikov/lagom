@@ -75,3 +75,39 @@ func TestTableOfContentsUsesHeadings(t *testing.T) {
 		t.Fatalf("table of contents should use headings and fall back to numbers, got %q", view)
 	}
 }
+
+func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
+	book := epub.Book{Sections: plainSections("First.", "Second.", "Third.", "Fourth.")}
+	model := tea.Model(New(Config{Book: book, Instant: true}))
+	model = applyWindowSize(model, minWidth, minHeight)
+	model, _ = model.Update(textKey("g"))
+	model, _ = model.Update(textKey("t"))
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	r := model.(Model)
+	box := r.tocBoxRect()
+	x := box.x + paneMargin + 2
+	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 1, Button: tea.MouseLeft})
+	if r = model.(Model); r.current != 0 || r.tocOffset != 1 {
+		t.Fatal("clicking the header should leave the table of contents open")
+	}
+	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + box.height - 1, Button: tea.MouseLeft})
+	if r = model.(Model); r.current != 0 || r.tocOffset != 1 {
+		t.Fatal("clicking the bottom border should leave the table of contents open")
+	}
+	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 2, Button: tea.MouseLeft})
+	if r = model.(Model); r.current != 1 || r.historyTop >= 0 || r.tocOffset >= 0 {
+		t.Fatal("clicking a chapter should return to the live view at that chapter")
+	}
+}
+
+func TestMultilineHeadingKeepsChapterLabelOnOneRow(t *testing.T) {
+	text := "First line\nSecond line"
+	book := epub.Book{Sections: []epub.Section{{Text: text, Headings: []epub.Heading{{Start: 0, End: len(text), Level: 1}}}}}
+	model := tea.Model(New(Config{Book: book, Instant: true}))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(textKey("t"))
+	view := ansi.Strip(model.View().Content)
+	if !strings.Contains(view, "First line Second line") || len(strings.Split(view, "\n")) != 20 {
+		t.Fatalf("the table of contents and footer need single-line labels: %q", view)
+	}
+}

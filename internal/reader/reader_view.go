@@ -58,7 +58,11 @@ func (r Model) View() tea.View {
 		return r.teaView("")
 	}
 	if !r.fits() {
-		return r.teaView(ansi.Truncate("Enlarge terminal · q quit", r.width, "…"))
+		hint := "Enlarge terminal · q quit"
+		if r.confirmQuit {
+			hint = "q confirm · esc cancel"
+		}
+		return r.teaView(ansi.Truncate(hint, r.width, "…"))
 	}
 	width := r.frameWidth()
 	rows := make([]string, 0, r.height)
@@ -180,7 +184,7 @@ func (r Model) sectionLabel(sectionIndex int) string {
 	if len(section.Headings) > 0 {
 		heading := section.Headings[0]
 		if heading.Start >= 0 && heading.End > heading.Start && heading.End <= len(section.Text) {
-			if label := strings.TrimSpace(section.Text[heading.Start:heading.End]); label != "" {
+			if label := strings.Join(strings.Fields(section.Text[heading.Start:heading.End]), " "); label != "" {
 				return label
 			}
 		}

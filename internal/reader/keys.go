@@ -16,6 +16,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		r.confirmQuit = true
 		return nil
 	}
+	if !r.fits() {
+		return nil
+	}
 	if msg.String() == "t" {
 		if r.tocOffset >= 0 {
 			r.tocOffset = -1
@@ -31,9 +34,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		} else {
 			r.helpOffset = 0
 			r.tocOffset = -1
-			if r.fits() {
-				r.prepareHelpRows()
-			}
+			r.prepareHelpRows()
 		}
 		return nil
 	}
@@ -67,7 +68,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case tea.KeyHome:
 		r.scrollHistory(-len(r.historyLines))
 	case tea.KeyEnter:
-		if !r.fits() || len(r.pages) == 0 {
+		if len(r.pages) == 0 {
 			return nil
 		}
 		if r.revealed < r.pages[r.current].end() || r.streaming {

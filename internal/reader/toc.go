@@ -9,28 +9,26 @@ import (
 // at least one page, with the label the footer would show for it.
 type tocEntry struct {
 	section int
+	page    int
 	label   string
 }
 
-// tocEntries lists the sections with pages, in reading order. Sections
-// with no pages are skipped because there is nowhere to jump to.
-// Pages are generated section by section, so consecutive duplicates
-// are the only ones to drop.
-func (r Model) tocEntries() []tocEntry {
-	var entries []tocEntry
-	for _, p := range r.pages {
-		if len(entries) > 0 && entries[len(entries)-1].section == p.section {
-			continue
+// layoutTOC indexes the first page of each chapter after pagination.
+func (r *Model) layoutTOC() {
+	r.tocEntries = nil
+	previous := -1
+	for i, page := range r.pages {
+		if page.section != previous {
+			r.tocEntries = append(r.tocEntries, tocEntry{page.section, i, r.sectionLabel(page.section)})
+			previous = page.section
 		}
-		entries = append(entries, tocEntry{section: p.section, label: r.sectionLabel(p.section)})
 	}
-	return entries
 }
 
 // tocBoxHeight fits every chapter when the transcript is tall enough,
 // otherwise fills the transcript area and scrolls.
 func (r Model) tocBoxHeight() int {
-	return modalHeight(len(r.tocEntries()), r.transcriptHeight())
+	return modalHeight(len(r.tocEntries), r.transcriptHeight())
 }
 
 // tocBoxRect is the box position and size in frame coordinates.
@@ -43,7 +41,7 @@ func (r Model) tocHeight() int { return modalVisibleHeight(r.tocBoxHeight()) }
 
 // tocBottom is the largest tocOffset that keeps the panel scrolled to
 // its last chapter.
-func (r Model) tocBottom() int { return modalBottom(len(r.tocEntries()), r.tocHeight()) }
+func (r Model) tocBottom() int { return modalBottom(len(r.tocEntries), r.tocHeight()) }
 
 // scrollTOC moves the table of contents viewport by delta rows,
 // clamped to the scrollable range.
@@ -57,7 +55,7 @@ func (r *Model) scrollTOC(delta int) {
 // tocKey handles keys while the table of contents is open. Esc closes
 // it; navigation scrolls it; Enter jumps to the first visible chapter.
 func (r *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
-	return scrollModalKey(r, msg, &r.tocOffset, r.tocHeight(), r.tocBottom(), func() tea.Cmd {
+	return scrollModalKey(msg, &r.tocOffset, r.tocHeight(), r.tocBottom(), func() tea.Cmd {
 		return r.jumpToTOCEntry(r.tocOffset)
 	})
 }
@@ -65,12 +63,13 @@ func (r *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
 // jumpToTOCEntry closes the panel and jumps to the chapter at index,
 // or does nothing when the index is out of range.
 func (r *Model) jumpToTOCEntry(index int) tea.Cmd {
-	entries := r.tocEntries()
+	entries := r.tocEntries
 	if index < 0 || index >= len(entries) {
 		return nil
 	}
 	r.tocOffset = -1
-	return r.jumpToPage(r.firstPageForSection(entries[index].section), r.instant)
+	r.historyTop = -1
+	return r.jumpToPage(entries[index].page, r.instant)
 }
 
 // tocClick handles a click inside or outside the table of contents.
@@ -83,14 +82,18 @@ func (r *Model) tocClick(x, y int) tea.Cmd {
 		r.tocOffset = -1
 		return nil
 	}
-	return r.jumpToTOCEntry(r.tocOffset + y - box.y - 2)
+	row := y - box.y - 2
+	if row < 0 || row >= r.tocHeight() || x == box.x || x == box.x+box.width-1 {
+		return nil
+	}
+	return r.jumpToTOCEntry(r.tocOffset + row)
 }
 
 // tocBox renders the table of contents window: a rounded, bordered box
 // with a title and a close button (✕), centered over the transcript.
 // The current chapter is highlighted; each entry occupies one row.
 func (r Model) tocBox() []string {
-	entries := r.tocEntries()
+	entries := r.tocEntries
 	start := min(r.tocOffset, max(0, len(entries)-r.tocHeight()))
 	inner := modalInnerWidth(r.modalBoxWidth())
 	body := []string{boxHeader("Table of contents", inner)}

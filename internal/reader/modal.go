@@ -87,16 +87,12 @@ func (b rect) isClose(x, y int) bool {
 	return y >= b.y && y <= b.y+1 && x >= b.x+b.width-3 && x < b.x+b.width
 }
 
-// scrollModalKey handles keys while a scrollable panel is open: quit
-// wins, half-page scrolls work, arrows and j/k move one row, PageUp
+// scrollModalKey handles keys while a scrollable panel is open.
+// Half-page scrolls work, arrows and j/k move one row, PageUp
 // and PageDown (and Space) move a page, Home/g jump to the top, End/G
 // to the bottom, and Esc/x close. Enter is delegated to onEnter, which
 // may be nil when Enter should scroll a page instead.
-func scrollModalKey(r *Model, msg tea.KeyPressMsg, offset *int, visible, bottom int, onEnter func() tea.Cmd) tea.Cmd {
-	if isQuitKey(msg) {
-		r.confirmQuit = true
-		return nil
-	}
+func scrollModalKey(msg tea.KeyPressMsg, offset *int, visible, bottom int, onEnter func() tea.Cmd) tea.Cmd {
 	if delta, ok := halfPageScroll(msg, visible); ok {
 		*offset = scrollModalOffset(*offset, delta, bottom)
 		return nil
@@ -115,9 +111,7 @@ func scrollModalKey(r *Model, msg tea.KeyPressMsg, offset *int, visible, bottom 
 	case tea.KeyHome:
 		*offset = 0
 	case tea.KeyEnd:
-		if r.fits() {
-			*offset = bottom
-		}
+		*offset = bottom
 	case tea.KeyEnter:
 		if onEnter != nil {
 			return onEnter()

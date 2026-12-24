@@ -65,3 +65,22 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("clicking Quit should quit")
 	}
 }
+
+func TestQuitDialogFitsAndBlocksWheelAtMinimumSize(t *testing.T) {
+	model := tea.Model(New(Config{Book: epub.Book{Sections: plainSections("First page.", "Second page.")}, Instant: true}))
+	model = applyWindowSize(model, minWidth, minHeight)
+	model, _ = model.Update(textKey("q"))
+	model, cmd := model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	if r := model.(Model); r.current != 0 || !r.confirmQuit || cmd != nil {
+		t.Fatal("wheel should leave the page and quit dialog in place")
+	}
+	view := ansi.Strip(model.View().Content)
+	if !strings.Contains(view, "[q] Quit") || !strings.Contains(view, "[Esc] Stay") {
+		t.Fatalf("quit dialog lost a button: %q", view)
+	}
+	for _, row := range strings.Split(view, "\n") {
+		if ansi.StringWidth(row) > minWidth {
+			t.Fatalf("quit dialog exceeds terminal width: %q", row)
+		}
+	}
+}

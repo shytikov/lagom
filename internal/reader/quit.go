@@ -37,10 +37,12 @@ func (r Model) quitBoxRect() rect {
 // quitBox renders the confirmation window: a rounded, bordered box with
 // a title, a close button (✕), the question, and Quit / Stay buttons.
 func (r Model) quitBox() []string {
+	inner := modalInnerWidth(r.quitBoxWidth())
+	gap := min(6, inner-len("[q] Quit")-len("[Esc] Stay"))
 	body := []string{
-		boxHeader("Quit", modalInnerWidth(r.quitBoxWidth())),
-		dim.Render("Stop reading and exit?"),
-		accent.Render("[q] Quit") + strings.Repeat(" ", 6) + dim.Render("[Esc] Stay"),
+		boxHeader("Quit", inner),
+		dim.Render(ansi.Truncate("Stop reading and exit?", inner, "…")),
+		accent.Render("[q] Quit") + strings.Repeat(" ", gap) + dim.Render("[Esc] Stay"),
 	}
 	return renderModalBox(body)
 }

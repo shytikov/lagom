@@ -66,7 +66,7 @@ func (r Model) archiveTurnRows(rows []string, turn readingTurn) []string {
 
 // historyWindow returns the first visible row index and the bottommost
 // legal start, honoring the stream anchor and any manual scroll position.
-// The bottom is -1 when following the live turn.
+// A historyTop of -1 follows the live turn.
 func (r Model) historyWindow(total int) (start, bottom int) {
 	bottom = max(0, total-r.transcriptHeight())
 	if r.streamTopValid {
@@ -97,10 +97,6 @@ func (r *Model) scrollHistory(delta int) {
 // Navigation scrolls history; page-turn keys are inert, and Esc, End, or
 // G returns to the live turn.
 func (r *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
-	if isQuitKey(msg) {
-		r.confirmQuit = true
-		return nil
-	}
 	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
 		r.scrollHistory(delta)
 		return nil

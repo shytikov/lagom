@@ -104,7 +104,7 @@ func (r *Model) scrollHelp(delta int) {
 // helpKey handles keys while the shortcuts panel is open. Esc closes it;
 // navigation scrolls it. Page-turn keys are inert here.
 func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
-	return scrollModalKey(r, msg, &r.helpOffset, r.helpHeight(), r.helpBottom(), nil)
+	return scrollModalKey(msg, &r.helpOffset, r.helpHeight(), r.helpBottom(), nil)
 }
 
 // helpClick closes the help window when the click lands on the close

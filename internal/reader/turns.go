@@ -1,7 +1,6 @@
 package reader
 
 import (
-	"sort"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -20,6 +19,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 	}
 	if len(r.pages) == 0 {
 		r.pages = r.paginate()
+		r.layoutTOC()
 		r.turnAt = time.Now()
 		if len(r.pages) == 0 {
 			return nil
@@ -40,6 +40,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 	incomplete := r.revealed < previous.end()
 	r.seen = r.visibleSpan()
 	r.pages = r.paginate()
+	r.layoutTOC()
 	// Use the last page turn's position so repeated resizes cannot drift backward.
 	r.current = r.pageContaining(previous.section, r.pageAnchor)
 	current := r.pages[r.current]
@@ -72,16 +73,6 @@ func (r *Model) jumpToPage(target int, instant bool) tea.Cmd {
 	cmd := r.startStream(instant)
 	r.PersistSession()
 	return cmd
-}
-
-// firstPageForSection returns the index of the first page in section,
-// or -1 when the section has no pages.
-func (r Model) firstPageForSection(section int) int {
-	i := sort.Search(len(r.pages), func(i int) bool { return r.pages[i].section >= section })
-	if i >= len(r.pages) || r.pages[i].section != section {
-		return -1
-	}
-	return i
 }
 
 // turnPage archives the current turn into history and starts the target

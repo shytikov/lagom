@@ -55,6 +55,7 @@ type Model struct {
 	pace           readingPace
 	helpOffset     int // -1 hides the shortcuts panel.
 	tocOffset      int // -1 hides the table of contents.
+	tocEntries     []tocEntry
 	helpRowsWidth  int
 	helpRowsCache  []string
 	confirmQuit    bool // Quit confirmation dialog is open.
@@ -161,45 +162,45 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, cmd
 		}
 	case tea.MouseClickMsg:
-		if r.confirmQuit && msg.Button == tea.MouseLeft {
+		if !r.fits() || msg.Button != tea.MouseLeft {
+			return r, nil
+		}
+		if r.confirmQuit {
 			if r.quitClick(msg.X-paneMargin, msg.Y) {
 				return r, tea.Quit
 			}
 			return r, nil
 		}
-		if r.tocOffset >= 0 && msg.Button == tea.MouseLeft {
-			return r, r.tocClick(msg.X-paneMargin, msg.Y)
+		if r.tocOffset >= 0 {
+			cmd := r.tocClick(msg.X-paneMargin, msg.Y)
+			return r, cmd
 		}
-		if r.helpOffset >= 0 && msg.Button == tea.MouseLeft {
+		if r.helpOffset >= 0 {
 			r.helpClick(msg.X-paneMargin, msg.Y)
 			return r, nil
 		}
 	case tea.MouseWheelMsg:
-		if r.tocOffset >= 0 {
-			if msg.Button == tea.MouseWheelUp {
-				r.scrollTOC(-3)
-			} else if msg.Button == tea.MouseWheelDown {
-				r.scrollTOC(3)
-			}
+		if r.confirmQuit || !r.fits() {
 			return r, nil
 		}
-		if r.helpOffset >= 0 {
-			if msg.Button == tea.MouseWheelUp {
-				r.scrollHelp(-3)
-			} else if msg.Button == tea.MouseWheelDown {
-				r.scrollHelp(3)
-			}
-			return r, nil
-		}
+		delta := 3
 		switch msg.Button {
 		case tea.MouseWheelUp:
-			r.scrollHistory(-3)
+			delta = -3
 		case tea.MouseWheelDown:
-			if r.historyTop >= 0 {
-				r.scrollHistory(3)
-			} else {
-				return r, r.stagePage(1)
-			}
+		default:
+			return r, nil
+		}
+		switch {
+		case r.tocOffset >= 0:
+			r.scrollTOC(delta)
+		case r.helpOffset >= 0:
+			r.scrollHelp(delta)
+		case delta < 0 || r.historyTop >= 0:
+			r.scrollHistory(delta)
+		default:
+			cmd := r.stagePage(1)
+			return r, cmd
 		}
 	case tea.KeyPressMsg:
 		cmd := r.handleKey(msg)
