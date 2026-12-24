@@ -69,13 +69,9 @@ func Open(filename string) (Book, error) {
 	}
 	defer archive.Close()
 
-	files := make(map[string]*zip.File, len(archive.File))
-	for _, file := range archive.File {
-		name := strings.ToLower(file.Name)
-		if _, exists := files[name]; exists {
-			return Book{}, fmt.Errorf("EPUB contains duplicate archive entry %q", file.Name)
-		}
-		files[name] = file
+	files, err := indexResources(archive.File)
+	if err != nil {
+		return Book{}, err
 	}
 
 	var container struct {
@@ -84,7 +80,7 @@ func Open(filename string) (Book, error) {
 			Path string `xml:"full-path,attr"`
 		} `xml:"rootfiles>rootfile"`
 	}
-	if err := decodeResource(files, "META-INF/container.xml", &container); err != nil {
+	if err := files.decode("META-INF/container.xml", &container); err != nil {
 		return Book{}, err
 	}
 	if len(container.Rootfiles) == 0 {
@@ -99,12 +95,11 @@ func Open(filename string) (Book, error) {
 			continue
 		}
 		var candidate packageDocument
-		if err := decodeResource(files, rootfile.Path, &candidate); err != nil {
+		if err := files.decode(rootfile.Path, &candidate); err != nil {
 			packageErr = err
 			continue
 		}
 		packagePath, pkg = rootfile.Path, candidate
-		packageErr = nil
 		break
 	}
 	if packagePath == "" {
@@ -151,7 +146,7 @@ func Open(filename string) (Book, error) {
 		if err != nil {
 			return Book{}, err
 		}
-		source, err := readResource(files, name)
+		source, err := files.read(name)
 		if err != nil {
 			return Book{}, err
 		}

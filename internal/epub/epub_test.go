@@ -19,7 +19,7 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 
 	archive := zip.NewWriter(file)
 	entries := []struct{ name, content string }{
-		{"meta-inf/Container.XML", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="BOOK/PACKAGE.OPF"/></rootfiles></container>`},
+		{"meta-inf/Container.XML", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="Book/PACKAGE.OPF"/></rootfiles></container>`},
 		{"Book/package.opf", `<package xmlns="http://www.idpf.org/2007/opf">
 			<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 				<dc:title>A &amp; B</dc:title><dc:creator>Author Name</dc:creator>
@@ -32,6 +32,7 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 			</manifest>
 			<spine><itemref idref="cover" linear="no"/><itemref idref="first"/><itemref idref="foreign"/></spine>
 		</package>`},
+		{"Book/Text/First Chapter.xhtml", `<html><body>Wrong chapter for the first spine item.</body></html>`},
 		{"Book/Text/second.xhtml", `<html><body><p>Second section.</p></body></html>`},
 		{"Book/Text/first chapter.xhtml", `<html><head><title>Hidden title</title></head><body>
 			<h1>First Section</h1><p>Hello <em>lagom</em> &amp; friends.<br/>New line.</p>

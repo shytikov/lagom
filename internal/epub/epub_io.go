@@ -13,12 +13,44 @@ import (
 	textunicode "golang.org/x/text/encoding/unicode"
 )
 
-// readResource reads one archive entry by case-insensitive name, capped at
-// maxResourceSize. Archive keys are lowercased in Open; lookups must match.
-func readResource(files map[string]*zip.File, name string) ([]byte, error) {
-	file := files[strings.ToLower(name)]
+// resources resolves exact ZIP names first and accepts a unique
+// case-insensitive match for books with inconsistent references.
+type resources struct {
+	exact  map[string]*zip.File
+	folded map[string]*zip.File
+}
+
+func indexResources(files []*zip.File) (resources, error) {
+	index := resources{
+		exact:  make(map[string]*zip.File, len(files)),
+		folded: make(map[string]*zip.File, len(files)),
+	}
+	for _, file := range files {
+		if _, exists := index.exact[file.Name]; exists {
+			return resources{}, fmt.Errorf("EPUB contains duplicate archive entry %q", file.Name)
+		}
+		index.exact[file.Name] = file
+		name := strings.ToLower(file.Name)
+		if _, exists := index.folded[name]; exists {
+			index.folded[name] = nil
+		} else {
+			index.folded[name] = file
+		}
+	}
+	return index, nil
+}
+
+func (files resources) read(name string) ([]byte, error) {
+	file := files.exact[name]
 	if file == nil {
-		return nil, fmt.Errorf("EPUB resource %q is missing", name)
+		match, exists := files.folded[strings.ToLower(name)]
+		if !exists {
+			return nil, fmt.Errorf("EPUB resource %q is missing", name)
+		}
+		if match == nil {
+			return nil, fmt.Errorf("EPUB resource %q has ambiguous capitalization", name)
+		}
+		file = match
 	}
 	reader, err := file.Open()
 	if err != nil {
@@ -37,7 +69,7 @@ func readResource(files map[string]*zip.File, name string) ([]byte, error) {
 }
 
 // xmlSource returns a reader over data decoded to UTF-8 for the XML and
-// HTML parsers. The second result reports UTF-16 input so decodeResource
+// HTML parsers. The second result reports UTF-16 input so decode
 // can keep a stale UTF-16 encoding declaration from being re-decoded.
 func xmlSource(data []byte) (io.Reader, bool) {
 	// Decode a UTF-16 BOM before handing markup to the parsers.
@@ -48,11 +80,11 @@ func xmlSource(data []byte) (io.Reader, bool) {
 	return bytes.NewReader(bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})), false
 }
 
-// decodeResource reads and XML-decodes one archive entry into value.
+// decode reads and XML-decodes one archive entry into value.
 // The XML declaration charset is honored via CharsetReader, except for
 // the UTF-16 case handled by xmlSource.
-func decodeResource(files map[string]*zip.File, name string, value any) error {
-	data, err := readResource(files, name)
+func (files resources) decode(name string, value any) error {
+	data, err := files.read(name)
 	if err != nil {
 		return err
 	}
