@@ -11,7 +11,7 @@ import (
 )
 
 func TestQuitConfirmationDialog(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, cmd := model.Update(textKey("q"))
 	if cmd != nil {
@@ -38,7 +38,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("a second q should confirm quitting")
 	}
 	// Ctrl+C also opens and confirms the dialog on the second press.
-	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, DefaultTokenRunes, DefaultSpeed))
+	model = tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	model, cmd = model.Update(ctrlC)
@@ -55,7 +55,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("clicking Stay should cancel the quit dialog")
 	}
 	// Reopen and confirm by clicking Quit.
-	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, DefaultTokenRunes, DefaultSpeed))
+	model = tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("q"))
 	x, y, _, _ = model.(Model).quitBoxRect()

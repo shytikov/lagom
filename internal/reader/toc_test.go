@@ -13,7 +13,7 @@ import (
 func TestTableOfContentsJumpsToChapter(t *testing.T) {
 	book := epub.Book{Title: "Example", Sections: plainSections(
 		"First section.", "Second section.", "Third section.")}
-	model := tea.Model(New(book, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: book}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	if len(model.(Model).pages) != 3 {
 		t.Fatalf("pages = %d, want one per section", len(model.(Model).pages))
@@ -66,7 +66,7 @@ func TestTableOfContentsUsesHeadings(t *testing.T) {
 		{Text: "Opening Chapter", Headings: []epub.Heading{{Start: 0, End: len("Opening Chapter"), Level: 1}}},
 		{Text: "Body text."},
 	}}
-	model := tea.Model(New(book, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: book}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("t"))
 	view := ansi.Strip(model.View().Content)

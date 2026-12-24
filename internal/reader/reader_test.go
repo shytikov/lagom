@@ -44,7 +44,7 @@ func applyWindowSize(model tea.Model, width, height int) tea.Model {
 func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	paragraph := strings.TrimSpace(strings.Repeat("These words come from the book. 世界 👩‍💻 ", 10))
 	content := strings.Repeat(paragraph+"\n\n", 12)
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections(content, "Second chapter.")}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections(content, "Second chapter.")}}))
 	update := func(msg tea.Msg) Model {
 		t.Helper()
 		if size, ok := msg.(tea.WindowSizeMsg); ok {
@@ -126,10 +126,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 }
 
 func TestInstantModeRevealsPagesWithoutStreaming(t *testing.T) {
-	model := tea.Model(NewInstant(
-		epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")},
-		DefaultTokenRunes, DefaultSpeed,
-	))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")}, Instant: true}))
 	model, cmd := model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	reading := model.(Model)
 	if cmd != nil || reading.streaming || reading.revealed != reading.pages[0].end() {
@@ -146,7 +143,7 @@ func TestInstantModeRevealsPagesWithoutStreaming(t *testing.T) {
 }
 
 func TestStreamingSpinnerUsesBookIndicator(t *testing.T) {
-	model := New(epub.Book{Title: "Example"}, DefaultTokenRunes, DefaultSpeed)
+	model := New(Config{Book: epub.Book{Title: "Example"}})
 	model.width, model.height = 80, 20
 	model.streaming, model.workFrame = true, 2
 	view := ansi.Strip(model.View().Content)
@@ -182,7 +179,7 @@ func TestStreamBurstKeepsWhitespaceAndPunctuationSeparate(t *testing.T) {
 }
 
 func TestQuickPageTurns(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	if r := model.(Model); r.current != 0 || !r.streaming {
@@ -225,7 +222,7 @@ func TestChangeSpeedFromCustomLaunchRate(t *testing.T) {
 		{start: 25, direction: -1, want: 20},
 		{start: 25, direction: 1, want: 35},
 	} {
-		model := New(epub.Book{}, DefaultTokenRunes, test.start)
+		model := New(Config{Book: epub.Book{}, Speed: test.start})
 		model.changeSpeed(test.direction)
 		if model.speed != test.want {
 			t.Errorf("speed %d with direction %d = %d, want %d", test.start, test.direction, model.speed, test.want)
@@ -234,7 +231,7 @@ func TestChangeSpeedFromCustomLaunchRate(t *testing.T) {
 }
 
 func TestEmptyBookResizeDoesNotStartStream(t *testing.T) {
-	model := New(epub.Book{}, DefaultTokenRunes, DefaultSpeed)
+	model := New(Config{Book: epub.Book{}})
 	if cmd := model.resize(80, 20); cmd != nil || len(model.pages) != 0 || model.streaming {
 		t.Fatalf("empty book resize = pages %d, streaming %t, command %t; want no pages or stream", len(model.pages), model.streaming, cmd != nil)
 	}
@@ -242,7 +239,7 @@ func TestEmptyBookResizeDoesNotStartStream(t *testing.T) {
 }
 
 func TestTranscriptWindowHoldsAnchorForCurrentResponse(t *testing.T) {
-	model := New(epub.Book{}, DefaultTokenRunes, DefaultSpeed)
+	model := New(Config{Book: epub.Book{}})
 	model.width, model.height = 80, 20
 	model.streamTop, model.streamTopValid = 88, true
 	start, visibleHeight := model.transcriptWindow(100)
@@ -258,7 +255,7 @@ func TestTranscriptWindowHoldsAnchorForCurrentResponse(t *testing.T) {
 
 func TestStreamingKeepsResponseViewportAnchored(t *testing.T) {
 	text := strings.Repeat("A sentence with enough words to fill several terminal rows.\n\n", 20)
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections(text)}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections(text)}}))
 	model = applyWindowSize(model, 48, 12)
 	reading := model.(Model)
 	anchor := reading.streamTop
@@ -277,7 +274,7 @@ func TestStreamingKeepsResponseViewportAnchored(t *testing.T) {
 }
 
 func TestReadingPercentUsesTextProgress(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("Short.", "The second section.")}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("Short.", "The second section.")}}))
 	update := func(msg tea.Msg) int {
 		if size, ok := msg.(tea.WindowSizeMsg); ok {
 			model = applyWindowSize(model, size.Width, size.Height)
@@ -305,7 +302,7 @@ func TestFooterShowsCurrentChapterNotSpeed(t *testing.T) {
 		{Text: "Chapter One\n\nOne word at a time.", Headings: []epub.Heading{{Start: 0, End: len("Chapter One"), Level: 1}}},
 		{Text: "Second section."},
 	}}
-	model := tea.Model(New(book, 3, DefaultSpeed))
+	model := tea.Model(New(Config{Book: book, TokenRunes: 3}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	footer := func() string {
 		rows := strings.Split(ansi.Strip(model.View().Content), "\n")
@@ -326,9 +323,9 @@ func TestFooterShowsCurrentChapterNotSpeed(t *testing.T) {
 
 func TestFooterIndentsChapterAndStaysWithinWidth(t *testing.T) {
 	long := strings.Repeat("A very long chapter title ", 4)
-	model := New(epub.Book{Title: "Example", Sections: []epub.Section{
+	model := New(Config{Book: epub.Book{Title: "Example", Sections: []epub.Section{
 		{Text: long + "Body.", Headings: []epub.Heading{{Start: 0, End: len(long), Level: 1}}},
-	}}, DefaultTokenRunes, DefaultSpeed)
+	}}})
 	model.resize(minWidth, minHeight)
 	footer := ansi.Strip(model.footer(minWidth))
 	if !strings.HasPrefix(footer, "  ") {
@@ -380,7 +377,7 @@ func TestProgressBarMarksPositionWithMarker(t *testing.T) {
 func TestProgressBarsMarkBookAndChapterPosition(t *testing.T) {
 	book := epub.Book{Title: "Example", Sections: plainSections(
 		strings.Repeat("First chapter words. ", 20), strings.Repeat("Second chapter words. ", 20))}
-	model := New(book, DefaultTokenRunes, DefaultSpeed)
+	model := New(Config{Book: book})
 	model.resize(80, 20)
 	model.finishStream()
 	rows := strings.Split(ansi.Strip(model.View().Content), "\n")
@@ -406,7 +403,7 @@ func TestProgressBarsMarkBookAndChapterPosition(t *testing.T) {
 }
 
 func TestChapterLabelFallsBackToSectionNumber(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("One.", "Two.")}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("One.", "Two.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if got := model.(Model).chapterLabel(); got != "Chapter 1 of 2" {
 		t.Fatalf("chapterLabel = %q, want Chapter 1 of 2", got)

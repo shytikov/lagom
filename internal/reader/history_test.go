@@ -12,7 +12,7 @@ import (
 
 func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 	sections := []string{"First section.", "Second section.", "Third section."}
-	model := tea.Model(New(epub.Book{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}}))
 	update := func(msg tea.Msg) Model {
 		if size, ok := msg.(tea.WindowSizeMsg); ok {
 			model = applyWindowSize(model, size.Width, size.Height)
@@ -60,7 +60,7 @@ func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 }
 
 func TestPageTurnArchivesFinishedPage(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First section.", "Second section.")}, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: epub.Book{Title: "Example", Sections: plainSections("First section.", "Second section.")}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 	r := model.(Model)
 	model, _ = model.Update(streamTickMsg(r.streamID))
@@ -72,10 +72,10 @@ func TestPageTurnArchivesFinishedPage(t *testing.T) {
 }
 
 func TestMouseWheelReviewsHistoryAndStreamsNextPage(t *testing.T) {
-	model := tea.Model(New(epub.Book{
+	model := tea.Model(New(Config{Book: epub.Book{
 		Title:    "Example",
 		Sections: plainSections("First page.", "Second page.", "Third page."),
-	}, DefaultTokenRunes, DefaultSpeed))
+	}}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	model, cmd := model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})

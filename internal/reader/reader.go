@@ -78,38 +78,31 @@ func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
 // is evicted at random when a new width arrives at capacity.
 const maxCachedWidths = 3
 
+// Config carries the construction inputs for a reader. It is consumed
+// once by New; mutable runtime state such as the current speed stays
+// on Model, and Restore is a one-shot snapshot consumed on first resize.
+// Zero Speed and TokenRunes select the defaults.
+type Config struct {
+	Book        epub.Book
+	BookPath    string   // Absolute path, stamped into saved sessions; "" unknown.
+	TokenRunes  int      // Average target runes per text token.
+	Speed       int      // Starting streaming speed, in tokens per second.
+	Instant     bool     // Reveal each page as soon as it is selected.
+	Restore     *Session // Saved position to restore on first resize; nil starts at the first page.
+	SessionPath string   // Cache file written on page turns; "" disables saving.
+}
+
 // New starts with the first page when the terminal reports its size.
-func New(book epub.Book, tokenRunes, speed int) Model {
-	return newModel(book, tokenRunes, speed, false, nil, "")
-}
-
-// NewInstant creates a reader that reveals each page as soon as it is selected.
-func NewInstant(book epub.Book, tokenRunes, speed int) Model {
-	return newModel(book, tokenRunes, speed, true, nil, "")
-}
-
-// NewWithSession starts with the first page, restoring session on the
-// first resize when one is supplied. sessionPath, when non-empty, is
-// written on every page turn.
-func NewWithSession(book epub.Book, tokenRunes, speed int, session *Session, sessionPath string) Model {
-	return newModel(book, tokenRunes, speed, false, session, sessionPath)
-}
-
-// NewInstantWithSession is NewWithSession for instant mode.
-func NewInstantWithSession(book epub.Book, tokenRunes, speed int, session *Session, sessionPath string) Model {
-	return newModel(book, tokenRunes, speed, true, session, sessionPath)
-}
-
-// WithBookPath records the absolute path of the book being read so
-// saved sessions can reopen it by session ID alone.
-func (m Model) WithBookPath(path string) Model {
-	m.bookPath = path
-	return m
-}
-
-// newModel precomputes book-wide byte and word offsets so progress and
-// pace lookups are binary searches instead of recounts.
-func newModel(book epub.Book, tokenRunes, speed int, instant bool, restore *Session, sessionPath string) Model {
+// It precomputes book-wide byte and word offsets so progress and pace
+// lookups are binary searches instead of recounts.
+func New(cfg Config) Model {
+	if cfg.TokenRunes == 0 {
+		cfg.TokenRunes = DefaultTokenRunes
+	}
+	if cfg.Speed == 0 {
+		cfg.Speed = DefaultSpeed
+	}
+	book := cfg.Book
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
 	wordEnds := make([][]int, len(book.Sections))
@@ -120,17 +113,18 @@ func newModel(book epub.Book, tokenRunes, speed int, instant bool, restore *Sess
 	}
 	return Model{
 		book:           book,
-		instant:        instant,
+		instant:        cfg.Instant,
 		wrapped:        make(map[int][][]wrappedParagraph),
 		rng:            rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		speed:          speed,
-		tokenRunes:     tokenRunes,
+		speed:          cfg.Speed,
+		tokenRunes:     cfg.TokenRunes,
 		historyTop:     -1,
 		liveCache:      &liveTurnCache{},
 		helpOffset:     -1,
 		tocOffset:      -1,
-		pendingRestore: restore,
-		sessionPath:    sessionPath,
+		pendingRestore: cfg.Restore,
+		sessionPath:    cfg.SessionPath,
+		bookPath:       cfg.BookPath,
 		sectionStarts:  sectionStarts,
 		sectionWords:   sectionWords,
 		wordEnds:       wordEnds,

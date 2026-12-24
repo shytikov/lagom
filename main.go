@@ -101,17 +101,21 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 			}
 			rememberBook(source)
 		}
-		var model reader.Model
-		if *instant {
-			model = reader.NewInstantWithSession(book, *tokenRunes, *speed, session, sessionPath)
-		} else {
-			model = reader.NewWithSession(book, *tokenRunes, *speed, session, sessionPath)
-		}
+		var bookPath string
 		if source != "-" {
 			if abs, absErr := filepath.Abs(source); absErr == nil {
-				model = model.WithBookPath(abs)
+				bookPath = abs
 			}
 		}
+		model := reader.New(reader.Config{
+			Book:        book,
+			BookPath:    bookPath,
+			TokenRunes:  *tokenRunes,
+			Speed:       *speed,
+			Instant:     *instant,
+			Restore:     session,
+			SessionPath: sessionPath,
+		})
 		final, runErr := tea.NewProgram(model).Run()
 		sessionSaved := false
 		if finalModel, ok := final.(reader.Model); ok && sessionPath != "" {

@@ -20,7 +20,7 @@ func sessionBook() epub.Book {
 
 func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
-	model := tea.Model(New(book, DefaultTokenRunes, DefaultSpeed))
+	model := tea.Model(New(Config{Book: book}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -33,7 +33,7 @@ func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 		t.Fatalf("snapshot should record page 2's anchor, got %+v", session)
 	}
 
-	restored := tea.Model(NewWithSession(book, DefaultTokenRunes, DefaultSpeed, &session, ""))
+	restored := tea.Model(New(Config{Book: book, Restore: &session}))
 	restored, _ = restored.Update(tea.WindowSizeMsg{Width: 40, Height: 12})
 	got := restored.(Model)
 	if got.streaming {
@@ -90,7 +90,7 @@ func TestSessionStampsBookAndID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	model := tea.Model(NewWithSession(sessionBook(), DefaultTokenRunes, DefaultSpeed, nil, sessionPath).WithBookPath(path))
+	model := tea.Model(New(Config{Book: sessionBook(), BookPath: path, SessionPath: sessionPath}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	session := model.(Model).Session()
 	if session.Book != path {
@@ -111,14 +111,14 @@ func TestSessionStampsBookAndID(t *testing.T) {
 func TestRestoreSessionRejectsBadSectionAndDifferentBook(t *testing.T) {
 	book := sessionBook()
 	bad := &Session{Version: sessionVersion, Section: 99, Anchor: 0}
-	model := tea.Model(NewWithSession(book, DefaultTokenRunes, DefaultSpeed, bad, ""))
+	model := tea.Model(New(Config{Book: book, Restore: bad}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if r := model.(Model); r.current != 0 || !r.streaming {
 		t.Fatal("bad section should fall back to streaming the first page")
 	}
 
 	other := &Session{Version: sessionVersion, Book: "/elsewhere/other.epub", Section: 0, Anchor: 0}
-	model = tea.Model(NewWithSession(book, DefaultTokenRunes, DefaultSpeed, other, "").WithBookPath("/books/one.epub"))
+	model = tea.Model(New(Config{Book: book, BookPath: "/books/one.epub", Restore: other}))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if r := model.(Model); r.current != 0 || !r.streaming {
 		t.Fatal("session stamped for another book should fall back to streaming the first page")
