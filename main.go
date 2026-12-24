@@ -40,27 +40,6 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		}
 		return 2
 	}
-	source := ""
-	if *sessionID != "" {
-		// The session file names the original book, so the ID alone
-		// is enough to reopen it at the saved position.
-		if flags.NArg() != 0 {
-			flags.Usage()
-			return 2
-		}
-		var err error
-		if source, err = sessionBookPath(*sessionID); err != nil {
-			fmt.Fprintf(stderr, "lagom: %v\n", err)
-			return 1
-		}
-	} else if flags.NArg() == 1 {
-		source = flags.Arg(0)
-	} else if last, ok := lastBookPath(); ok {
-		source = last
-	} else {
-		flags.Usage()
-		return 2
-	}
 	if *tokenRunes < 1 {
 		fmt.Fprintln(stderr, "lagom: -token-runes must be at least 1")
 		return 2
@@ -70,67 +49,76 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		return 2
 	}
 
-	book, err := openBook(source, stdin)
-	if err == nil {
-		if source == "-" {
-			// stdin carries the book; Bubble Tea reads keyboard input from the TTY.
-			tty, ttyErr := os.OpenFile("/dev/tty", os.O_RDWR, 0)
-			if ttyErr != nil {
-				fmt.Fprintln(stderr, "lagom: standard input mode requires an interactive terminal")
-				return 1
-			}
-			_ = tty.Close()
+	resume := flagSet(flags, "session")
+	var source, sessionPath, bookPath string
+	var session *reader.Session
+	switch {
+	case resume && flags.NArg() == 0:
+		saved, path, err := resolveSession(*sessionID)
+		if err != nil {
+			fmt.Fprintf(stderr, "lagom: %v\n", err)
+			return 1
 		}
-		// Explicit flags win over the saved session; otherwise resume
-		// the speed and token size the reader was last used with.
-		var session *reader.Session
-		var sessionPath string
-		if source != "-" {
-			if path, pathErr := reader.SessionPath(source); pathErr == nil {
-				sessionPath = path
-				if saved, ok := reader.LoadSession(path); ok {
-					s := saved
-					if !flagSet(flags, "speed") && s.Speed >= reader.MinSpeed && s.Speed <= reader.MaxSpeed {
-						*speed = s.Speed
-					}
-					if !flagSet(flags, "token-runes") && s.TokenRunes >= 1 {
-						*tokenRunes = s.TokenRunes
-					}
-					session = &s
-				}
-			}
-			rememberBook(source)
+		source, bookPath, sessionPath, session = saved.Book, saved.Book, path, &saved
+	case !resume && flags.NArg() == 1:
+		source = flags.Arg(0)
+	case !resume && flags.NArg() == 0:
+		source = reader.LastBookPath()
+	}
+	if source == "" {
+		flags.Usage()
+		return 2
+	}
+	if source != "-" && session == nil {
+		var err error
+		bookPath, err = filepath.Abs(source)
+		if err != nil {
+			fmt.Fprintf(stderr, "lagom: %v\n", err)
+			return 1
 		}
-		var bookPath string
-		if source != "-" {
-			if abs, absErr := filepath.Abs(source); absErr == nil {
-				bookPath = abs
-			}
-		}
-		model := reader.New(reader.Config{
-			Book:        book,
-			BookPath:    bookPath,
-			TokenRunes:  *tokenRunes,
-			Speed:       *speed,
-			Instant:     *instant,
-			Restore:     session,
-			SessionPath: sessionPath,
-		})
-		final, runErr := tea.NewProgram(model).Run()
-		sessionSaved := false
-		if finalModel, ok := final.(reader.Model); ok && sessionPath != "" {
-			sessionSaved = reader.SaveSession(sessionPath, finalModel.Session()) == nil
-		}
-		err = runErr
-		if err == nil && sessionSaved {
-			if hint := resumeHint(sessionPath); hint != "" {
-				fmt.Fprintln(stderr, hint)
+		if path, err := reader.SessionPath(bookPath); err == nil {
+			sessionPath = path
+			if saved, ok := reader.LoadSession(path); ok {
+				session = &saved
 			}
 		}
 	}
+
+	book, err := openBook(source, stdin)
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
 		return 1
+	}
+	if bookPath != "" {
+		reader.RememberBook(bookPath)
+	}
+	// Explicit flags take precedence over the saved playback settings.
+	if session != nil {
+		if !flagSet(flags, "speed") && session.Speed >= reader.MinSpeed && session.Speed <= reader.MaxSpeed {
+			*speed = session.Speed
+		}
+		if !flagSet(flags, "token-runes") && session.TokenRunes >= 1 {
+			*tokenRunes = session.TokenRunes
+		}
+	}
+	model := reader.New(reader.Config{
+		Book:        book,
+		BookPath:    bookPath,
+		TokenRunes:  *tokenRunes,
+		Speed:       *speed,
+		Instant:     *instant,
+		Restore:     session,
+		SessionPath: sessionPath,
+	})
+	final, err := tea.NewProgram(model).Run()
+	finalModel, ok := final.(reader.Model)
+	sessionSaved := ok && finalModel.PersistSession()
+	if err != nil {
+		fmt.Fprintf(stderr, "lagom: %v\n", err)
+		return 1
+	}
+	if sessionSaved {
+		fmt.Fprintln(stderr, resumeHint(sessionPath))
 	}
 	return 0
 }

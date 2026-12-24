@@ -1,9 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/shytikov/lagom/internal/reader"
 )
 
 func TestResumeHintMatchesPiStyle(t *testing.T) {
@@ -19,9 +24,9 @@ func TestResumeHintMatchesPiStyle(t *testing.T) {
 	}
 }
 
-func TestSessionBookPathRejectsUnknownID(t *testing.T) {
-	if _, err := sessionBookPath("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
-		t.Fatalf("sessionBookPath error = %v, want no-saved-session error", err)
+func TestResolveSessionRejectsUnknownID(t *testing.T) {
+	if _, _, err := resolveSession("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
+		t.Fatalf("resolveSession error = %v, want no-saved-session error", err)
 	}
 }
 
@@ -55,5 +60,53 @@ func TestOpenBookRejectsEmptyStandardInput(t *testing.T) {
 		if _, err := openBook("-", strings.NewReader(input)); err == nil || !strings.Contains(err.Error(), "standard input has no readable text") {
 			t.Errorf("openBook(%q) error = %v, want empty-input error", input, err)
 		}
+	}
+}
+
+func isolateCache(t *testing.T) string {
+	t.Helper()
+	cache := t.TempDir()
+	t.Setenv("HOME", cache)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LocalAppData", cache)
+	return cache
+}
+
+func TestRunRejectsExtraArgumentsWithLastBook(t *testing.T) {
+	dir := isolateCache(t)
+	book := filepath.Join(dir, "book.epub")
+	if err := os.WriteFile(book, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	reader.RememberBook(book)
+	var stderr bytes.Buffer
+	if code := run([]string{"first.epub", "second.epub"}, strings.NewReader(""), &stderr); code != 2 {
+		t.Fatalf("exit code = %d, want 2; stderr = %q", code, stderr.String())
+	}
+}
+
+func TestResolveSessionRejectsChangedBook(t *testing.T) {
+	dir := isolateCache(t)
+	book := filepath.Join(dir, "book.epub")
+	if err := os.WriteFile(book, []byte("first edition"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	path, err := reader.SessionPath(book)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := reader.New(reader.Config{BookPath: book, SessionPath: path}).Session()
+	if err := reader.SaveSession(path, saved); err != nil {
+		t.Fatal(err)
+	}
+	got, gotPath, err := resolveSession(saved.ID)
+	if err != nil || gotPath != path || got.Book != book {
+		t.Fatalf("resolveSession(%q) = %q, %q, %v", saved.ID, got.Book, gotPath, err)
+	}
+	if err := os.WriteFile(book, []byte("new edition with more text"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := resolveSession(saved.ID); err == nil || !strings.Contains(err.Error(), "has changed") {
+		t.Fatalf("resolveSession for changed book = %v, want changed-book error", err)
 	}
 }

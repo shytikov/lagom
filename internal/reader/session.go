@@ -63,8 +63,7 @@ func SessionPath(path string) (string, error) {
 	return filepath.Join(dir, hex.EncodeToString(sum[:])+".json"), nil
 }
 
-// CacheDir returns the lagom directory under the user's cache dir.
-func CacheDir() (string, error) {
+func cacheDir() (string, error) {
 	cacheDir, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
@@ -73,7 +72,7 @@ func CacheDir() (string, error) {
 }
 
 func sessionsDir() (string, error) {
-	dir, err := CacheDir()
+	dir, err := cacheDir()
 	if err != nil {
 		return "", err
 	}
@@ -172,16 +171,48 @@ func SaveSession(path string, session Session) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	return writeCacheFile(path, data)
+}
+
+// LastBookPath returns the most recently opened book if it is still available.
+func LastBookPath() string {
+	dir, err := cacheDir()
+	if err != nil {
+		return ""
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "last-book"))
+	if err != nil {
+		return ""
+	}
+	path := string(data)
+	if path == "-" {
+		return ""
+	}
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	return path
+}
+
+// RememberBook records an absolute book path for the next launch.
+func RememberBook(path string) {
+	if dir, err := cacheDir(); err == nil {
+		_ = writeCacheFile(filepath.Join(dir, "last-book"), []byte(path))
+	}
+}
+
+func writeCacheFile(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".session-*")
+	tmp, err := os.CreateTemp(dir, ".lagom-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
 	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Close(); err != nil {
