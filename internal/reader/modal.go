@@ -76,6 +76,33 @@ func renderModalBox(body []string) []string {
 	return strings.Split(box, "\n")
 }
 
+// overlayBox replaces the cells under each box row. If a box edge
+// crosses a wide grapheme, pad its uncovered cells to keep the row aligned.
+func overlayBox(rows, box []string, at rect) []string {
+	right := at.x + at.width
+	for i, line := range box {
+		if at.y+i >= len(rows) {
+			break
+		}
+		row := rows[at.y+i]
+		left := ansi.Cut(row, 0, at.x)
+		if gap := at.x - ansi.StringWidth(left); gap > 0 {
+			left += strings.Repeat(" ", gap)
+		}
+
+		var tail string
+		if rowWidth := ansi.StringWidth(row); rowWidth > right {
+			tail = ansi.TruncateLeft(row, right, "")
+			if overlap := right + ansi.StringWidth(tail) - rowWidth; overlap > 0 {
+				_, width := ansi.FirstGraphemeCluster(ansi.Strip(tail), ansi.GraphemeWidth)
+				tail = strings.Repeat(" ", max(0, width-overlap)) + ansi.TruncateLeft(tail, width, "")
+			}
+		}
+		rows[at.y+i] = left + line + tail
+	}
+	return rows
+}
+
 // contains reports whether (x, y) is inside the box.
 func (b rect) contains(x, y int) bool {
 	return x >= b.x && x < b.x+b.width && y >= b.y && y < b.y+b.height

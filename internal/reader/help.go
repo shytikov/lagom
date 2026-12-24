@@ -132,24 +132,3 @@ func (r Model) helpBox() []string {
 func (r Model) overlayHelp(rows []string) []string {
 	return overlayBox(rows, r.helpBox(), r.helpBoxRect())
 }
-
-// overlayBox splices box lines over rows at the given frame position,
-// replacing the cells underneath.
-func overlayBox(rows, box []string, at rect) []string {
-	for i, line := range box {
-		if at.y+i >= len(rows) {
-			break
-		}
-		row := rows[at.y+i]
-		left := ansi.Cut(row, 0, at.x)
-		if gap := at.x - ansi.StringWidth(left); gap > 0 {
-			left += strings.Repeat(" ", gap)
-		}
-		tail := ""
-		if ansi.StringWidth(row) > at.x+at.width {
-			tail = ansi.Cut(row, at.x+at.width, 1<<30)
-		}
-		rows[at.y+i] = left + line + tail
-	}
-	return rows
-}
