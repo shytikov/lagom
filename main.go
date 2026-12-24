@@ -198,11 +198,10 @@ func rememberBook(path string) {
 }
 
 func lastBookFile() string {
-	cacheDir, err := os.UserCacheDir()
-	if err != nil {
-		return filepath.Join(os.TempDir(), "lagom-last-book")
+	if dir, err := reader.CacheDir(); err == nil {
+		return filepath.Join(dir, "last-book")
 	}
-	return filepath.Join(cacheDir, "lagom", "last-book")
+	return filepath.Join(os.TempDir(), "lagom-last-book")
 }
 
 // openBook loads an EPUB file, or reads all of stdin when source is "-".
@@ -220,8 +219,7 @@ func openBook(source string, stdin io.Reader) (epub.Book, error) {
 	if len(data) > maxStandardInputSize {
 		return epub.Book{}, fmt.Errorf("standard input exceeds %d MiB", maxStandardInputSize>>20)
 	}
-	input := strings.ReplaceAll(string(data), "\r\n", "\n")
-	input = strings.ReplaceAll(input, "\r", "\n")
+	input := strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(string(data))
 	text := strings.Map(func(r rune) rune {
 		switch {
 		case r == '\n':

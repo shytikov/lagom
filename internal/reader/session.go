@@ -63,12 +63,21 @@ func SessionPath(path string) (string, error) {
 	return filepath.Join(dir, hex.EncodeToString(sum[:])+".json"), nil
 }
 
-func sessionsDir() (string, error) {
+// CacheDir returns the lagom directory under the user's cache dir.
+func CacheDir() (string, error) {
 	cacheDir, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(cacheDir, "lagom", "sessions"), nil
+	return filepath.Join(cacheDir, "lagom"), nil
+}
+
+func sessionsDir() (string, error) {
+	dir, err := CacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "sessions"), nil
 }
 
 // SessionID returns the short ID for the session file at path: the
