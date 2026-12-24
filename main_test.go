@@ -6,6 +6,25 @@ import (
 	"testing"
 )
 
+func TestResumeHintMatchesPiStyle(t *testing.T) {
+	want := "To resume this session:\nlagom -session 12121212"
+	if got := resumeHint("/cache/lagom/sessions/12121212abcdef.json"); got != want {
+		t.Fatalf("resumeHint = %q, want %q", got, want)
+	}
+	if got := resumeHint(""); got != "" {
+		t.Fatalf("resumeHint without a session path = %q, want empty", got)
+	}
+	if got := resumeHint("/cache/lagom/sessions/session.json"); got != "" {
+		t.Fatalf("resumeHint without a usable ID = %q, want empty", got)
+	}
+}
+
+func TestSessionBookPathRejectsUnknownID(t *testing.T) {
+	if _, err := sessionBookPath("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
+		t.Fatalf("sessionBookPath error = %v, want no-saved-session error", err)
+	}
+}
+
 func TestOpenBookReadsStandardInputAsPlainText(t *testing.T) {
 	book, err := openBook("-", strings.NewReader("  First line.\r\n\r\nSecond\tline.\x00  "))
 	if err != nil {

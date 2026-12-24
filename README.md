@@ -44,11 +44,13 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 | `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). |
 | `-token-runes N` | `5` | Average target runes per simulated token (at least 1). |
 | `-instant` | off | Show each page immediately, without the simulated streaming delay. Navigation and history still work; it behaves like a plain pager. |
+| `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
 | `-h`, `-help` | — | Show usage. |
 
 ```sh
 lagom -speed 50 -token-runes 3 "path/to/book.epub"
 lagom -instant "path/to/book.epub"
+lagom -session 12121212
 ```
 
 ### EPUBs
@@ -127,7 +129,7 @@ Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, somet
 ## Limitations
 
 - DRM-free EPUBs only; encrypted books won't open.
-- No bookmarks, search, table-of-contents navigation, or saved reading position.
+- No bookmarks, search, or table-of-contents navigation. (Reading position is saved per book; resume it with `lagom -session <id>` or plain `lagom`.)
 - Stdin input is capped at 32 MiB and loses EPUB metadata and heading formatting.
 
 ## Development
