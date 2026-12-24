@@ -76,8 +76,7 @@ func (r *Model) startStream() tea.Cmd {
 // streamTick schedules a tick for the current stream ID. The ID is
 // captured now so a later stream does not adopt this tick.
 func (r *Model) streamTick(delay time.Duration) tea.Cmd {
-	id := r.streamID
-	return tea.Tick(delay, func(time.Time) tea.Msg { return streamTickMsg(id) })
+	return tick(delay, streamTickMsg(r.streamID))
 }
 
 // advanceStream reveals the bytes planned by the previous planStreamBurst

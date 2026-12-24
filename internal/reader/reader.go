@@ -70,6 +70,11 @@ type Model struct {
 
 type resizeDebounceMsg uint64
 
+// tick schedules msg after delay.
+func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
+	return tea.Tick(delay, func(time.Time) tea.Msg { return msg })
+}
+
 // maxCachedWidths bounds the per-width wrapped-paragraph cache; an entry
 // is evicted at random when a new width arrives at capacity.
 const maxCachedWidths = 3
@@ -147,7 +152,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.pendingWidth, r.pendingHeight = msg.Width, msg.Height
 			r.resizeID++
 			id := r.resizeID
-			return r, tea.Tick(80*time.Millisecond, func(time.Time) tea.Msg { return resizeDebounceMsg(id) })
+			return r, tick(80*time.Millisecond, resizeDebounceMsg(id))
 		}
 		cmd := r.applyResize(msg.Width, msg.Height)
 		return r, cmd
