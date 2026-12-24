@@ -9,19 +9,17 @@ import (
 )
 
 // readingTurn is one archived page: the text as shown when the reader
-// moved on, plus the pace and progress snapshot taken at that moment.
-// text is a slice of its section's text, so start and headings align
-// with section offsets.
+// moved on, plus the pace snapshot taken at that moment. text is a
+// slice of its section's text, so start and headings align with
+// section offsets.
 type readingTurn struct {
-	startedAt   time.Time
-	text        string
-	start       int // The offset of text in its section, shared with the heading spans.
-	section     int
-	headings    []epub.Heading
-	words       int
-	readPercent int
-	elapsed     time.Duration
-	finishIn    time.Duration
+	startedAt time.Time
+	text      string
+	start     int // The offset of text in its section, shared with the heading spans.
+	section   int
+	headings  []epub.Heading
+	elapsed   time.Duration
+	finishIn  time.Duration
 }
 
 // visibleSpan returns the union of the text seen in this turn and the
@@ -58,11 +56,12 @@ func (r *Model) layoutHistory() {
 	}
 }
 
-// archiveTurnRows appends a turn's text and stats at the current frame width.
+// archiveTurnRows appends a turn's text and ETA receipt at the
+// current frame width.
 func (r Model) archiveTurnRows(rows []string, turn readingTurn) []string {
 	width := r.frameWidth()
 	rows = appendArchivedTurn(rows, turn, width)
-	return appendTurnStats(rows, turn, width)
+	return appendTurnETA(rows, turn, width)
 }
 
 // historyWindow returns the first visible row index and the bottommost

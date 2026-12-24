@@ -24,11 +24,14 @@ type Model struct {
 	sectionStarts []int
 	sectionWords  []int
 	wordEnds      [][]int
-	totalWords    int
 	current       int
 	pageAnchor    int
 
 	turnAt time.Time
+	// revealedAt is when the current page was fully revealed. Pace is
+	// measured from here, not from turnAt, so streaming time does not
+	// inflate the reading rate.
+	revealedAt time.Time
 
 	revealed     int // Byte offset in the current section.
 	streaming    bool
@@ -125,7 +128,6 @@ func newModel(book epub.Book, tokenRunes, speed int, instant bool, restore *Sess
 		sectionStarts:  sectionStarts,
 		sectionWords:   sectionWords,
 		wordEnds:       wordEnds,
-		totalWords:     sectionWords[len(sectionWords)-1],
 	}
 }
 
@@ -373,32 +375,38 @@ func (r *Model) resize(width, height int) tea.Cmd {
 }
 
 // quickTurn flips to a page without streaming: it finishes any current
-// stream first and reveals the target page in full.
+// stream first and reveals the target page in full. Pace is recorded
+// only when the stream had already finished, so a mid-stream flip
+// does not read as an instant page.
 func (r *Model) quickTurn(delta int) {
 	target := r.current + delta
 	if !r.fits() || target < 0 || target >= len(r.pages) {
 		return
 	}
-	if r.streaming {
+	wasStreaming := r.streaming
+	if wasStreaming {
 		r.finishStream()
 	}
-	r.turnPage(target, time.Now())
+	r.turnPage(target, time.Now(), wasStreaming)
 	r.finishStream()
 	r.anchorStreamView()
 	r.saveSession()
 }
 
 // stagePage turns to a page and starts streaming it, finishing any
-// current stream first.
+// current stream first. Pace is recorded only when the stream had
+// already finished, so a mid-stream flip does not read as an instant
+// page.
 func (r *Model) stagePage(delta int) tea.Cmd {
 	target := r.current + delta
 	if !r.fits() || target < 0 || target >= len(r.pages) {
 		return nil
 	}
-	if r.streaming {
+	wasStreaming := r.streaming
+	if wasStreaming {
 		r.finishStream()
 	}
-	r.turnPage(target, time.Now())
+	r.turnPage(target, time.Now(), wasStreaming)
 	cmd := r.startStream()
 	r.saveSession()
 	return cmd
@@ -408,13 +416,17 @@ func (r *Model) stagePage(delta int) tea.Cmd {
 // page. Pace is recorded only for forward turns from a finished stream,
 // so rewinds and mid-stream skips do not distort the estimate. It also
 // snapshots this turn's ETA from the updated pace.
-func (r *Model) turnPage(target int, submittedAt time.Time) {
+func (r *Model) turnPage(target int, submittedAt time.Time, wasStreaming bool) {
 	// Archive only the text shown before the reader moved on.
 	turn := r.currentTurn()
-	turn.words = countWords(turn.text)
-	turn.readPercent = r.progressAtTurn(turn)
-	turn.elapsed = submittedAt.Sub(turn.startedAt)
-	if target > r.current && !r.streaming {
+	// Pace counts only time spent with the page fully revealed: the
+	// stream's own duration must not read as fast reading.
+	from := turn.startedAt
+	if !r.revealedAt.IsZero() {
+		from = r.revealedAt
+	}
+	turn.elapsed = submittedAt.Sub(from)
+	if target > r.current && !wasStreaming {
 		// Update the cumulative weighted pace before snapshotting this turn's ETA.
 		r.pace.record(turn.text, turn.elapsed)
 		turn.finishIn = r.projectedFinish(turn)
@@ -463,26 +475,18 @@ func percentOf(read, total int) int {
 	return int(int64(read) * 100 / int64(total))
 }
 
-// progressAtTurn is the percentage of book text covered by the end of
-// the turn, measured in byte offsets across all sections.
-func (r Model) progressAtTurn(turn readingTurn) int {
-	if turn.section < 0 || turn.section >= len(r.book.Sections) {
-		return 0
-	}
-	read := r.sectionStarts[turn.section] + turnEnd(r.book.Sections[turn.section].Text, turn)
-	return percentOf(read, r.sectionStarts[len(r.book.Sections)])
-}
-
-// projectedFinish estimates the remaining reading time from the
-// cumulative pace, returning 0 when no pace sample exists yet.
+// projectedFinish estimates the time left in the turn's chapter
+// (section) from the cumulative pace, returning 0 when no pace sample
+// exists yet. Words in earlier sections do not count: the receipt is
+// about finishing the current chapter, not the book.
 func (r Model) projectedFinish(turn readingTurn) time.Duration {
 	wpm := r.pace.wordsPerMinute()
 	if wpm == 0 || turn.section < 0 || turn.section >= len(r.book.Sections) {
 		return 0
 	}
 	section := r.book.Sections[turn.section].Text
-	read := r.sectionWords[turn.section] + r.wordCountAt(turn.section, turnEnd(section, turn))
-	remaining := max(0, r.totalWords-read)
+	read := r.wordCountAt(turn.section, turnEnd(section, turn))
+	remaining := max(0, r.sectionWords[turn.section+1]-r.sectionWords[turn.section]-read)
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
 }
 

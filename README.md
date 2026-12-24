@@ -122,7 +122,7 @@ While the panel is open, page-turn keys are inert:
 
 Pages group complete paragraphs into replies of about 155 words, ending at the first paragraph boundary that reaches that target. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
 
-When you move forward, history drops a little receipt after the previous passage: how far through the book you are and an estimated time left at your average pace. Streaming and pauses count toward the estimate; rewinds don't.
+When you move forward, history drops a little receipt after the previous passage: an estimated time left in the current chapter at your average pace. The estimate is measured from when each page was fully revealed, so streaming time does not count as reading; pauses do. Rewinds don't.
 
 Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. A simulated token aims for five Unicode code points on average, with varied lengths; spaces and punctuation each get their own token.
 

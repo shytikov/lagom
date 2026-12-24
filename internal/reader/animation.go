@@ -62,6 +62,7 @@ func (r *Model) startStream() tea.Cmd {
 	r.streamJitter = 0
 	if r.instant {
 		r.revealed = r.pages[r.current].end()
+		r.revealedAt = time.Now()
 		r.streaming = false
 		r.anchorStreamView()
 		return nil
@@ -218,10 +219,12 @@ func variableTokenRunes(targetRunes, availableRunes int, rng randomSource) int {
 	return minimum + rng.IntN(maximum-minimum+1)
 }
 
-// finishStream reveals the whole current page and stops ticking.
+// finishStream reveals the whole current page and stops ticking,
+// stamping revealedAt so pace measures reading, not streaming.
 func (r *Model) finishStream() {
 	if r.current >= 0 && r.current < len(r.pages) {
 		r.revealed = r.pages[r.current].end()
+		r.revealedAt = time.Now()
 	}
 	r.streaming = false
 }

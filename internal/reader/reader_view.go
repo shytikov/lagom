@@ -385,18 +385,13 @@ func appendArchivedTurn(rows []string, turn readingTurn, width int) []string {
 	return append(rows, "")
 }
 
-// appendTurnStats appends the "N% read" receipt for a turn, with an
-// ETA when one was projected. Turns with no words or no elapsed time
-// get no receipt.
-func appendTurnStats(rows []string, turn readingTurn, width int) []string {
-	if turn.words == 0 || turn.elapsed <= 0 {
+// appendTurnETA appends the "chapter in ~…" receipt for a turn when
+// an ETA was projected. Turns without one get no receipt.
+func appendTurnETA(rows []string, turn readingTurn, width int) []string {
+	if turn.finishIn <= 0 {
 		return rows
 	}
-	parts := []string{fmt.Sprintf("%d%% read", turn.readPercent)}
-	if turn.finishIn > 0 {
-		parts = append(parts, "finish in ~"+relativeDuration(turn.finishIn))
-	}
-	summary := strings.Join(parts, " · ")
+	summary := "chapter in ~" + relativeDuration(turn.finishIn)
 	for i, line := range wrapLines(summary, width-4) {
 		prefix := "     "
 		if i == 0 {
