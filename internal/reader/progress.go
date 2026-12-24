@@ -44,18 +44,17 @@ func percentOf(read, total int) int {
 	return int(int64(read) * 100 / int64(total))
 }
 
-// projectedFinish estimates the time left in the turn's chapter
-// (section) from the cumulative pace, returning 0 when no pace sample
-// exists yet. Words in earlier sections do not count: the receipt is
-// about finishing the current chapter, not the book.
+// projectedFinish estimates the time left in the book from the cumulative
+// reading pace and the end of the completed turn.
 func (r Model) projectedFinish(turn readingTurn) time.Duration {
 	wpm := r.pace.wordsPerMinute()
 	if wpm == 0 || turn.section < 0 || turn.section >= len(r.book.Sections) {
 		return 0
 	}
 	section := r.book.Sections[turn.section].Text
-	read := r.wordCountAt(turn.section, turnEnd(section, turn))
-	remaining := max(0, r.sectionWords[turn.section+1]-r.sectionWords[turn.section]-read)
+	end := min(len(section), turn.start+len(turn.text))
+	read := r.sectionWords[turn.section] + r.wordCountAt(turn.section, end)
+	remaining := r.sectionWords[len(r.book.Sections)] - read
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
 }
 
@@ -88,12 +87,6 @@ func (r Model) wordCountAt(section, end int) int {
 func (r *Model) resetSeen() {
 	start := r.pages[r.current].start()
 	r.seen = textLine{start: start, end: start}
-}
-
-// turnEnd is the byte offset just after a turn's archived text,
-// clamped to its section.
-func turnEnd(sectionText string, turn readingTurn) int {
-	return min(len(sectionText), turn.start+len(turn.text))
 }
 
 // wordCountRange counts words in the half-open byte range [start, end).

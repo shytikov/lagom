@@ -183,13 +183,13 @@ func appendArchivedTurn(rows []string, turn readingTurn, width int) []string {
 	return append(rows, "")
 }
 
-// appendTurnETA appends the "chapter in ~…" receipt for a turn when
+// appendTurnETA appends the "book in ~…" receipt for a turn when
 // an ETA was projected. Turns without one get no receipt.
 func appendTurnETA(rows []string, turn readingTurn, width int) []string {
 	if turn.finishIn <= 0 {
 		return rows
 	}
-	summary := "chapter in ~" + relativeDuration(turn.finishIn)
+	summary := "book in ~" + relativeDuration(turn.finishIn)
 	for i, line := range wrapLines(summary, width-4) {
 		prefix := "     "
 		if i == 0 {

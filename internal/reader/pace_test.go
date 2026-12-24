@@ -38,21 +38,21 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	model.finishStream()
 	model.revealedAt = start
 
-	// First page: 100 words in 30 seconds. The ETA is for the rest of
-	// the chapter (200 words), not the book (300 words).
+	// After 100 words in 30 seconds, the book has 300 words left,
+	// including the 100 words in the following chapter.
 	model.turnPage(1, start.Add(30*time.Second), false)
 	model.finishStream()
 	model.revealedAt = start.Add(30 * time.Second)
 	if got := model.pace.wordsPerMinute(); got != 200 {
 		t.Fatalf("pace after 100 words in 30 seconds = %d wpm, want 200", got)
 	}
-	if got := model.history[0].finishIn; got != 60*time.Second {
-		t.Fatalf("chapter ETA after first page = %v, want 1m for 200 words at 200 wpm", got)
+	if got := model.history[0].finishIn; got != 90*time.Second {
+		t.Fatalf("book ETA after first page = %v, want 90s for 300 words at 200 wpm", got)
 	}
 	view := ansi.Strip(model.View().Content)
 	rows := strings.Split(view, "\n")
-	if !strings.Contains(view, "chapter in ~") || strings.Contains(rows[len(rows)-1], "wpm") {
-		t.Fatal("the history should show its chapter finish estimate, not the raw pace")
+	if !strings.Contains(view, "book in ~2m") || strings.Contains(rows[len(rows)-1], "wpm") {
+		t.Fatal("the history should show the rounded book ETA and the footer should stay free of pace metrics")
 	}
 
 	model.turnPage(2, start.Add(time.Minute), false)
@@ -61,8 +61,11 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	if got := model.pace.wordsPerMinute(); got != 200 {
 		t.Fatalf("pace after 200 words in one minute = %d wpm, want 200", got)
 	}
-	if got := model.history[1].finishIn; got != 30*time.Second {
-		t.Fatalf("chapter ETA after second page = %v, want 30s for 100 words at 200 wpm", got)
+	if got := model.history[1].finishIn; got != time.Minute {
+		t.Fatalf("book ETA after second page = %v, want 1m for 200 words at 200 wpm", got)
+	}
+	if got := model.projectedFinish(readingTurn{section: 1, text: para}); got != 0 {
+		t.Fatalf("book ETA after the final chapter = %v, want zero", got)
 	}
 	model.turnPage(1, start.Add(2*time.Minute), false)
 	model.startStream(model.instant)
