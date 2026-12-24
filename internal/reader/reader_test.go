@@ -300,28 +300,34 @@ func TestReadingPercentUsesTextProgress(t *testing.T) {
 	}
 }
 
-func TestSpeedControlsAtMinimumWidth(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("One word at a time.")}, 3, DefaultSpeed))
+func TestFooterShowsCurrentChapterNotSpeed(t *testing.T) {
+	book := epub.Book{Title: "Example", Sections: []epub.Section{
+		{Text: "Chapter One\n\nOne word at a time.", Headings: []epub.Heading{{Start: 0, End: len("Chapter One"), Level: 1}}},
+		{Text: "Second section."},
+	}}
+	model := tea.Model(New(book, 3, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
-	reading := model.(Model)
-	reading.rng = seededRandom(42)
-	model = reading
-	model, _ = model.Update(streamTickMsg(model.(Model).streamID))
-	if got := model.(Model).revealed; got < 2 || got > 4 {
-		t.Fatalf("first variable token revealed %d bytes, want 2 to 4", got)
-	}
-	for _, step := range []struct{ keys, rate string }{
-		{"", "50 tok/s"},
-		{"----------------", "1 tok/s"},
-		{"+++++++++", "150 tok/s"},
-		{"++", "150 tok/s"},
-		{"-", "100 tok/s"},
-	} {
-		model, _ = model.Update(textKey(step.keys))
+	footer := func() string {
 		rows := strings.Split(ansi.Strip(model.View().Content), "\n")
-		footer := rows[len(rows)-1]
-		if !strings.Contains(footer, step.rate) || ansi.StringWidth(footer) > minWidth {
-			t.Fatalf("footer = %q, want rate %q within %d columns", footer, step.rate, minWidth)
-		}
+		return rows[len(rows)-1]
+	}
+	if got := footer(); !strings.Contains(got, "Chapter One") || strings.Contains(got, "tok/s") || strings.Contains(got, "lagom") {
+		t.Fatalf("footer = %q, want current chapter heading and no speed", got)
+	}
+	// Speed changes must not leak into the footer.
+	model, _ = model.Update(textKey("+++++++++"))
+	if got := footer(); !strings.Contains(got, "Chapter One") || ansi.StringWidth(got) > minWidth {
+		t.Fatalf("footer after speed change = %q, want Chapter One within %d columns", got, minWidth)
+	}
+	if got := model.(Model).chapterLabel(); got != "Chapter One" {
+		t.Fatalf("chapterLabel = %q, want Chapter One", got)
+	}
+}
+
+func TestChapterLabelFallsBackToSectionNumber(t *testing.T) {
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("One.", "Two.")}, DefaultTokenRunes, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if got := model.(Model).chapterLabel(); got != "Chapter 1 of 2" {
+		t.Fatalf("chapterLabel = %q, want Chapter 1 of 2", got)
 	}
 }

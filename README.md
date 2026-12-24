@@ -89,7 +89,7 @@ The same keys do different things depending on where you are. The panel itself i
 | **?** | Open or close the shortcuts panel |
 | **q**, **Ctrl+C** | Quit |
 
-The composer shows the title and author, because even a fake agent needs to know what it's reading. The footer shows the selected stream speed in tokens per second.
+The composer shows the title and author, because even a fake agent needs to know what it's reading. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
 ### Scrolled through history
 

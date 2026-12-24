@@ -119,20 +119,37 @@ func renderRows(rows []string) string {
 	return strings.Join(rows, "\n")
 }
 
-// footer shows the current streaming speed on the left and the most
-// useful next action on the right, right-aligned within width.
+// footer shows the current chapter on the left and the most useful
+// next action on the right, right-aligned within width.
 func (r Model) footer(width int) string {
-	status := fmt.Sprintf("%d tok/s", r.speed)
-	if r.instant {
-		status = "instant"
-	}
-	if width >= 40 {
-		status = "lagom · " + status
-	}
+	status := ansi.Truncate(r.chapterLabel(), max(0, width-2), "…")
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
 	return dim.Render(status) + strings.Repeat(" ", gap) + faint.Render(controls)
+}
+
+// chapterLabel names the chapter on the current page: its first
+// heading, or "Chapter N of M" when the section has no heading.
+// It returns "" before pagination.
+func (r Model) chapterLabel() string {
+	if r.current < 0 || r.current >= len(r.pages) {
+		return ""
+	}
+	sectionIndex := r.pages[r.current].section
+	if sectionIndex < 0 || sectionIndex >= len(r.book.Sections) {
+		return ""
+	}
+	section := r.book.Sections[sectionIndex]
+	if len(section.Headings) > 0 {
+		heading := section.Headings[0]
+		if heading.Start >= 0 && heading.End > heading.Start && heading.End <= len(section.Text) {
+			if label := strings.TrimSpace(section.Text[heading.Start:heading.End]); label != "" {
+				return label
+			}
+		}
+	}
+	return fmt.Sprintf("Chapter %d of %d", sectionIndex+1, len(r.book.Sections))
 }
 
 // controls picks the longest hint that fits width for the current state,
