@@ -50,9 +50,8 @@ func (r *Model) startStream(revealImmediately bool) tea.Cmd {
 		r.streaming = false
 		return nil
 	}
-	r.pageAnchor = r.pages[r.current].start()
 	r.resetSeen()
-	r.revealed = r.pageAnchor
+	r.revealed = r.seen.start
 	r.streamID++
 	r.workFrame = 0
 	r.streamTokens = 1

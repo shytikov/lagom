@@ -46,7 +46,7 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 | `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
 | `-h`, `-help` | — | Show usage. |
 
-Lagom remembers each book’s streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.
+When you resume, Lagom replays the saved page at your saved streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.
 
 ```sh
 lagom -speed 50 "path/to/book.epub"

@@ -23,10 +23,8 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		if len(r.pages) == 0 {
 			return nil
 		}
-		if r.restoreSession() {
-			r.anchorStreamView()
-			return nil
-		}
+		r.pageAnchor = r.pages[0].start()
+		r.restoreSession()
 		return r.startStream(false)
 	}
 	if wasFit && oldWidth == width && oldHeight == height {

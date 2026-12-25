@@ -19,7 +19,7 @@ func sessionBook() epub.Book {
 		strings.Repeat(paragraph+"\n\n", 12), "Second chapter.")}
 }
 
-func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
+func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
 	model := tea.Model(New(book, Session{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
@@ -29,23 +29,21 @@ func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 	if r.current != 2 {
 		t.Fatalf("expected to be on page 2, got %d", r.current)
 	}
+	r.finishStream()
 	session := r.Session()
 	if session.Version != sessionVersion || session.Section != 0 || session.Anchor != r.pages[2].start() {
 		t.Fatalf("snapshot should record page 2's anchor, got %+v", session)
 	}
 
-	restored := tea.Model(New(book, session, DefaultSpeed))
-	restored, _ = restored.Update(tea.WindowSizeMsg{Width: 40, Height: 12})
+	restored, cmd := New(book, session, session.Speed).Update(tea.WindowSizeMsg{Width: 40, Height: 12})
 	got := restored.(Model)
-	if got.streaming {
-		t.Fatal("restored page should not be streaming")
+	page := got.pages[got.current]
+	if got.current == 0 || page.section != session.Section || got.pageAnchor != session.Anchor ||
+		page.start() > session.Anchor || page.end() < session.Anchor {
+		t.Fatalf("replayed page should contain the saved position, got page %d at offset %d", got.current, got.pageAnchor)
 	}
-	if got.pages[got.current].start() > session.Anchor || got.revealed != session.Revealed {
-		t.Fatalf("restored page should start at or before the anchor and show the saved offset, current=%d anchor=%d revealed=%d",
-			got.current, session.Anchor, got.revealed)
-	}
-	if got.current == 0 {
-		t.Fatal("restore should not restart at the first page")
+	if cmd == nil || !got.streaming || got.revealed != page.start() || got.speed != session.Speed {
+		t.Fatalf("restored page should stream from its first line at %d tok/s, got offset %d and speed %d", session.Speed, got.revealed, got.speed)
 	}
 }
 
@@ -271,15 +269,18 @@ func TestSessionID(t *testing.T) {
 	}
 }
 
-func TestEnterFinishesPartiallyRestoredPage(t *testing.T) {
+func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
 	model := tea.Model(New(book, Session{
 		Version: sessionVersion, Revealed: len("First"),
 	}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
+	first := model.(Model)
+	model, _ = model.Update(streamTickMsg(first.streamID))
+	revealed := model.(Model).revealed
 	model = applyWindowSize(model, 60, 16)
-	if r := model.(Model); r.streaming || r.revealed != len("First") {
-		t.Fatalf("restored page should still be partially revealed, got offset %d", r.revealed)
+	if r := model.(Model); !r.streaming || revealed == 0 || r.revealed != revealed {
+		t.Fatalf("resize should preserve the in-progress replay at offset %d, got %d", revealed, r.revealed)
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if r := model.(Model); r.current != 0 || r.revealed != len("First page.") {
