@@ -24,9 +24,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		if len(r.pages) == 0 {
 			return nil
 		}
-		restored := r.restoreSession(r.pendingRestore)
-		r.pendingRestore = nil
-		if restored {
+		if r.restoreSession() {
 			r.anchorStreamView()
 			return nil
 		}

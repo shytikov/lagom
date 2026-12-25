@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
 )
 
@@ -25,7 +26,7 @@ func TestResumeHintMatchesPiStyle(t *testing.T) {
 }
 
 func TestResolveSessionRejectsUnknownID(t *testing.T) {
-	if _, _, err := resolveSession("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
+	if _, err := resolveSession("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
 		t.Fatalf("resolveSession error = %v, want no-saved-session error", err)
 	}
 }
@@ -95,18 +96,49 @@ func TestResolveSessionRejectsChangedBook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved := reader.New(reader.Config{BookPath: book, SessionPath: path}).Session()
+	saved := reader.New(epub.Book{}, reader.Session{Book: book, CachePath: path}, reader.DefaultSpeed).Session()
 	if err := reader.SaveSession(path, saved); err != nil {
 		t.Fatal(err)
 	}
-	got, gotPath, err := resolveSession(saved.ID)
-	if err != nil || gotPath != path || got.Book != book {
-		t.Fatalf("resolveSession(%q) = %q, %q, %v", saved.ID, got.Book, gotPath, err)
+	got, err := resolveSession(saved.ID)
+	if err != nil || got.CachePath != path || got.Book != book {
+		t.Fatalf("resolveSession(%q) = %q, %q, %v", saved.ID, got.Book, got.CachePath, err)
 	}
 	if err := os.WriteFile(book, []byte("new edition with more text"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := resolveSession(saved.ID); err == nil || !strings.Contains(err.Error(), "has changed") {
+	if _, err := resolveSession(saved.ID); err == nil || !strings.Contains(err.Error(), "has changed") {
 		t.Fatalf("resolveSession for changed book = %v, want changed-book error", err)
+	}
+}
+
+func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
+	book := filepath.Join(isolateCache(t), "book.epub")
+	if err := os.WriteFile(book, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	fresh := sessionForBook(book)
+	if fresh.CachePath == "" || fresh.Book != book || fresh.Version != 0 {
+		t.Fatalf("fresh session should identify the book and its cache file, got %+v", fresh)
+	}
+	saved := reader.New(epub.Book{}, fresh, 75).Session()
+	saved.Anchor, saved.Revealed = 42, 99
+
+	// Older saves may omit the source path.
+	saved.Book = ""
+	if err := reader.SaveSession(fresh.CachePath, saved); err != nil {
+		t.Fatal(err)
+	}
+	loaded := sessionForBook(book)
+	if loaded.Book != book || loaded.CachePath != fresh.CachePath || loaded.Speed != 75 || loaded.Revealed != 99 {
+		t.Fatalf("legacy session lost the book path, position, or speed: %+v", loaded)
+	}
+
+	saved.Book = filepath.Join(filepath.Dir(book), "other.epub")
+	if err := reader.SaveSession(fresh.CachePath, saved); err != nil {
+		t.Fatal(err)
+	}
+	if got := sessionForBook(book); got != fresh {
+		t.Fatalf("session for a different book should fall back to a fresh session, got %+v", got)
 	}
 }

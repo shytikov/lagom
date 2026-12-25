@@ -10,7 +10,8 @@ import (
 // book path and session ID so the saved file can reopen the book by ID.
 func (r Model) Session() Session {
 	session := Session{
-		Version: sessionVersion, ID: SessionID(r.sessionPath), Book: r.bookPath,
+		Version: sessionVersion, ID: SessionID(r.session.CachePath), Book: r.session.Book,
+		CachePath: r.session.CachePath,
 		Speed:     r.speed,
 		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
 	}
@@ -27,19 +28,15 @@ func (r Model) Session() Session {
 // PersistSession saves the current position when a page has been laid out.
 func (r Model) PersistSession() bool {
 	_, ready := r.currentSection()
-	return ready && r.sessionPath != "" && SaveSession(r.sessionPath, r.Session()) == nil
+	return ready && r.session.CachePath != "" && SaveSession(r.session.CachePath, r.Session()) == nil
 }
 
 // restoreSession positions the model at the saved offset, revealing the
 // saved text without streaming. It reports false for a session that does
 // not fit this book, leaving the caller to start at the first page.
-func (r *Model) restoreSession(session *Session) bool {
-	if session == nil || session.Version != sessionVersion ||
-		session.Section < 0 || session.Section >= len(r.book.Sections) {
-		return false
-	}
-	// A session stamped for a different book must not restore into this one.
-	if session.Book != "" && r.bookPath != "" && session.Book != r.bookPath {
+func (r *Model) restoreSession() bool {
+	session := r.session
+	if session.Version != sessionVersion || session.Section < 0 || session.Section >= len(r.book.Sections) {
 		return false
 	}
 	index := r.pageContaining(session.Section, session.Anchor)

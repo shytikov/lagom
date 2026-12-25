@@ -59,9 +59,7 @@ type Model struct {
 	confirmQuit    bool // Quit confirmation dialog is open.
 	search         bookSearch
 
-	pendingRestore *Session // Consumed by the first resize.
-	sessionPath    string   // Cache file to write on page turns; "" disables saving.
-	bookPath       string   // Absolute path of the book, stamped into saved sessions; "" unknown.
+	session Session
 
 	pendingWidth, pendingHeight int
 	resizeID                    uint64
@@ -78,26 +76,13 @@ func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
 // is evicted at random when a new width arrives at capacity.
 const maxCachedWidths = 3
 
-// Config carries the construction inputs for a reader. It is consumed
-// once by New; mutable runtime state such as the current speed stays
-// on Model, and Restore is a one-shot snapshot consumed on first resize.
-// A speed outside MinSpeed through MaxSpeed selects instant mode.
-type Config struct {
-	Book        epub.Book
-	BookPath    string   // Absolute path, stamped into saved sessions; "" unknown.
-	Speed       int      // Starting stream speed in tokens per second.
-	Restore     *Session // Saved position to restore on first resize; nil starts at the first page.
-	SessionPath string   // Cache file written on page turns; "" disables saving.
-}
-
-// New starts with the first page when the terminal reports its size.
-// It precomputes book-wide byte and word offsets so progress and pace
-// lookups are binary searches instead of recounts.
-func New(cfg Config) Model {
-	if cfg.Speed < MinSpeed || cfg.Speed > MaxSpeed {
-		cfg.Speed = InstantSpeed
+// New starts with the session's saved position or the first page when
+// the terminal reports its size. A speed outside MinSpeed through
+// MaxSpeed selects instant mode.
+func New(book epub.Book, session Session, speed int) Model {
+	if speed < MinSpeed || speed > MaxSpeed {
+		speed = InstantSpeed
 	}
-	book := cfg.Book
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
 	wordEnds := make([][]int, len(book.Sections))
@@ -107,20 +92,18 @@ func New(cfg Config) Model {
 		sectionWords[i+1] = sectionWords[i] + len(wordEnds[i])
 	}
 	return Model{
-		book:           book,
-		wrapped:        make(map[int][][]wrappedParagraph),
-		rng:            rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		speed:          cfg.Speed,
-		historyTop:     -1,
-		liveCache:      &liveTurnCache{},
-		helpOffset:     -1,
-		tocOffset:      -1,
-		pendingRestore: cfg.Restore,
-		sessionPath:    cfg.SessionPath,
-		bookPath:       cfg.BookPath,
-		sectionStarts:  sectionStarts,
-		sectionWords:   sectionWords,
-		wordEnds:       wordEnds,
+		book:          book,
+		wrapped:       make(map[int][][]wrappedParagraph),
+		rng:           rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		speed:         speed,
+		historyTop:    -1,
+		liveCache:     &liveTurnCache{},
+		helpOffset:    -1,
+		tocOffset:     -1,
+		session:       session,
+		sectionStarts: sectionStarts,
+		sectionWords:  sectionWords,
+		wordEnds:      wordEnds,
 	}
 }
 

@@ -39,6 +39,7 @@ type Session struct {
 	PaceWords   int           `json:"paceWords"`
 	PaceElapsed time.Duration `json:"paceElapsed"`
 	SavedAt     time.Time     `json:"savedAt"`
+	CachePath   string        `json:"-"` // Empty for sessions without a save file.
 }
 
 // SessionPath returns the cache file for the book at path, keyed by the
@@ -111,42 +112,33 @@ func sessionStem(name string) (string, bool) {
 	return stem, len(stem) == 64 && isHex(stem)
 }
 
-// FindSession looks up a session by its user-facing ID, returning the
-// session and the file it was read from. A full 64-digit hash filename
-// is accepted as well. When several files share an ID prefix, the most
-// recently saved one wins. It reports false for an unknown, malformed,
-// or unreadable ID.
-func FindSession(id string) (Session, string, bool) {
+// FindSession looks up a saved session by its ID or full hash.
+// When several files share a prefix, the most recently saved one wins.
+func FindSession(id string) (Session, bool) {
 	id = strings.ToLower(strings.TrimSpace(id))
 	if id == "" || len(id) > 64 || !isHex(id) {
-		return Session{}, "", false
+		return Session{}, false
 	}
 	dir, err := sessionsDir()
 	if err != nil {
-		return Session{}, "", false
+		return Session{}, false
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return Session{}, "", false
+		return Session{}, false
 	}
 	var best Session
-	var bestPath string
 	for _, entry := range entries {
 		stem, ok := sessionStem(entry.Name())
 		if !ok || !strings.HasPrefix(stem, id) {
 			continue
 		}
-		path := filepath.Join(dir, entry.Name())
-		session, ok := LoadSession(path)
-		if !ok || (bestPath != "" && session.SavedAt.Before(best.SavedAt)) {
-			continue
+		session, ok := LoadSession(filepath.Join(dir, entry.Name()))
+		if ok && (best.CachePath == "" || !session.SavedAt.Before(best.SavedAt)) {
+			best = session
 		}
-		best, bestPath = session, path
 	}
-	if bestPath == "" {
-		return Session{}, "", false
-	}
-	return best, bestPath, true
+	return best, best.CachePath != ""
 }
 
 // LoadSession reads the session at path, reporting false for any missing,
@@ -160,6 +152,7 @@ func LoadSession(path string) (Session, bool) {
 	if err := json.Unmarshal(data, &session); err != nil || session.Version != sessionVersion {
 		return Session{}, false
 	}
+	session.CachePath = path
 	return session, true
 }
 

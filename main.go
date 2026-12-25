@@ -42,16 +42,16 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	}
 
 	resume := flagSet(flags, "session")
-	var source, sessionPath, bookPath string
-	var session *reader.Session
+	var source string
+	var session reader.Session
 	switch {
 	case resume && flags.NArg() == 0:
-		saved, path, err := resolveSession(*sessionID)
+		saved, err := resolveSession(*sessionID)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
 			return 1
 		}
-		source, bookPath, sessionPath, session = saved.Book, saved.Book, path, &saved
+		source, session = saved.Book, saved
 	case !resume && flags.NArg() == 1:
 		source = flags.Arg(0)
 	case !resume && flags.NArg() == 0:
@@ -61,19 +61,13 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		flags.Usage()
 		return 2
 	}
-	if source != "-" && session == nil {
-		var err error
-		bookPath, err = filepath.Abs(source)
+	if source != "-" && !resume {
+		bookPath, err := filepath.Abs(source)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
 			return 1
 		}
-		if path, err := reader.SessionPath(bookPath); err == nil {
-			sessionPath = path
-			if saved, ok := reader.LoadSession(path); ok {
-				session = &saved
-			}
-		}
+		session = sessionForBook(bookPath)
 	}
 
 	book, err := openBook(source, stdin)
@@ -81,23 +75,17 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
 		return 1
 	}
-	if bookPath != "" {
-		reader.RememberBook(bookPath)
+	if session.Book != "" {
+		reader.RememberBook(session.Book)
 	}
 	// Explicit flags take precedence over the saved playback settings.
-	if session != nil && !flagSet(flags, "speed") {
+	if session.Version != 0 && !flagSet(flags, "speed") {
 		*speed = session.Speed
 	}
 	if *instant {
 		*speed = reader.InstantSpeed
 	}
-	model := reader.New(reader.Config{
-		Book:        book,
-		BookPath:    bookPath,
-		Speed:       *speed,
-		Restore:     session,
-		SessionPath: sessionPath,
-	})
+	model := reader.New(book, session, *speed)
 	final, err := tea.NewProgram(model).Run()
 	finalModel, ok := final.(reader.Model)
 	sessionSaved := ok && finalModel.PersistSession()
@@ -106,7 +94,7 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		return 1
 	}
 	if sessionSaved {
-		fmt.Fprintln(stderr, resumeHint(sessionPath))
+		fmt.Fprintln(stderr, resumeHint(session.CachePath))
 	}
 	return 0
 }

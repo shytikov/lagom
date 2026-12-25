@@ -19,22 +19,38 @@ func resumeHint(sessionPath string) string {
 
 // resolveSession opens the requested save and checks that its book still
 // matches the edition used when the save was created.
-func resolveSession(id string) (reader.Session, string, error) {
-	session, path, ok := reader.FindSession(id)
+func resolveSession(id string) (reader.Session, error) {
+	session, ok := reader.FindSession(id)
 	if !ok {
-		return reader.Session{}, "", fmt.Errorf("no saved session with ID %q", id)
+		return reader.Session{}, fmt.Errorf("no saved session with ID %q", id)
 	}
 	if session.Book == "" {
-		return reader.Session{}, "", fmt.Errorf("session %q does not record a book (saved by an older version)", id)
+		return reader.Session{}, fmt.Errorf("session %q does not record a book (saved by an older version)", id)
 	}
 	currentPath, err := reader.SessionPath(session.Book)
 	if err != nil {
-		return reader.Session{}, "", fmt.Errorf("session %q book %q is no longer available: %w", id, session.Book, err)
+		return reader.Session{}, fmt.Errorf("session %q book %q is no longer available: %w", id, session.Book, err)
 	}
-	if currentPath != path {
-		return reader.Session{}, "", fmt.Errorf("session %q book %q has changed since this session was saved", id, session.Book)
+	if currentPath != session.CachePath {
+		return reader.Session{}, fmt.Errorf("session %q book %q has changed since this session was saved", id, session.Book)
 	}
-	return session, path, nil
+	return session, nil
+}
+
+// sessionForBook loads an existing position for the selected book or
+// prepares a fresh session with its source and cache paths.
+func sessionForBook(bookPath string) reader.Session {
+	session := reader.Session{Book: bookPath}
+	path, err := reader.SessionPath(bookPath)
+	if err != nil {
+		return session
+	}
+	if saved, ok := reader.LoadSession(path); ok && (saved.Book == "" || saved.Book == bookPath) {
+		saved.Book = bookPath
+		return saved
+	}
+	session.CachePath = path
+	return session
 }
 
 // flagSet reports whether the named flag was given explicitly.

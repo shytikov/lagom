@@ -11,7 +11,7 @@ import (
 )
 
 func TestQuitConfirmationDialog(t *testing.T) {
-	model := tea.Model(New(Config{Speed: DefaultSpeed, Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, Session{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, cmd := model.Update(textKey("q"))
 	if cmd != nil {
@@ -38,7 +38,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("a second q should confirm quitting")
 	}
 	// Ctrl+C also opens and confirms the dialog on the second press.
-	model = tea.Model(New(Config{Speed: DefaultSpeed, Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
+	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, Session{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	model, cmd = model.Update(ctrlC)
@@ -56,7 +56,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("clicking Stay should cancel the quit dialog")
 	}
 	// Reopen and confirm by clicking Quit.
-	model = tea.Model(New(Config{Speed: DefaultSpeed, Book: epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}}))
+	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, Session{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("q"))
 	box = model.(Model).quitBoxRect()
@@ -67,7 +67,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 }
 
 func TestQuitDialogFitsAndBlocksWheelAtMinimumSize(t *testing.T) {
-	model := tea.Model(New(Config{Book: epub.Book{Sections: plainSections("First page.", "Second page.")}, Speed: InstantSpeed}))
+	model := tea.Model(New(epub.Book{Sections: plainSections("First page.", "Second page.")}, Session{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)
 	model, _ = model.Update(textKey("q"))
 	model, cmd := model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
