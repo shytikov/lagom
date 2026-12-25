@@ -1,8 +1,12 @@
-# lagom — agentic-looking, book-loving
+# 🔖 `lagom` — agentic-looking, book-loving
 
 A terminal EPUB reader dressed like an agent chat. The book does the talking; the stream just gives it a suspiciously model-like pace. Everything runs offline.
 
 Between `less` and `more` is `lagom`: a Swedish word for just the right amount. That's the reading pace we're after, and it makes a rather nice command name.
+
+## Demo
+
+[![Watch Lagom stream an EPUB in the terminal](https://asciinema.org/a/5zntXu0qLEbcEV20.svg)](https://asciinema.org/a/5zntXu0qLEbcEV20)
 
 ## Why
 
