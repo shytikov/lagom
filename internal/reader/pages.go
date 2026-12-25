@@ -29,10 +29,11 @@ type page struct {
 // wrappedParagraph is one paragraph wrapped at a fixed width. It is
 // cached per width; pages are repacked from these on each resize.
 type wrappedParagraph struct {
-	start int
-	text  string
-	width int
-	lines []textLine
+	start          int
+	text           string
+	width          int
+	lines          []textLine
+	sentenceBreaks []int // Computed on first split and reused on height changes.
 }
 
 // replyWordTarget is the word count that ends a page when a paragraph
@@ -91,11 +92,15 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 			}
 		}
 
-		for _, paragraph := range paragraphs {
+		for i := range paragraphs {
+			paragraph := &paragraphs[i]
 			lines := paragraph.lines
 			if len(lines) > height {
 				flush()
-				for chunk := range splitLongParagraph(paragraph.text, paragraph.width, height) {
+				if paragraph.sentenceBreaks == nil {
+					paragraph.sentenceBreaks = sentenceEnds(paragraph.text)
+				}
+				for chunk := range splitLongParagraph(paragraph.text, paragraph.width, height, paragraph.sentenceBreaks) {
 					pages = append(pages, page{section: section, lines: offsetLines(chunk, paragraph.start)})
 				}
 				continue
@@ -139,9 +144,8 @@ func offsetLines(lines []textLine, offset int) []textLine {
 // taller than the pane, preferring to end each chunk at the last
 // complete sentence that fits. Returned lines are relative to the
 // paragraph start.
-func splitLongParagraph(text string, width, height int) iter.Seq[[]textLine] {
+func splitLongParagraph(text string, width, height int, ends []int) iter.Seq[[]textLine] {
 	return func(yield func([]textLine) bool) {
-		ends := sentenceEnds(text)
 		for start := 0; start < len(text); {
 			var lines []textLine
 			for line := range wrappedLines(text[start:], width) {
@@ -154,7 +158,7 @@ func splitLongParagraph(text string, width, height int) iter.Seq[[]textLine] {
 			if end < len(text) {
 				// Look for the last complete sentence in the available rows.
 				index := sort.SearchInts(ends, end+1) - 1
-				if index >= 0 && ends[index] > start {
+				if index >= 0 && ends[index] > start && ends[index] < end {
 					complete := wrapLines(text[start:ends[index]], width)
 					if len(complete) <= height {
 						lines, end = complete, ends[index]
