@@ -52,7 +52,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 	// Clicking Stay cancels.
 	box := model.(Model).quitBoxRect()
 	x, y := box.x, box.y
-	model, cmd = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 16, Y: y + 3})
+	model, cmd = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 16, Y: y + box.height - 2})
 	if cmd != nil || model.(Model).confirmQuit {
 		t.Fatal("clicking Stay should cancel the quit dialog")
 	}
@@ -62,7 +62,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 	model, _ = model.Update(textKey("q"))
 	box = model.(Model).quitBoxRect()
 	x, y = box.x, box.y
-	if _, cmd = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 3, Y: y + 3}); cmd == nil {
+	if _, cmd = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 3, Y: y + box.height - 2}); cmd == nil {
 		t.Fatal("clicking Quit should quit")
 	}
 }

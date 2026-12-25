@@ -90,7 +90,7 @@ func (r *Model) scrollHelp(delta int) {
 // helpKey scrolls or closes the shortcuts panel.
 func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 	viewport := r.scrollableModal(len(r.prepareHelpRows()))
-	return viewport.handleKey(msg, &r.helpOffset, nil)
+	return viewport.handleKey(msg, &r.helpOffset, viewport.lastOffset(), nil)
 }
 
 // helpClick closes the help window when the click lands on the close

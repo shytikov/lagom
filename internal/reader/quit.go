@@ -31,7 +31,7 @@ func (r Model) quitBoxWidth() int {
 
 // quitBoxRect is the dialog position and size in frame coordinates.
 func (r Model) quitBoxRect() rect {
-	return r.modalRect(r.quitBoxWidth(), min(5, r.transcriptHeight()))
+	return r.modalRect(r.quitBoxWidth(), min(modalBodyRow+4, r.transcriptHeight()+composerGap))
 }
 
 // quitBox renders the confirmation window: a rounded, bordered box with
@@ -41,9 +41,12 @@ func (r Model) quitBox() []string {
 	gap := min(6, inner-len("[q] Quit")-len("[Esc] Stay"))
 	body := []string{
 		boxHeader("Quit", inner),
-		dim.Render(ansi.Truncate("Stop reading and exit?", inner, "…")),
-		accent.Render("[q] Quit") + strings.Repeat(" ", gap) + dim.Render("[Esc] Stay"),
+		ansi.Truncate("Stop reading and exit?", inner, "…"),
 	}
+	if r.quitBoxRect().height == modalBodyRow+4 {
+		body = append(body, "")
+	}
+	body = append(body, accent.Render("[q] Quit")+strings.Repeat(" ", gap)+"[Esc] Stay")
 	return renderModalBox(body)
 }
 
@@ -56,7 +59,7 @@ func (r Model) overlayQuit(rows []string) []string {
 // Quit button confirms; any other click dismisses the dialog.
 func (r *Model) quitClick(x, y int) bool {
 	box := r.quitBoxRect()
-	if y == box.y+3 && x >= box.x+2 && x < box.x+2+len("[q] Quit") {
+	if y == box.y+box.height-2 && x >= box.x+2 && x < box.x+2+len("[q] Quit") {
 		return true
 	}
 	r.confirmQuit = false

@@ -250,7 +250,7 @@ func (r *Model) applySearchResult(result searchResultMsg) {
 }
 
 func (r Model) searchBoxRect() rect {
-	return r.modalRect(r.modalBoxWidth(), 5)
+	return r.modalRect(r.modalBoxWidth(), modalBodyRow+3)
 }
 
 func (r Model) overlaySearch(rows []string) []string {

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -15,6 +14,9 @@ func (r Model) modalBoxWidth() int { return min(r.frameWidth(), 58) }
 // modalInnerWidth is the content width inside a box's border and padding.
 func modalInnerWidth(width int) int { return max(8, width-4) }
 
+// modalBodyRow follows the top border, title, and divider.
+const modalBodyRow = 3
+
 // modalViewport shares the layout used by drawing, scrolling, and hit tests.
 type modalViewport struct {
 	box     rect
@@ -23,8 +25,9 @@ type modalViewport struct {
 }
 
 func (r Model) scrollableModal(rows int) modalViewport {
-	const bordersAndHeader = 3
-	height := min(r.transcriptHeight(), rows+bordersAndHeader)
+	const bordersAndHeader = modalBodyRow + 1
+	// Use the spacer above the composer when the divider would displace a body row.
+	height := min(r.transcriptHeight()+composerGap, rows+bordersAndHeader)
 	return modalViewport{
 		box:     r.modalRect(r.modalBoxWidth(), height),
 		rows:    rows,
@@ -60,7 +63,7 @@ type rect struct {
 func (r Model) modalRect(width, height int) rect {
 	return rect{
 		x:     (r.frameWidth() - width) / 2,
-		y:     (r.transcriptHeight() - height) / 2,
+		y:     max(0, (r.transcriptHeight()-height)/2),
 		width: width, height: height,
 	}
 }
@@ -81,12 +84,21 @@ func boxHeader(titleText string, inner int) string {
 // renderModalBox draws body lines in a rounded, bordered box with one
 // cell of horizontal padding.
 func renderModalBox(body []string) []string {
-	box := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(copper).
-		Padding(0, 1).
-		Render(strings.Join(body, "\n"))
-	return strings.Split(box, "\n")
+	inner := 0
+	for _, row := range body {
+		inner = max(inner, ansi.StringWidth(row))
+	}
+	rule := strings.Repeat("─", inner+2)
+	side := dim.Render("│")
+	lines := []string{dim.Render("╭" + rule + "╮")}
+	for i, row := range body {
+		padding := strings.Repeat(" ", inner-ansi.StringWidth(row)+1)
+		lines = append(lines, side+" "+row+padding+side)
+		if i == 0 {
+			lines = append(lines, dim.Render("├"+rule+"┤"))
+		}
+	}
+	return append(lines, dim.Render("╰"+rule+"╯"))
 }
 
 // overlayBox replaces the cells under each box row. If a box edge
@@ -137,8 +149,8 @@ func (b rect) dismissesOnClick(x, y int) bool {
 // and PageDown (and Space) move a page, Home/g jump to the top, End/G
 // to the bottom, and Esc/x close. Enter is delegated to onEnter, which
 // may be nil when Enter should scroll a page instead.
-func (v modalViewport) handleKey(msg tea.KeyPressMsg, offset *int, onEnter func() tea.Cmd) tea.Cmd {
-	visible, bottom := v.visible, v.lastOffset()
+func (v modalViewport) handleKey(msg tea.KeyPressMsg, offset *int, bottom int, onEnter func() tea.Cmd) tea.Cmd {
+	visible := v.visible
 	if delta, ok := halfPageScroll(msg, visible); ok {
 		*offset = scrollModalOffset(*offset, delta, bottom)
 		return nil
