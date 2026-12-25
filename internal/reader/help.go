@@ -67,14 +67,10 @@ func (r *Model) prepareHelpRows() []string {
 	return r.helpRowsCache
 }
 
-// cachedHelpRows returns the cached help rows when they match the
-// current box inner width, otherwise computes fresh rows without caching.
-// It must not mutate, so View can call it safely.
+// cachedHelpRows uses a value receiver so a cache miss during View
+// prepares rows on a copy without changing the model.
 func (r Model) cachedHelpRows() []string {
-	if r.helpRowsCache != nil && r.helpRowsWidth == modalInnerWidth(r.modalBoxWidth()) {
-		return r.helpRowsCache
-	}
-	return helpRows(modalInnerWidth(r.modalBoxWidth()))
+	return r.prepareHelpRows()
 }
 
 func (r Model) helpBoxRect() rect {
