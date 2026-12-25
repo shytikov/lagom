@@ -45,10 +45,10 @@ Run `lagom` with no arguments to reopen your last opened book, if it is still av
 
 ### Was AI used to write this tool?
 
-Of course, silly. We're fighting slop with slop. AI helped build the reader; the book itself stays untouched and comes straight from your EPUB. No summaries, rewrites, or robot book reports.
+**Of course, silly.** We're fighting slop with slop. AI helped build the reader; the book itself stays untouched and comes straight from your EPUB. No summaries, rewrites, or robot book reports.
 
 ### Does the reader have AI features?
 
-Unfortunately, no. The reader runs locally and streams your EPUB with a little theatrical timing. No model is hiding under the desk.
+**Fortunately, no.** The reader runs locally and streams your EPUB with a little theatrical timing. No model is hiding under the desk.
 
 So there's no BYOK (Bring Your Own Key). This is BYOB: Bring Your Own Book. Bring the book; we'll bring the suspiciously AI-looking terminal vibes.
