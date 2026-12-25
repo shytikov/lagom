@@ -9,14 +9,17 @@ import (
 
 // shortcutLabels is the source for the help panel, in display order.
 var shortcutLabels = []struct{ keys, action string }{
-	{"Space / ↓ / →", "Show the next page"},
-	{"↑ / ←", "Show the previous page"},
-	{"j / k", "Next / previous page; history line"},
-	{"Enter", "Finish streaming or show the next page"},
-	{"Backspace", "Show the previous page"},
+	{"Space / Page Down", "Show the next turn"},
+	{"↓ / →", "Review or open the next turn"},
+	{"↑ / ←", "Review the previous turn"},
+	{"j / k", "Next / previous turn or history line"},
+	{"Enter", "Finish streaming or show the next turn"},
+	{"Backspace", "Show the previous turn"},
 	{"- / + / =", "Adjust streaming speed"},
 	{"Wheel up / down", "Scroll the transcript"},
-	{"↑ / ↓", "Move one line while scrolled back"},
+	{"↑ / ← / ↓ / →", "Jump between turns in history"},
+	{"↑ / ← at oldest", "Restart from the previous turn"},
+	{"j / k", "Move one line in history"},
 	{"Page Down", "Scroll down one screen"},
 	{"Home / End", "Jump to the first or latest turn"},
 	{"g / G", "Jump to the first or latest turn"},
@@ -88,8 +91,7 @@ func (r *Model) scrollHelp(delta int) {
 	r.helpOffset = scrollModalOffset(r.helpOffset, delta, viewport.lastOffset())
 }
 
-// helpKey handles keys while the shortcuts panel is open. Esc closes it;
-// navigation scrolls it. Page-turn keys are inert here.
+// helpKey scrolls or closes the shortcuts panel.
 func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 	viewport := r.scrollableModal(len(r.prepareHelpRows()))
 	return viewport.handleKey(msg, &r.helpOffset, nil)

@@ -26,8 +26,8 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	speed := flags.Int("speed", reader.DefaultSpeed,
-		fmt.Sprintf("starting speed in tokens per second (%d–%d; other values show pages instantly)", reader.MinSpeed, reader.MaxSpeed))
-	instant := flags.Bool("instant", false, "show each page immediately")
+		fmt.Sprintf("starting speed in tokens per second (%d–%d). Other values show turns instantly", reader.MinSpeed, reader.MaxSpeed))
+	instant := flags.Bool("instant", false, "show each turn immediately")
 	sessionID := flags.String("session", "", "resume the saved session with this ID instead of naming a book")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       lagom [options] -session <id>\n       command | lagom [options] -")

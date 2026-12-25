@@ -8,7 +8,7 @@ Between `less` and `more` is `lagom`: a Swedish word for just the right amount. 
 
 ## Why
 
-AI forced us back to reading, then made everything feel like another prompt. We missed the old-fashioned magic: a book, a page, and nobody asking what we want next. lagom brings page-turning into the terminal we already use, then lets the book take over. That's the bit we're fixing.
+AI forced us back to reading, then made everything feel like another prompt. We missed the old-fashioned magic: a book, a page, and nobody asking what we want next. lagom brings that reading experience into the terminal we already use, then lets the book take over. That's the bit we're fixing.
 
 ## Install
 
@@ -31,7 +31,7 @@ go run . "path/to/book.epub"
 lagom "path/to/book.epub"
 ```
 
-The first page starts streaming as soon as the session opens. Press **Space**, **↓**, or **j** for the next page; **↑** or **k** for the previous one. Press **?** for the full shortcut panel, and **q** or **Ctrl+C** twice to close the book.
+The first turn starts streaming as soon as the session opens. Press **Space**, **↓**, or **j** for the next turn; **↑** or **k** for the previous one. Press **?** for the full shortcut panel, and **q** or **Ctrl+C** twice to close the book.
 
 ## Usage
 
@@ -41,12 +41,12 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 
 | Option | Default | Meaning |
 |---|---:|---|
-| `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). Values outside this range show pages instantly. |
-| `-instant` | off | Show each page immediately. Shorthand for `-speed 0`. |
+| `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). Values outside this range show turns instantly. |
+| `-instant` | off | Show each turn immediately. Shorthand for `-speed 0`. |
 | `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
 | `-h`, `-help` | — | Show usage. |
 
-When you resume, Lagom replays the saved page at your saved streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.
+When you resume, Lagom replays the saved turn at your saved streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.
 
 ```sh
 lagom -speed 50 "path/to/book.epub"
@@ -56,11 +56,11 @@ lagom -session 12121212
 
 ### EPUBs
 
-lagom follows the EPUB's declared reading order, formats chapter headings and subheadings, and shows image alt text when available. It handles DRM-free books and fits pages to your terminal. Bring a book; the terminal will bring the drama.
+lagom follows the EPUB's declared reading order, formats chapter headings and subheadings, and shows image alt text when available. It handles DRM-free books and fits turns to your terminal. Bring a book; the terminal will bring the drama.
 
 ### Plain text from stdin
 
-Pass `-` as the source to page plain text from standard input. Keyboard controls still come from your terminal:
+Pass `-` as the source to read plain text from standard input. Keyboard controls still come from your terminal:
 
 ```sh
 cat notes.txt | lagom -
@@ -78,11 +78,12 @@ The same keys do different things depending on where you are. The panel itself i
 
 | Key | Action |
 |---|---|
-| **Space**, **↓**, **→**, **Page Down**, **j** | Show the next page |
-| **↑**, **←**, **k** | Show the previous page |
-| **Enter** | Finish the current stream, or flip to the next page |
-| **Backspace** | Flip back to the previous page |
-| **-**, **+**, **=** | Slow down / speed up the stream, even mid-page |
+| **Space**, **Page Down**, **j** | Show the next turn |
+| **↓**, **→** | Review the next turn, using the transcript when available |
+| **↑**, **←**, **k** | Review the previous turn, using the transcript when available |
+| **Enter** | Finish the current stream, or flip to the next turn |
+| **Backspace** | Flip back to the previous turn |
+| **-**, **+**, **=** | Slow down / speed up the stream, even mid-turn |
 | **Page Up** | Scroll through the transcript |
 | **Ctrl+u** / **Ctrl+d** | Scroll history half a screen |
 | **Home** | Jump to the beginning of the history |
@@ -94,25 +95,27 @@ The same keys do different things depending on where you are. The panel itself i
 | **N** | Jump to the previous search match |
 | **q**, **Ctrl+C** | Open the quit dialog. Press either key again to quit, or **Esc** to continue reading. |
 
-The prompt shows the book title and author on the left. The status on the right shows the streaming rate while text arrives and the book completion percentage when the page is ready. It also indicates instant mode and history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
+The prompt shows the book title and author on the left. The status on the right shows the streaming rate while text arrives and the book completion percentage when the turn is ready. It also indicates instant mode and history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
 ### Scrolled through history
 
-Use the mouse wheel to scroll through the existing transcript. It stops at the beginning or the live page. **Page Up** also revisits earlier passages. While back there, page-turn keys are inert:
+Use the mouse wheel to scroll through the existing transcript. It stops at the beginning or the live turn. **Page Up** also revisits earlier passages. While you browse the transcript, the keys work as follows.
 
 | Key | Action |
 |---|---|
-| **↑**, **↓**, **j**, **k** | Move one line |
+| **↑**, **←** | Jump to the preceding turn. At the oldest turn, start a new transcript from the preceding passage. |
+| **↓**, **→** | Jump to the start of the next turn or return to the live turn |
+| **j**, **k** | Move one line |
 | **Space** | Move one line down |
 | **Page Up** / **Page Down** | Scroll one screen |
 | **Enter** | Scroll one screen down |
 | **Ctrl+u** / **Ctrl+d** | Scroll half a screen |
 | **Home**, **h**, **g** | Jump to the beginning |
-| **End**, **Esc**, **G** | Return to the latest page |
+| **End**, **Esc**, **G** | Return to the latest turn |
 
 ### Shortcuts panel
 
-While the panel is open, page-turn keys are inert:
+While the panel is open, these keys navigate the shortcuts.
 
 | Key | Action |
 |---|---|
@@ -129,13 +132,13 @@ Press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to s
 
 ### Search
 
-Press **/**, type a word or phrase, then press **Enter** to jump to a match. Search ignores case, starts from the current page, and wraps around the book. Press **n** for the next match and **N** for the previous one. Press **Esc** to close the search box.
+Press **/**, type a word or phrase, then press **Enter** to jump to a match. Search ignores case, starts from the current turn, and wraps around the book. Press **n** for the next match and **N** for the previous one. Press **Esc** to close the search box.
 
 ## How it works
 
-Pages group complete paragraphs into replies of about 155 words, ending at the first paragraph boundary that reaches that target. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and pages reshuffle.
+A turn groups complete paragraphs and ends at the first paragraph boundary that reaches the target of 155 words. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and turns reflow.
 
-When you move forward, history drops a little receipt after the previous passage: an estimate of how long it will take to finish the book at your average reading pace. The estimate is measured from when each page was fully revealed, so streaming time does not count as reading; pauses do. Rewinds don't.
+When you move forward, history drops a little receipt after the previous passage: an estimate of how long it will take to finish the book at your average reading pace. The estimate is measured from when each turn was fully revealed. Pauses count toward reading time. Rewinds don't.
 
 Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. Simulated token length varies with the writing script. Latin text averages five graphemes per token, Cyrillic and Greek average four, and Han characters and Japanese kana arrive one grapheme at a time. Spaces and punctuation each get their own token.
 
