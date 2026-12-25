@@ -62,7 +62,7 @@ The same keys do different things depending on where you are. Press **?** to see
 | **/** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
-| **q**, **Ctrl+C** | Open the quit dialog. Press either key again to quit, or **Esc** to continue reading. |
+| **q**, **Ctrl+C** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** or **Ctrl+C** again to quit, or **Esc** to stay. |
 
 The prompt shows the book title and author on the left. The status on the right shows the streaming rate while text arrives and the book completion percentage when the turn is ready. It also indicates instant mode and history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 

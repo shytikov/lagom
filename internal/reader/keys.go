@@ -14,6 +14,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if isQuitKey(msg) {
 		r.confirmQuit = true
+		r.quitSelected = true
 		return nil
 	}
 	if !r.fits() {

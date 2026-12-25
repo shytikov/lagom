@@ -67,6 +67,36 @@ func TestQuitConfirmationDialog(t *testing.T) {
 	}
 }
 
+func TestQuitDialogTabAndEnter(t *testing.T) {
+	r := New(epub.Book{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed)
+	r.applyResize(80, 24)
+	tab := tea.KeyPressMsg{Code: tea.KeyTab}
+	enter := tea.KeyPressMsg{Code: tea.KeyEnter}
+
+	r.handleKey(textKey("q"))
+	if cmd := r.handleKey(enter); cmd == nil {
+		t.Fatal("Enter should activate Quit by default")
+	} else if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("expected quit command")
+	}
+	r.handleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
+	r.handleKey(textKey("q"))
+	r.handleKey(tab)
+	if cmd := r.handleKey(enter); cmd != nil || r.confirmQuit {
+		t.Fatal("Tab then Enter should activate Stay")
+	}
+	r.handleKey(textKey("q"))
+	r.handleKey(tab)
+	r.handleKey(tab)
+	cmd := r.handleKey(enter)
+	if cmd == nil {
+		t.Fatal("two Tabs should return focus to Quit")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("expected quit command")
+	}
+}
+
 func TestQuitDialogFitsAndBlocksWheelAtMinimumSize(t *testing.T) {
 	model := tea.Model(New(epub.Book{Sections: plainSections("First page.", "Second page.")}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)

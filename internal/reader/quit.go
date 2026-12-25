@@ -7,13 +7,22 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// confirmQuitKey resolves the quit dialog: q or Ctrl+C confirms, and
-// Escape cancels. Other keys leave the dialog open.
+// confirmQuitKey handles focus and activation in the quit dialog.
 func (r *Model) confirmQuitKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		return tea.Quit
 	}
-	if msg.Code == tea.KeyEscape {
+	switch msg.Code {
+	case tea.KeyTab:
+		if r.fits() {
+			r.quitSelected = !r.quitSelected
+		}
+	case tea.KeyEnter:
+		if r.fits() && r.quitSelected {
+			return tea.Quit
+		}
+		r.confirmQuit = false
+	case tea.KeyEscape:
 		r.confirmQuit = false
 	}
 	return nil
@@ -46,7 +55,13 @@ func (r Model) quitBox() []string {
 	if r.quitBoxRect().height == modalBodyRow+4 {
 		body = append(body, "")
 	}
-	body = append(body, accent.Render("[q] Quit")+strings.Repeat(" ", gap)+"[Esc] Stay")
+	quit, stay := "[q] Quit", "[Esc] Stay"
+	if r.quitSelected {
+		quit = accent.Render(quit)
+	} else {
+		stay = accent.Render(stay)
+	}
+	body = append(body, quit+strings.Repeat(" ", gap)+stay)
 	return renderModalBox(body)
 }
 

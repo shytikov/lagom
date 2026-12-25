@@ -57,6 +57,7 @@ type Model struct {
 	helpRowsWidth  int
 	helpRowsCache  []string
 	confirmQuit    bool // Quit confirmation dialog is open.
+	quitSelected   bool // Quit has focus instead of Stay.
 	search         bookSearch
 
 	session    sessions.State
@@ -169,7 +170,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.helpClick(msg.X-paneMargin, msg.Y)
 			return r, nil
 		}
-		if r.clickedFooterChapter(msg.X, msg.Y) {
+		if r.clickedFooterChapter(msg.X, msg.Y) || r.clickedReadProgress(msg.X, msg.Y) {
 			r.openTOC()
 		}
 	case tea.MouseWheelMsg:
