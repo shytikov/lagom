@@ -29,23 +29,41 @@ func (r Model) tocViewport() modalViewport {
 	return r.scrollableModal(len(r.tocEntries))
 }
 
-// scrollTOC moves the table of contents viewport by delta rows,
-// clamped to the scrollable range.
-func (r *Model) scrollTOC(delta int) {
-	if !r.fits() {
-		return
+func (r *Model) openTOC() {
+	r.helpOffset = -1
+	r.tocOffset, r.tocSelected = 0, 0
+	section, ok := r.currentSection()
+	for i, entry := range r.tocEntries {
+		if ok && entry.section == section {
+			r.tocSelected = i
+			break
+		}
 	}
-	viewport := r.tocViewport()
-	r.tocOffset = scrollModalOffset(r.tocOffset, delta, viewport.lastOffset())
+	r.keepTOCSelectionVisible()
 }
 
-// tocKey handles keys while the table of contents is open. Esc closes
-// it; navigation scrolls it; Enter jumps to the first visible chapter.
+func (r *Model) keepTOCSelectionVisible() {
+	v := r.tocViewport()
+	r.tocOffset = min(v.lastOffset(), r.tocSelected, max(r.tocOffset, r.tocSelected-v.visible+1))
+}
+
+func (r *Model) scrollTOC(delta int) {
+	v := r.tocViewport()
+	r.tocOffset = scrollModalOffset(r.tocOffset, delta, v.lastOffset())
+	r.tocSelected = min(max(r.tocOffset, r.tocSelected), max(0, len(r.tocEntries)-1), r.tocOffset+v.visible-1)
+}
+
 func (r *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
-	viewport := r.tocViewport()
-	return viewport.handleKey(msg, &r.tocOffset, func() tea.Cmd {
-		return r.jumpToTOCEntry(r.tocOffset)
+	v := r.tocViewport()
+	cmd := v.handleKey(msg, &r.tocSelected, max(0, len(r.tocEntries)-1), func() tea.Cmd {
+		return r.jumpToTOCEntry(r.tocSelected)
 	})
+	if r.tocSelected < 0 {
+		r.tocOffset = -1
+	} else if r.tocOffset >= 0 {
+		r.keepTOCSelectionVisible()
+	}
+	return cmd
 }
 
 // jumpToTOCEntry closes the panel and jumps to the chapter at index,
@@ -71,7 +89,7 @@ func (r *Model) tocClick(x, y int) tea.Cmd {
 		r.tocOffset = -1
 		return nil
 	}
-	row := y - box.y - 2
+	row := y - box.y - modalBodyRow
 	if row < 0 || row >= viewport.visible || x == box.x || x == box.x+box.width-1 {
 		return nil
 	}
@@ -84,13 +102,12 @@ func (r Model) overlayTOC(rows []string) []string {
 	start, end := viewport.window(r.tocOffset)
 	inner := modalInnerWidth(viewport.box.width)
 	body := make([]string, 0, end-start)
-	current, hasCurrent := r.currentSection()
-	for _, entry := range r.tocEntries[start:end] {
-		label := ansi.Truncate(entry.label, inner, "…")
-		if hasCurrent && current == entry.section {
-			body = append(body, accent.Render(label))
+	for i, entry := range r.tocEntries[start:end] {
+		label := ansi.Truncate(entry.label, inner-2, "…")
+		if start+i == r.tocSelected {
+			body = append(body, accent.Render("❯ "+label))
 		} else {
-			body = append(body, dim.Render(label))
+			body = append(body, dim.Render("  "+label))
 		}
 	}
 	return viewport.overlay(rows, "Table of contents", body)

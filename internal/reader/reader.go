@@ -51,6 +51,7 @@ type Model struct {
 	liveCache      *liveTurnCache
 	pace           readingPace
 	helpOffset     int // -1 hides the shortcuts panel.
+	tocSelected    int
 	tocOffset      int // -1 hides the table of contents.
 	tocEntries     []tocEntry
 	helpRowsWidth  int
@@ -168,6 +169,9 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.helpClick(msg.X-paneMargin, msg.Y)
 			return r, nil
 		}
+		if r.clickedFooterChapter(msg.X, msg.Y) {
+			r.openTOC()
+		}
 	case tea.MouseWheelMsg:
 		if r.confirmQuit || r.search.open || !r.fits() {
 			return r, nil
@@ -232,7 +236,7 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 		r.scrollHelp(0)
 	}
 	if r.tocOffset >= 0 {
-		r.scrollTOC(0)
+		r.keepTOCSelectionVisible()
 	}
 	return cmd
 }

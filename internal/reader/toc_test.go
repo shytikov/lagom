@@ -36,7 +36,7 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 	// Clicking the third chapter jumps to its first page and closes.
 	box := r.tocViewport().box
 	x, y := box.x, box.y
-	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + 2 + 2})
+	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + modalBodyRow + 2})
 	r = model.(Model)
 	if r.tocOffset >= 0 {
 		t.Fatal("clicking a chapter should close the table of contents")
@@ -88,14 +88,14 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 	box := r.tocViewport().box
 	x := box.x + paneMargin + 2
 	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 1, Button: tea.MouseLeft})
-	if r = model.(Model); r.current != 0 || r.tocOffset != 1 {
+	if r = model.(Model); r.current != 0 || r.tocOffset != 0 || r.tocSelected != 1 {
 		t.Fatal("clicking the header should leave the table of contents open")
 	}
 	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + box.height - 1, Button: tea.MouseLeft})
-	if r = model.(Model); r.current != 0 || r.tocOffset != 1 {
+	if r = model.(Model); r.current != 0 || r.tocOffset != 0 || r.tocSelected != 1 {
 		t.Fatal("clicking the bottom border should leave the table of contents open")
 	}
-	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 2, Button: tea.MouseLeft})
+	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + modalBodyRow + 1, Button: tea.MouseLeft})
 	if r = model.(Model); r.current != 1 || r.historyTop >= 0 || r.tocOffset >= 0 {
 		t.Fatal("clicking a chapter should return to the live view at that chapter")
 	}
@@ -110,5 +110,38 @@ func TestMultilineHeadingKeepsChapterLabelOnOneRow(t *testing.T) {
 	view := ansi.Strip(model.View().Content)
 	if !strings.Contains(view, "First line Second line") || len(strings.Split(view, "\n")) != 20 {
 		t.Fatalf("the table of contents and footer need single-line labels: %q", view)
+	}
+}
+
+func TestFooterChapterClick(t *testing.T) {
+	r := New(epub.Book{Sections: plainSections("First section.")}, sessions.State{}, DefaultSpeed)
+	r.applyResize(80, 24)
+	start := paneMargin + len(footerIndent)
+	end := start + ansi.StringWidth(r.chapterLabel())
+	for _, x := range []int{start - 1, start, end - 1, end} {
+		model, _ := r.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: r.height - 1})
+		if open := model.(Model).tocOffset >= 0; open != (start <= x && x < end) {
+			t.Errorf("footer click at column %d: contents open = %v", x, open)
+		}
+	}
+}
+
+func TestTOCEnterOpensSelectedChapter(t *testing.T) {
+	r := New(epub.Book{Sections: plainSections("First.", "Second.", "Third.")}, sessions.State{}, InstantSpeed)
+	r.applyResize(80, 24)
+	r.jumpToPage(1, true)
+	r.openTOC()
+	if r.tocSelected != 1 {
+		t.Fatal("expected current chapter to be selected")
+	}
+	r.tocKey(tea.KeyPressMsg{Code: tea.KeyDown})
+	r.tocKey(tea.KeyPressMsg{Code: tea.KeyUp})
+	r.tocKey(tea.KeyPressMsg{Code: tea.KeyUp})
+	if r.current != 1 {
+		t.Fatal("moving selection changed reading position")
+	}
+	r.tocKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if r.current != 0 || r.tocOffset >= 0 {
+		t.Fatal("Enter should open the selected chapter and close the list")
 	}
 }

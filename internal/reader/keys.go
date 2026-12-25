@@ -28,8 +28,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		if r.tocOffset >= 0 {
 			r.tocOffset = -1
 		} else {
-			r.tocOffset = 0
-			r.helpOffset = -1
+			r.openTOC()
 		}
 		return nil
 	case "?":

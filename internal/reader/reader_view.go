@@ -184,11 +184,22 @@ func progressBar(width, percent int) string {
 // "❯ " prompt; truncating the prefixed status (not the label alone)
 // keeps the indent inside the width budget for the controls.
 func (r Model) footer(width int) string {
-	status := ansi.Truncate("  "+r.chapterLabel(), max(0, width-2), "…")
+	status := footerIndent + r.footerChapter(width)
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
 	return dim.Render(status) + strings.Repeat(" ", gap) + dim.Render(controls)
+}
+
+const footerIndent = "  "
+
+func (r Model) footerChapter(width int) string {
+	return ansi.Truncate(r.chapterLabel(), max(0, width-2-len(footerIndent)), "…")
+}
+
+func (r Model) clickedFooterChapter(x, y int) bool {
+	column := x - paneMargin - len(footerIndent)
+	return y == r.height-1 && column >= 0 && column < ansi.StringWidth(r.footerChapter(r.frameWidth()))
 }
 
 // chapterLabel names the chapter on the current page, or "" before
