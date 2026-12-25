@@ -1,8 +1,6 @@
 package reader
 
-import (
-	tea "charm.land/bubbletea/v2"
-)
+import tea "charm.land/bubbletea/v2"
 
 // handleKey gives open quit and search dialogs first access to keys.
 // Other global shortcuts run before navigation in the help, contents,
@@ -21,11 +19,12 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if !r.fits() {
 		return nil
 	}
-	if msg.String() == "/" {
+	key := msg.String()
+	switch key {
+	case "/":
 		r.openSearch()
 		return nil
-	}
-	if msg.String() == "t" {
+	case "t":
 		if r.tocOffset >= 0 {
 			r.tocOffset = -1
 		} else {
@@ -33,8 +32,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			r.helpOffset = -1
 		}
 		return nil
-	}
-	if msg.String() == "?" {
+	case "?":
 		if r.helpOffset >= 0 {
 			r.helpOffset = -1
 		} else {
@@ -50,7 +48,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if r.helpOffset >= 0 {
 		return r.helpKey(msg)
 	}
-	switch msg.String() {
+	switch key {
 	case "n":
 		return r.findMatch(r.search.pattern, false, true)
 	case "N":
@@ -67,7 +65,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if r.historyTop >= 0 {
 		return r.historyKey(msg)
 	}
-	if msg.String() == "ctrl+h" {
+	if key == "ctrl+h" {
 		return r.jumpToPage(r.current-1, true)
 	}
 	switch msg.Code {
