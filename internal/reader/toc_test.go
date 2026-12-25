@@ -33,7 +33,7 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 		t.Fatalf("table of contents overlay should keep %d rows, got %d", 24, len(lines))
 	}
 	// Clicking the third chapter jumps to its first page and closes.
-	box := r.tocBoxRect()
+	box := r.tocViewport().box
 	x, y := box.x, box.y
 	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + 2 + 2})
 	r = model.(Model)
@@ -84,7 +84,7 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 	model, _ = model.Update(textKey("t"))
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	r := model.(Model)
-	box := r.tocBoxRect()
+	box := r.tocViewport().box
 	x := box.x + paneMargin + 2
 	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 1, Button: tea.MouseLeft})
 	if r = model.(Model); r.current != 0 || r.tocOffset != 1 {

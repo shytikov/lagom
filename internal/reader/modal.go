@@ -19,19 +19,36 @@ func (r Model) modalBoxWidth() int { return min(r.frameWidth(), 58) }
 // modalInnerWidth is the content width inside a box's border and padding.
 func modalInnerWidth(width int) int { return max(8, width-4) }
 
-// modalHeight fits contentRows (plus header and borders) when the
-// transcript is tall enough, otherwise fills the transcript area.
-func modalHeight(contentRows, transcriptHeight int) int {
-	return min(transcriptHeight, contentRows+3)
+// modalViewport shares the layout used by drawing, scrolling, and hit tests.
+type modalViewport struct {
+	box     rect
+	rows    int
+	visible int
 }
 
-// modalVisibleHeight is the number of content rows that fit below a
-// box's title.
-func modalVisibleHeight(boxHeight int) int { return max(1, boxHeight-3) }
+func (r Model) scrollableModal(rows int) modalViewport {
+	const bordersAndHeader = 3
+	height := min(r.transcriptHeight(), rows+bordersAndHeader)
+	return modalViewport{
+		box:     r.modalRect(r.modalBoxWidth(), height),
+		rows:    rows,
+		visible: max(1, height-bordersAndHeader),
+	}
+}
 
-// modalBottom is the largest scroll offset that keeps a panel scrolled
-// to its last content row.
-func modalBottom(contentRows, visible int) int { return max(0, contentRows-visible) }
+func (v modalViewport) lastOffset() int {
+	return max(0, v.rows-v.visible)
+}
+
+func (v modalViewport) window(offset int) (start, end int) {
+	start = min(max(0, offset), v.lastOffset())
+	return start, min(v.rows, start+v.visible)
+}
+
+func (v modalViewport) overlay(rows []string, name string, body []string) []string {
+	header := boxHeader(name, modalInnerWidth(v.box.width))
+	return overlayBox(rows, renderModalBox(append([]string{header}, body...)), v.box)
+}
 
 // rect is a box in frame coordinates (terminal column minus the side
 // margin). Floating windows use it for both rendering and click
@@ -114,12 +131,13 @@ func (b rect) isClose(x, y int) bool {
 	return y >= b.y && y <= b.y+1 && x >= b.x+b.width-3 && x < b.x+b.width
 }
 
-// scrollModalKey handles keys while a scrollable panel is open.
+// handleKey applies navigation keys to an open panel.
 // Half-page scrolls work, arrows and j/k move one row, PageUp
 // and PageDown (and Space) move a page, Home/g jump to the top, End/G
 // to the bottom, and Esc/x close. Enter is delegated to onEnter, which
 // may be nil when Enter should scroll a page instead.
-func scrollModalKey(msg tea.KeyPressMsg, offset *int, visible, bottom int, onEnter func() tea.Cmd) tea.Cmd {
+func (v modalViewport) handleKey(msg tea.KeyPressMsg, offset *int, onEnter func() tea.Cmd) tea.Cmd {
+	visible, bottom := v.visible, v.lastOffset()
 	if delta, ok := halfPageScroll(msg, visible); ok {
 		*offset = scrollModalOffset(*offset, delta, bottom)
 		return nil

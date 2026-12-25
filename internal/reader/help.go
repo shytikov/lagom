@@ -74,24 +74,8 @@ func (r Model) cachedHelpRows() []string {
 	return helpRows(modalInnerWidth(r.modalBoxWidth()))
 }
 
-// helpBoxHeight fits every shortcut when the transcript is tall enough,
-// otherwise fills the transcript area and scrolls.
-func (r Model) helpBoxHeight() int {
-	return modalHeight(len(r.cachedHelpRows()), r.transcriptHeight())
-}
-
-// helpBoxRect is the box position and size in frame coordinates.
 func (r Model) helpBoxRect() rect {
-	return r.modalRect(r.modalBoxWidth(), r.helpBoxHeight())
-}
-
-// helpHeight is the number of shortcut rows that fit below the box title.
-func (r Model) helpHeight() int { return modalVisibleHeight(r.helpBoxHeight()) }
-
-// helpBottom is the largest helpOffset that keeps the panel scrolled
-// to its last row.
-func (r *Model) helpBottom() int {
-	return modalBottom(len(r.prepareHelpRows()), r.helpHeight())
+	return r.scrollableModal(len(r.cachedHelpRows())).box
 }
 
 // scrollHelp moves the help viewport by delta rows, clamped to the
@@ -100,13 +84,15 @@ func (r *Model) scrollHelp(delta int) {
 	if !r.fits() {
 		return
 	}
-	r.helpOffset = scrollModalOffset(r.helpOffset, delta, r.helpBottom())
+	viewport := r.scrollableModal(len(r.prepareHelpRows()))
+	r.helpOffset = scrollModalOffset(r.helpOffset, delta, viewport.lastOffset())
 }
 
 // helpKey handles keys while the shortcuts panel is open. Esc closes it;
 // navigation scrolls it. Page-turn keys are inert here.
 func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
-	return scrollModalKey(msg, &r.helpOffset, r.helpHeight(), r.helpBottom(), nil)
+	viewport := r.scrollableModal(len(r.prepareHelpRows()))
+	return viewport.handleKey(msg, &r.helpOffset, nil)
 }
 
 // helpClick closes the help window when the click lands on the close
@@ -119,18 +105,9 @@ func (r *Model) helpClick(x, y int) {
 	}
 }
 
-// helpBox renders the shortcuts window: a rounded, bordered box with a
-// title and a close button (✕), centered over the transcript.
-func (r Model) helpBox() []string {
-	lines := r.cachedHelpRows()
-	start := min(r.helpOffset, max(0, len(lines)-r.helpHeight()))
-	body := append([]string{boxHeader("Keyboard shortcuts", modalInnerWidth(r.modalBoxWidth()))},
-		lines[start:min(len(lines), start+r.helpHeight())]...)
-	return renderModalBox(body)
-}
-
-// overlayHelp splices the help box over the transcript rows at its
-// centered position, replacing the cells underneath with the box.
 func (r Model) overlayHelp(rows []string) []string {
-	return overlayBox(rows, r.helpBox(), r.helpBoxRect())
+	lines := r.cachedHelpRows()
+	viewport := r.scrollableModal(len(lines))
+	start, end := viewport.window(r.helpOffset)
+	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end])
 }

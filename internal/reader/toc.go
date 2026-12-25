@@ -25,23 +25,9 @@ func (r *Model) layoutTOC() {
 	}
 }
 
-// tocBoxHeight fits every chapter when the transcript is tall enough,
-// otherwise fills the transcript area and scrolls.
-func (r Model) tocBoxHeight() int {
-	return modalHeight(len(r.tocEntries), r.transcriptHeight())
+func (r Model) tocViewport() modalViewport {
+	return r.scrollableModal(len(r.tocEntries))
 }
-
-// tocBoxRect is the box position and size in frame coordinates.
-func (r Model) tocBoxRect() rect {
-	return r.modalRect(r.modalBoxWidth(), r.tocBoxHeight())
-}
-
-// tocHeight is the number of chapter rows that fit below the box title.
-func (r Model) tocHeight() int { return modalVisibleHeight(r.tocBoxHeight()) }
-
-// tocBottom is the largest tocOffset that keeps the panel scrolled to
-// its last chapter.
-func (r Model) tocBottom() int { return modalBottom(len(r.tocEntries), r.tocHeight()) }
 
 // scrollTOC moves the table of contents viewport by delta rows,
 // clamped to the scrollable range.
@@ -49,13 +35,15 @@ func (r *Model) scrollTOC(delta int) {
 	if !r.fits() {
 		return
 	}
-	r.tocOffset = scrollModalOffset(r.tocOffset, delta, r.tocBottom())
+	viewport := r.tocViewport()
+	r.tocOffset = scrollModalOffset(r.tocOffset, delta, viewport.lastOffset())
 }
 
 // tocKey handles keys while the table of contents is open. Esc closes
 // it; navigation scrolls it; Enter jumps to the first visible chapter.
 func (r *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
-	return scrollModalKey(msg, &r.tocOffset, r.tocHeight(), r.tocBottom(), func() tea.Cmd {
+	viewport := r.tocViewport()
+	return viewport.handleKey(msg, &r.tocOffset, func() tea.Cmd {
 		return r.jumpToTOCEntry(r.tocOffset)
 	})
 }
@@ -77,28 +65,27 @@ func (r *Model) jumpToTOCEntry(index int) tea.Cmd {
 // click outside closes the panel; other clicks inside leave it open.
 // x, y are frame coordinates (terminal column minus the side margin).
 func (r *Model) tocClick(x, y int) tea.Cmd {
-	box := r.tocBoxRect()
+	viewport := r.tocViewport()
+	box := viewport.box
 	if box.isClose(x, y) || !box.contains(x, y) {
 		r.tocOffset = -1
 		return nil
 	}
 	row := y - box.y - 2
-	if row < 0 || row >= r.tocHeight() || x == box.x || x == box.x+box.width-1 {
+	if row < 0 || row >= viewport.visible || x == box.x || x == box.x+box.width-1 {
 		return nil
 	}
 	return r.jumpToTOCEntry(r.tocOffset + row)
 }
 
-// tocBox renders the table of contents window: a rounded, bordered box
-// with a title and a close button (✕), centered over the transcript.
-// The current chapter is highlighted; each entry occupies one row.
-func (r Model) tocBox() []string {
-	entries := r.tocEntries
-	start := min(r.tocOffset, max(0, len(entries)-r.tocHeight()))
-	inner := modalInnerWidth(r.modalBoxWidth())
-	body := []string{boxHeader("Table of contents", inner)}
+// overlayTOC renders visible chapters and highlights the current chapter.
+func (r Model) overlayTOC(rows []string) []string {
+	viewport := r.tocViewport()
+	start, end := viewport.window(r.tocOffset)
+	inner := modalInnerWidth(viewport.box.width)
+	body := make([]string, 0, end-start)
 	current, hasCurrent := r.currentSection()
-	for _, entry := range entries[start:min(len(entries), start+r.tocHeight())] {
+	for _, entry := range r.tocEntries[start:end] {
 		label := ansi.Truncate(entry.label, inner, "…")
 		if hasCurrent && current == entry.section {
 			body = append(body, accent.Render(label))
@@ -106,11 +93,5 @@ func (r Model) tocBox() []string {
 			body = append(body, dim.Render(label))
 		}
 	}
-	return renderModalBox(body)
-}
-
-// overlayTOC splices the table of contents box over the transcript rows
-// at its centered position.
-func (r Model) overlayTOC(rows []string) []string {
-	return overlayBox(rows, r.tocBox(), r.tocBoxRect())
+	return viewport.overlay(rows, "Table of contents", body)
 }
