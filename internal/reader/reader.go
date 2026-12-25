@@ -183,11 +183,8 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.scrollTOC(delta)
 		case r.helpOffset >= 0:
 			r.scrollHelp(delta)
-		case delta < 0 || r.historyTop >= 0:
-			r.scrollHistory(delta)
 		default:
-			cmd := r.stagePage(1)
-			return r, cmd
+			r.scrollHistory(delta)
 		}
 	case tea.KeyPressMsg:
 		cmd := r.handleKey(msg)

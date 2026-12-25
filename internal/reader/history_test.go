@@ -71,34 +71,48 @@ func TestPageTurnArchivesFinishedPage(t *testing.T) {
 	}
 }
 
-func TestMouseWheelReviewsHistoryAndStreamsNextPage(t *testing.T) {
+func TestMouseWheelStaysWithinExistingTranscript(t *testing.T) {
 	model := tea.Model(New(epub.Book{
 		Title:    "Example",
 		Sections: plainSections("First page.", "Second page.", "Third page."),
 	}, Session{}, DefaultSpeed))
-	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
-	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	model, cmd := model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
-	r := model.(Model)
-	if cmd == nil || !r.streaming || r.current != 1 {
-		t.Fatal("wheel down at the live turn should start streaming the next page")
+	model = applyWindowSize(model, 80, 10)
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	live := model.(Model)
+	if live.current != 1 || !live.streaming {
+		t.Fatal("test requires a page streaming between two other pages")
 	}
 
-	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	model, _ = model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelUp})
-	r = model.(Model)
-	if r.historyTop < 0 || r.current != 1 || r.streaming {
-		t.Fatal("wheel up should scroll back through history without turning pages")
+	wheel := func(button tea.MouseButton) Model {
+		t.Helper()
+		var cmd tea.Cmd
+		model, cmd = model.Update(tea.MouseWheelMsg{Button: button})
+		r := model.(Model)
+		if cmd != nil || r.current != live.current || r.streamID != live.streamID ||
+			r.streaming != live.streaming || r.revealed != live.revealed || len(r.history) != len(live.history) {
+			t.Fatalf("wheel input changed the reading turn: page %d, stream %d, revealed %d", r.current, r.streamID, r.revealed)
+		}
+		return r
 	}
 
-	model, _ = model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
-	r = model.(Model)
-	if r.historyTop >= 0 || r.current != 1 {
-		t.Fatal("wheel down while reviewing history should return to the live turn first")
+	for range 10 {
+		if r := wheel(tea.MouseWheelDown); r.historyTop != -1 {
+			t.Fatalf("wheel down at the live page should keep following it, got offset %d", r.historyTop)
+		}
 	}
-	model, cmd = model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
-	r = model.(Model)
-	if cmd == nil || !r.streaming || r.current != 2 {
-		t.Fatal("wheel down at the live turn should start streaming the following page")
+	if r := wheel(tea.MouseWheelUp); r.historyTop < 0 {
+		t.Fatal("wheel up should scroll back through existing history")
+	}
+	for range 10 {
+		wheel(tea.MouseWheelUp)
+	}
+	if r := model.(Model); r.historyTop != 0 {
+		t.Fatalf("wheel up should stop at the beginning, got offset %d", r.historyTop)
+	}
+	for range 10 {
+		wheel(tea.MouseWheelDown)
+	}
+	if r := model.(Model); r.historyTop != -1 {
+		t.Fatalf("wheel down should stop at the live page, got offset %d", r.historyTop)
 	}
 }

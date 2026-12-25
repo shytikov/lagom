@@ -15,7 +15,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"Enter", "Finish streaming or show the next page"},
 	{"Backspace", "Show the previous page"},
 	{"- / + / =", "Adjust streaming speed"},
-	{"Wheel up / down", "Review history or stream the next page"},
+	{"Wheel up / down", "Scroll the transcript"},
 	{"↑ / ↓", "Move one line while scrolled back"},
 	{"Page Down", "Scroll down one screen"},
 	{"Home / End", "Jump to the first or latest turn"},

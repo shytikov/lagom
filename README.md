@@ -98,7 +98,7 @@ The prompt shows the book title and author on the left. The status on the right 
 
 ### Scrolled through history
 
-Scrolling up with the mouse or **Page Up** revisits earlier passages. While back there, page-turn keys are inert:
+Use the mouse wheel to scroll through the existing transcript. It stops at the beginning or the live page. **Page Up** also revisits earlier passages. While back there, page-turn keys are inert:
 
 | Key | Action |
 |---|---|
