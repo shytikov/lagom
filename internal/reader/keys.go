@@ -56,9 +56,6 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "N":
 		return r.findMatch(r.search.pattern, true, true)
 	}
-	if r.historyTop >= 0 {
-		return r.historyKey(msg)
-	}
 	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
 		r.scrollHistory(delta)
 		return nil
@@ -66,6 +63,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if top, ok := historyJump(msg); ok {
 		r.historyTop = top
 		return nil
+	}
+	if r.historyTop >= 0 {
+		return r.historyKey(msg)
 	}
 	if msg.String() == "ctrl+h" {
 		return r.jumpToPage(r.current-1, true)
@@ -80,7 +80,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case tea.KeyPgUp:
 		r.scrollHistory(-r.transcriptHeight())
 	case tea.KeyHome:
-		r.scrollHistory(-len(r.historyLines))
+		r.historyTop = 0
 	case tea.KeyEnter:
 		if len(r.pages) == 0 {
 			return nil

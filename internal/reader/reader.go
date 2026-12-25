@@ -204,13 +204,26 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 		r.cancelSearch()
 	}
 	if r.fits() && (!wasFit || oldWidth != r.width) {
+		// Keep a turn selected by the arrow keys aligned after rewrapping.
+		pinned := -1
+		if r.historyTop >= 0 {
+			for i, turn := range r.history {
+				if turn.firstRow == r.historyTop {
+					pinned = i
+					break
+				}
+			}
+		}
 		r.layoutHistory()
+		if pinned >= 0 {
+			r.historyTop = r.history[pinned].firstRow
+		}
 		if r.streamTopValid {
 			r.anchorStreamView()
 		}
 	}
-	if r.historyTop >= 0 {
-		r.scrollHistory(0)
+	if r.fits() && r.historyTop >= 0 {
+		r.historyTop, _ = r.historyWindow(len(r.historyLines) + len(r.liveTurnRows()))
 	}
 	if r.helpOffset >= 0 {
 		r.scrollHelp(0)

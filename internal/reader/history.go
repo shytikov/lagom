@@ -158,14 +158,6 @@ func (r *Model) scrollHistory(delta int) {
 // historyKey handles transcript navigation and rewinding. Esc, End,
 // or G returns to the live turn.
 func (r *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
-	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
-		r.scrollHistory(delta)
-		return nil
-	}
-	if top, ok := historyJump(msg); ok {
-		r.historyTop = top
-		return nil
-	}
 	switch msg.Code {
 	case tea.KeyEscape, tea.KeyEnd:
 		r.historyTop = -1
