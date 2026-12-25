@@ -171,12 +171,16 @@ func Open(filename string) (Book, error) {
 // textResource follows manifest fallback links until it finds an item with
 // a media type the reader can extract text from, or no usable item.
 func textResource(item packageItem, manifest map[string]packageItem) (packageItem, bool) {
-	// Each fallback points to a manifest ID. Bound the walk in case IDs form a cycle.
-	for range len(manifest) {
+	seen := make(map[string]bool)
+	for {
 		switch item.MediaType {
 		case "application/xhtml+xml", "text/html", "image/svg+xml":
 			return item, true
 		}
+		if item.Fallback == "" || seen[item.Fallback] {
+			break
+		}
+		seen[item.Fallback] = true
 		next, ok := manifest[item.Fallback]
 		if !ok {
 			break
