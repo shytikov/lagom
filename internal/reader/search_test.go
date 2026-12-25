@@ -77,7 +77,11 @@ func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
 		t.Fatal("edited query should schedule a new lookup")
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	model, _ = model.Update(cmd())
+	result := cmd().(searchResultMsg)
+	if result.found {
+		t.Fatal("canceled worker still found the matching passage")
+	}
+	model, _ = model.Update(result)
 	if r := model.(Model); r.search.open || r.current != 0 {
 		t.Fatalf("canceling a pending lookup should keep the reader on page one, got page %d", r.current)
 	}

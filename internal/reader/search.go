@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"context"
 	"regexp"
 	"strings"
 	"time"
@@ -26,7 +27,7 @@ type bookSearch struct {
 	open    bool
 	draft   string
 	noMatch bool
-	running bool
+	cancel  context.CancelFunc
 	id      uint64
 	pattern *regexp.Regexp
 	match   searchMatch
@@ -53,9 +54,10 @@ func (r *Model) closeSearch() {
 }
 
 func (r *Model) cancelSearch() {
-	if r.search.running {
+	if r.search.cancel != nil {
+		r.search.cancel()
 		r.search.id++
-		r.search.running = false
+		r.search.cancel = nil
 	}
 }
 
@@ -64,7 +66,7 @@ func (r *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "esc", "ctrl+c":
 		r.closeSearch()
 	case "enter":
-		if r.search.running {
+		if r.search.cancel != nil {
 			return nil
 		}
 		words := strings.Fields(r.search.draft)
@@ -127,7 +129,7 @@ func (r *Model) appendSearch(text string) {
 
 // findMatch captures offsets in the book so the result remains valid after reflow.
 func (r *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd {
-	if pattern == nil || r.search.running || !r.fits() || len(r.pages) == 0 {
+	if pattern == nil || r.search.cancel != nil || !r.fits() || len(r.pages) == 0 {
 		return nil
 	}
 	page := r.pages[r.current]
@@ -144,21 +146,25 @@ func (r *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 	}
 
 	r.search.id++
-	r.search.running, r.search.noMatch = true, false
+	ctx, cancel := context.WithCancel(context.Background())
+	r.search.cancel, r.search.noMatch = cancel, false
 	id, sections, section := r.search.id, r.book.Sections, page.section
 	return func() tea.Msg {
-		match, found := scanBook(sections, pattern, section, offset, backward)
+		match, found := scanBook(ctx, sections, pattern, section, offset, backward)
 		return searchResultMsg{id: id, pattern: pattern, match: match, found: found}
 	}
 }
 
 // scanBook starts at the given offset and wraps at the ends of the book.
-func scanBook(sections []epub.Section, pattern *regexp.Regexp, section, offset int, backward bool) (searchMatch, bool) {
+func scanBook(ctx context.Context, sections []epub.Section, pattern *regexp.Regexp, section, offset int, backward bool) (searchMatch, bool) {
 	if len(sections) == 0 {
 		return searchMatch{}, false
 	}
 	index := section
 	for step := 0; step <= len(sections); step++ {
+		if ctx.Err() != nil {
+			return searchMatch{}, false
+		}
 		text := sections[index].Text
 		// A search from the section boundary already covered the entire
 		// starting section on its first visit.
@@ -170,7 +176,7 @@ func scanBook(sections []epub.Section, pattern *regexp.Regexp, section, offset i
 			if step == 0 {
 				text = text[:offset]
 			}
-			match = lastMatch(pattern, text)
+			match = lastMatch(ctx, pattern, text)
 		} else {
 			start := 0
 			if step == 0 {
@@ -195,10 +201,13 @@ func scanBook(sections []epub.Section, pattern *regexp.Regexp, section, offset i
 }
 
 // lastMatch keeps memory bounded for queries that appear throughout a chapter.
-func lastMatch(pattern *regexp.Regexp, text string) []int {
+func lastMatch(ctx context.Context, pattern *regexp.Regexp, text string) []int {
 	const batchSize = 128
 	var last []int
 	for start := 0; start < len(text); {
+		if ctx.Err() != nil {
+			return nil
+		}
 		matches := pattern.FindAllStringIndex(text[start:], batchSize)
 		if len(matches) == 0 {
 			break
@@ -215,10 +224,11 @@ func lastMatch(pattern *regexp.Regexp, text string) []int {
 }
 
 func (r *Model) applySearchResult(result searchResultMsg) {
-	if !r.search.running || result.id != r.search.id {
+	if r.search.cancel == nil || result.id != r.search.id {
 		return
 	}
-	r.search.running = false
+	r.search.cancel()
+	r.search.cancel = nil
 	if !result.found {
 		r.search.noMatch = true
 		return
@@ -257,7 +267,7 @@ func (r Model) overlaySearch(rows []string) []string {
 	}
 	status := "Enter find · Esc"
 	switch {
-	case r.search.running:
+	case r.search.cancel != nil:
 		status = "Searching…"
 	case r.search.noMatch:
 		status = "No matches"

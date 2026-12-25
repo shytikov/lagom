@@ -225,7 +225,7 @@ func (r Model) controls(width int) string {
 		labels = []string{"q quit · esc stay", "q · esc"}
 	case r.search.open:
 		labels = []string{"esc close", "esc"}
-	case r.search.running:
+	case r.search.cancel != nil:
 		labels = []string{"searching…"}
 	case r.tocOffset >= 0 || r.helpOffset >= 0:
 		labels = []string{"esc close", "esc"}
