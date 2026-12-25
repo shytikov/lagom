@@ -48,11 +48,9 @@ func (r *Model) anchorStreamView() {
 		r.streamTopValid = false
 		return
 	}
-	live := r.liveTurnRows()
-	current := r.pages[r.current]
-	futureRows := max(0, len(current.lines)-(len(live)-1))
-	total := len(r.historyLines) + len(live)
-	r.streamTop = max(0, total+futureRows-r.transcriptHeight())
+	// The live turn occupies one separator row plus one row per page line.
+	total := len(r.historyLines) + 1 + len(r.pages[r.current].lines)
+	r.streamTop = max(0, total-r.transcriptHeight())
 	r.streamTopValid = true
 }
 
@@ -173,11 +171,13 @@ func (r Model) buildLiveTurnRows() []string {
 		}
 		end := min(line.end, r.revealed)
 		match := r.search.match
-		content := renderBookText(section.Text[line.start:end], line.start, section.Headings)
+		var content string
 		if from, to := max(line.start, match.start), min(end, match.end); match.section == current.section && from < to {
 			content = renderBookText(section.Text[line.start:from], line.start, section.Headings) +
 				accent.Reverse(true).Render(section.Text[from:to]) +
 				renderBookText(section.Text[to:end], to, section.Headings)
+		} else {
+			content = renderBookText(section.Text[line.start:end], line.start, section.Headings)
 		}
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		if r.streaming && lastVisible {
@@ -228,8 +228,10 @@ func appendArchivedTurn(rows []string, turn *readingTurn, width int) []string {
 	if text != "" {
 		rows = append(rows, "")
 		turn.firstRow = len(rows)
-		for i, line := range wrapLines(text, width-responseIndent) {
-			rows = append(rows, turnPrefix(i)+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings))
+		prefix := turnPrefix(0)
+		for line := range wrappedLines(text, width-responseIndent) {
+			rows = append(rows, prefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings))
+			prefix = turnPrefix(1)
 		}
 	}
 	return append(rows, "")
@@ -242,12 +244,12 @@ func appendTurnETA(rows []string, turn readingTurn, width int) []string {
 		return rows
 	}
 	summary := "finish in ~" + relativeDuration(turn.finishIn)
-	for i, line := range wrapLines(summary, width-4) {
-		prefix := "     "
-		if i == 0 {
-			prefix = receiptPrefix
-		}
+	indent := ansi.StringWidth(receiptPrefix)
+	prefix := receiptPrefix
+	padding := strings.Repeat(" ", indent)
+	for line := range wrappedLines(summary, width-indent) {
 		rows = append(rows, dim.Italic(true).Render(prefix+summary[line.start:line.end]))
+		prefix = padding
 	}
 	return rows
 }

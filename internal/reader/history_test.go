@@ -3,6 +3,7 @@ package reader
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -242,5 +243,15 @@ func TestUpAtOldestTurnRestartsTranscriptInBookOrder(t *testing.T) {
 	r = model.(Model)
 	if r.current != 1 || len(r.history) != 1 || r.history[0].section != 0 || r.history[0].text != "Earlier page." {
 		t.Fatal("reading forward should rebuild history in book order")
+	}
+}
+
+func TestETAReceiptFitsFrame(t *testing.T) {
+	const width = 17
+	rows := appendTurnETA(nil, readingTurn{finishIn: time.Hour}, width)
+	for _, row := range rows {
+		if got := ansi.StringWidth(row); got > width {
+			t.Fatalf("receipt width %d exceeds frame width %d: %q", got, width, row)
+		}
 	}
 }
