@@ -4,34 +4,31 @@ A terminal EPUB reader dressed like an agent chat. The book does the talking; th
 
 Between `less` and `more` is `lagom`: a Swedish word for just the right amount. That's the reading pace we're after, and it makes a rather nice command name.
 
-<!-- TODO: add a screenshot or terminal recording here. -->
-
 ## Why
 
 AI forced us back to reading, then made everything feel like another prompt. We missed the old-fashioned magic: a book, a page, and nobody asking what we want next. lagom brings that reading experience into the terminal we already use, then lets the book take over. That's the bit we're fixing.
 
 ## Install
 
-Requires Go 1.26 or later. From this checkout:
+From a checkout, install with Go 1.26 or later:
 
 ```sh
-go build -o lagom .
-./lagom "path/to/book.epub"
+go install .
 ```
 
-Or run it without installing:
-
-```sh
-go run . "path/to/book.epub"
-```
-
-## Quick start
+With the Go binary directory on your PATH, open a DRM-free EPUB:
 
 ```sh
 lagom "path/to/book.epub"
 ```
 
-The first turn starts streaming as soon as the session opens. Press **Space**, **↓**, or **j** for the next turn; **↑** or **k** for the previous one. Press **?** for the full shortcut panel, and **q** or **Ctrl+C** twice to close the book.
+To run directly from the checkout, use `go run . "path/to/book.epub"`.
+
+## Quick start
+
+The first passage (a *turn*) streams as soon as the book opens. Press **Enter** to finish the current stream, **Space** to advance, or **↑** to revisit the previous turn. Press **?** for shortcuts. Press **q** twice to quit.
+
+Run `lagom` with no arguments to reopen your last opened book, if it is still available. Opening the same EPUB by path also resumes its saved position. Piped text is read for the current run only.
 
 ## Usage
 
@@ -149,6 +146,12 @@ Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, somet
 - Stdin input is capped at 32 MiB and loses EPUB metadata and heading formatting.
 
 ## Development
+
+The CLI handles options and input. The internal packages are:
+
+- `internal/epub` reads EPUB archives and extracts text and headings.
+- `internal/reader` handles layout, streaming, navigation, and the terminal interface.
+- `internal/sessions` manages saved positions, session IDs, and the last opened book.
 
 ```sh
 go test ./...
