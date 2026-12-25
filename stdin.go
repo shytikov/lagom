@@ -9,7 +9,7 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
-// openBook loads an EPUB file, or reads all of stdin when source is "-".
+// openBook loads an EPUB file or reads bounded input from stdin when source is "-".
 // Piped input is normalized to one section: CRLF and lone CR become LF,
 // tabs become spaces, and other control characters are dropped. Metadata
 // and heading formatting are unavailable in this mode.

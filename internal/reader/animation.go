@@ -115,7 +115,7 @@ func (r *Model) finishStream() {
 }
 
 // changeSpeed moves to the next preset in the given direction, clamping
-// at the ends. It saves the new rate immediately for the next launch.
+// at the ends. It attempts to save the new rate for the next launch.
 func (r *Model) changeSpeed(direction int) {
 	if r.speed == InstantSpeed {
 		return

@@ -17,8 +17,7 @@ type readingPace struct {
 	elapsed time.Duration
 }
 
-// record adds one turn to the pace sample. Turns with no elapsed time or
-// no words are ignored so instant flips and empty pages do not skew it.
+// record adds a turn with positive elapsed time and at least one word.
 func (p *readingPace) record(text string, elapsed time.Duration) {
 	if elapsed <= 0 {
 		return

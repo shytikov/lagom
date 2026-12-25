@@ -209,9 +209,10 @@ func wrappedLines(text string, width int) iter.Seq[textLine] {
 	}
 }
 
-// wrappedLineLength returns the byte length of the next display line in
-// text at width, breaking at the last allowed line break before the
-// width is exceeded, or at the last grapheme if there is none.
+// wrappedLineLength returns the bytes consumed by the next display line.
+// It prefers an allowed line break within width and otherwise breaks at
+// a grapheme boundary. It always consumes at least one grapheme from
+// non-empty text.
 func wrappedLineLength(text string, width int) int {
 	graphemes := uniseg.NewGraphemes(text)
 	columns, end, softBreak := 0, 0, 0

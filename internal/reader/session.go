@@ -11,17 +11,16 @@ import (
 	"time"
 )
 
-// sessionVersion guards against loading state written by an older build.
+// sessionVersion is the version of the saved session format.
 const sessionVersion = 1
 
 // sessionIDLength is the number of hex digits of a session filename
 // shown to the user as the session ID.
 const sessionIDLength = 8
 
-// Session is the persisted reading position for one book: a byte offset
-// in a section, not a page number, so it restores at any terminal size.
-// It deliberately excludes archived history, which is rebuilt from the
-// book on each run.
+// Session records the reading position and playback settings for one book.
+// Section-relative byte offsets survive changes in terminal size. A fresh
+// session has Version 0, and archived turns exist only during the current run.
 //
 // Book is the absolute path of the original book file, recorded so a
 // session can be reopened by ID alone (lagom -session <id>) without
@@ -43,9 +42,8 @@ type Session struct {
 }
 
 // SessionPath returns the cache file for the book at path, keyed by the
-// file's absolute path, size, and modification time. Editing or
-// replacing the file yields a different key, so a stale session is
-// never applied to a different edition.
+// file's absolute path, size, and modification time. A change to any of
+// these values selects a different cache file.
 func SessionPath(path string) (string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -141,8 +139,9 @@ func FindSession(id string) (Session, bool) {
 	return best, best.CachePath != ""
 }
 
-// LoadSession reads the session at path, reporting false for any missing,
-// unreadable, malformed, or outdated file.
+// LoadSession reads the session at path and records its cache location.
+// It reports false for missing, unreadable, or malformed files and for
+// unsupported session versions.
 func LoadSession(path string) (Session, bool) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -156,8 +155,8 @@ func LoadSession(path string) (Session, bool) {
 	return session, true
 }
 
-// SaveSession writes session to path atomically, via a temporary file
-// renamed over the target, so an interrupted write cannot corrupt it.
+// SaveSession writes a temporary file beside the target and renames
+// it over the target after the write succeeds.
 func SaveSession(path string, session Session) error {
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {

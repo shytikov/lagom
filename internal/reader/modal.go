@@ -8,10 +8,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// modal.go holds the geometry and key handling shared by the floating
-// windows (shortcuts, table of contents, quit dialog). Each panel
-// keeps its own content, box, and click behaviour.
-
 // modalBoxWidth caps a floating window at 58 cells, or the frame width
 // on narrow terminals.
 func (r Model) modalBoxWidth() int { return min(r.frameWidth(), 58) }

@@ -12,8 +12,7 @@ import (
 	"github.com/shytikov/lagom/internal/reader"
 )
 
-// maxStandardInputSize bounds piped input so a runaway producer cannot
-// exhaust memory before the reader opens. The reader is fully in memory.
+// maxStandardInputSize caps the bytes read from stdin before the reader opens.
 const maxStandardInputSize = 32 << 20
 
 func main() {

@@ -68,11 +68,10 @@ func (files resources) read(name string) ([]byte, error) {
 	return data, nil
 }
 
-// xmlSource returns a reader over data decoded to UTF-8 for the XML and
-// HTML parsers. The second result reports UTF-16 input so decode
-// can keep a stale UTF-16 encoding declaration from being re-decoded.
+// xmlSource strips a UTF-8 BOM or transcodes UTF-16 input with a BOM.
+// The second result tells decode to leave already transcoded input alone.
 func xmlSource(data []byte) (io.Reader, bool) {
-	// Decode a UTF-16 BOM before handing markup to the parsers.
+	// The BOM specifies the byte order for UTF-16 input.
 	if bytes.HasPrefix(data, []byte{0xff, 0xfe}) || bytes.HasPrefix(data, []byte{0xfe, 0xff}) {
 		encoding := textunicode.UTF16(textunicode.BigEndian, textunicode.ExpectBOM)
 		return encoding.NewDecoder().Reader(bytes.NewReader(data)), true

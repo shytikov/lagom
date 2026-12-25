@@ -8,10 +8,9 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
-// readingTurn is one archived page: the text as shown when the reader
-// moved on, plus the pace snapshot taken at that moment. text is a
-// slice of its section's text, so start and headings align with
-// section offsets.
+// readingTurn holds the passage archived when leaving a page, plus its
+// elapsed time and book ETA. Its text is sliced from a section, so start
+// and headings share the section's byte offsets.
 type readingTurn struct {
 	startedAt time.Time
 	text      string
@@ -32,9 +31,8 @@ func (r Model) visibleSpan() textLine {
 	return textLine{start: min(r.seen.start, current.start()), end: max(r.seen.end, r.revealed)}
 }
 
-// currentTurn snapshots the text currently visible for the page being
-// left, using the union of the previously seen span and the revealed
-// offset so a resize does not lose text that scrolled off.
+// currentTurn snapshots the revealed passage, including text that was
+// visible before a resize.
 func (r Model) currentTurn() readingTurn {
 	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
 		return readingTurn{startedAt: r.turnAt}

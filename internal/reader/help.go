@@ -30,7 +30,7 @@ var shortcutLabels = []struct{ keys, action string }{
 }
 
 // helpRows formats the shortcuts for width. Wide panes use a fixed-width
-// key column; narrow panes join key and action into one wrapped line.
+// key column. Narrow panes wrap each shortcut and its description together.
 func helpRows(width int) []string {
 	var rows []string
 	for _, shortcut := range shortcutLabels {

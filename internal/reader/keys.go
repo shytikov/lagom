@@ -4,10 +4,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// handleKey routes keys by the topmost panel: quit and help toggle win
-// first, then help, history, half-page scroll, and history jumps, then
-// the live reader. Enter finishes a stream or flips instantly; Space,
-// Down, Right, and j move forward.
+// handleKey gives open quit and search dialogs first access to keys.
+// Other global shortcuts run before navigation in the help, contents,
+// history, or live reading view.
 func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if r.confirmQuit {
 		return r.confirmQuitKey(msg)
@@ -109,8 +108,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	return nil
 }
 
-// isQuitKey reports q or Ctrl+C. Paste events are excluded so pasted
-// text containing q does not quit.
+// isQuitKey reports whether a keypress is q or Ctrl+C.
 func isQuitKey(msg tea.KeyPressMsg) bool {
 	return msg.String() == "q" || msg.String() == "ctrl+c"
 }

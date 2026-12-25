@@ -54,8 +54,8 @@ type packageItem struct {
 	Fallback  string `xml:"fallback,attr"`
 }
 
-// Resource and cumulative text caps protect against decompression bombs
-// and runaway archives; Open rejects anything beyond them.
+// Limit the uncompressed size of each resource read and the combined
+// size of spine resources passed to the text extractor.
 const (
 	maxResourceSize  = 32 << 20
 	maxTotalTextSize = 128 << 20

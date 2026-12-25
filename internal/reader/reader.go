@@ -10,10 +10,8 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
-// Model is the Bubble Tea model for one reading session. All state is
-// derived from the book plus the terminal size; pagination is rebuilt on
-// resize, and history is archived text, not page numbers, so it survives
-// reflow.
+// Model is the Bubble Tea model for one reading session. It repaginates
+// the book on resize and rewraps archived text to the new width.
 type Model struct {
 	book epub.Book
 
@@ -27,9 +25,8 @@ type Model struct {
 	pageAnchor    int
 
 	turnAt time.Time
-	// revealedAt is when the current page was fully revealed. Pace is
-	// measured from here, not from turnAt, so streaming time does not
-	// inflate the reading rate.
+	// revealedAt marks when the page became fully visible. Pace uses this
+	// timestamp to exclude streaming time.
 	revealedAt time.Time
 
 	revealed     int // Byte offset in the current section.
@@ -37,7 +34,7 @@ type Model struct {
 	streamID     int // Identifies the response each pending tick belongs to.
 	workFrame    int
 	rng          randomSource
-	streamTokens int // Number of simulated tokens in the next release.
+	streamTokens int // Maximum number of simulated tokens in the next release.
 	burstBytes   int
 	burstTokens  int
 	streamJitter int // Offset of the last release from its nominal timing.
@@ -75,7 +72,7 @@ func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
 }
 
 // maxCachedWidths bounds the per-width wrapped-paragraph cache; an entry
-// is evicted at random when a new width arrives at capacity.
+// is evicted when a new width arrives at capacity.
 const maxCachedWidths = 3
 
 // New starts with the session's saved position or the first page when
@@ -199,8 +196,8 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // applyResize resizes and restores the scroll positions of open panels.
-// The first size (and debounced resizes) share this path; history is
-// relaid out only when the width or fit state changed.
+// It rewraps history when the width changes or the terminal becomes
+// large enough to render the reader again.
 func (r *Model) applyResize(width, height int) tea.Cmd {
 	oldWidth := r.width
 	wasFit := r.fits()

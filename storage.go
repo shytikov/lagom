@@ -17,8 +17,8 @@ func resumeHint(sessionPath string) string {
 	return ""
 }
 
-// resolveSession opens the requested save and checks that its book still
-// matches the edition used when the save was created.
+// resolveSession loads a saved session by ID and checks that the book's
+// current cache key still matches the saved session file.
 func resolveSession(id string) (reader.Session, error) {
 	session, ok := reader.FindSession(id)
 	if !ok {

@@ -38,8 +38,7 @@ func streamInterval(tokens, speed, jitterChange int) time.Duration {
 }
 
 func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource) time.Duration {
-	// Vary each burst's duration from 60% to 140% of nominal. The midpoint
-	// stays at the selected rate while individual bursts feel less mechanical.
+	// Multiply the jitter-adjusted delay by a factor between 0.6 and 1.4.
 	scale := time.Duration(60 + rng.IntN(81))
 	delay := streamInterval(tokens, speed, jitterChange) * scale / 100
 	return max(time.Millisecond, delay)

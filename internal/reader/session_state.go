@@ -5,9 +5,8 @@ import (
 	"unicode/utf8"
 )
 
-// Session snapshots the current reading position for persistence. With
-// no pages yet it returns a versioned empty session. It stamps the
-// book path and session ID so the saved file can reopen the book by ID.
+// Session snapshots the book identity, speed, and pace. Once pages have
+// been laid out, it also records the current section and byte offsets.
 func (r Model) Session() Session {
 	session := Session{
 		Version: sessionVersion, ID: SessionID(r.session.CachePath), Book: r.session.Book,
@@ -25,15 +24,15 @@ func (r Model) Session() Session {
 	return session
 }
 
-// PersistSession saves the current position when a page has been laid out.
+// PersistSession saves the current state when a page and cache path are available.
 func (r Model) PersistSession() bool {
 	_, ready := r.currentSection()
 	return ready && r.session.CachePath != "" && SaveSession(r.session.CachePath, r.Session()) == nil
 }
 
-// restoreSession positions the model at the saved offset, revealing the
-// saved text without streaming. It reports false for a session that does
-// not fit this book, leaving the caller to start at the first page.
+// restoreSession restores the saved position without starting a stream.
+// Instant mode reveals the entire page. A fresh session or an invalid
+// saved section leaves the caller to start at the first page.
 func (r *Model) restoreSession() bool {
 	session := r.session
 	if session.Version != sessionVersion || session.Section < 0 || session.Section >= len(r.book.Sections) {

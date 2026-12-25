@@ -5,10 +5,9 @@ import (
 	"time"
 )
 
-// pageContaining returns the index of the page holding anchor in
-// section: the last page starting at or before anchor, or the first
-// page when anchor precedes every page in the section. The caller
-// must have paginated at least once.
+// pageContaining finds the last page in section starting at or before
+// anchor, or that section's first page when anchor precedes it. A section
+// with no pages can yield a neighboring section's page.
 func (r Model) pageContaining(section, anchor int) int {
 	next := sort.Search(len(r.pages), func(i int) bool {
 		candidate := r.pages[i]
@@ -89,7 +88,7 @@ func (r *Model) resetSeen() {
 	r.seen = textLine{start: start, end: start}
 }
 
-// wordCountRange counts words in the half-open byte range [start, end).
+// wordCountRange counts words with end offsets in (start, end].
 func (r Model) wordCountRange(section, start, end int) int {
 	return r.wordCountAt(section, end) - r.wordCountAt(section, start)
 }

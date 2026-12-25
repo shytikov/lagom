@@ -13,7 +13,7 @@ import (
 const (
 	minWidth       = 28
 	paneMargin     = 2
-	composerRows   = 4 // Dividers above and below the input, plus the input and status line.
+	composerRows   = 4 // Two progress bars, the book prompt, and the footer.
 	composerGap    = 1
 	minHeight      = 10
 	responseIndent = 2
@@ -51,8 +51,7 @@ func (r Model) responseHeight() int {
 	return r.transcriptHeight() - 2 // Turn separator and gap below it.
 }
 
-// View renders the transcript or help panel plus the composer, padding
-// the transcript to fill the available rows.
+// View renders the transcript and composer, then overlays any open dialog.
 func (r Model) View() tea.View {
 	if r.width == 0 || r.height == 0 {
 		return r.teaView("")
@@ -168,10 +167,8 @@ func nonEmpty(values ...string) []string {
 	return kept
 }
 
-// progressBar renders a full-width double-weight bar for percent
-// (clamped to 0–100): the elapsed portion is a heavy line, the
-// remainder a light line, with a single · marking the current
-// position. The line weight and marker, not colour, carry the progress.
+// progressBar shows completed progress with a heavy line, remaining
+// progress with a light line, and the current position with a centered dot.
 func progressBar(width, percent int) string {
 	if width <= 0 {
 		return ""

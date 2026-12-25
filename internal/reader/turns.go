@@ -6,9 +6,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// resize repaginates at the new size and restores the reading position
-// from pageAnchor, the start of the page that was current at the last
-// turn. Text already revealed is retained in seen across reflows.
+// resize repaginates at the new size and keeps the page containing the
+// reading anchor. The seen span preserves revealed text across reflows.
 func (r *Model) resize(width, height int) tea.Cmd {
 	oldWidth := r.width
 	wasFit := r.fits()
@@ -39,7 +38,7 @@ func (r *Model) resize(width, height int) tea.Cmd {
 	r.seen = r.visibleSpan()
 	r.pages = r.paginate()
 	r.layoutTOC()
-	// Use the last page turn's position so repeated resizes cannot drift backward.
+	// Use the existing anchor so repeated resizes preserve the original position.
 	r.current = r.pageContaining(previous.section, r.pageAnchor)
 	current := r.pages[r.current]
 	r.revealed = min(max(r.seen.end, current.start()), current.end())
@@ -73,16 +72,13 @@ func (r *Model) jumpToPage(target int, revealImmediately bool) tea.Cmd {
 	return cmd
 }
 
-// turnPage archives the current turn into history and starts the target
-// page. Pace is recorded only for forward turns from a finished stream,
-// so rewinds and mid-stream skips do not distort the estimate. It also
-// snapshots this turn's ETA from the updated pace.
+// turnPage archives the current turn and selects the target page. A
+// completed forward turn updates the reading pace and its book ETA.
+// Search jumps and skips can opt out through skipPace.
 func (r *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
 	r.cancelSearch()
-	// Archive only the text shown before the reader moved on.
 	turn := r.currentTurn()
-	// Pace counts only time spent with the page fully revealed: the
-	// stream's own duration must not read as fast reading.
+	// Measure time from full reveal when that timestamp is available.
 	from := turn.startedAt
 	if !r.revealedAt.IsZero() {
 		from = r.revealedAt
