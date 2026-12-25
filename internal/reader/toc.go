@@ -67,7 +67,7 @@ func (r *Model) jumpToTOCEntry(index int) tea.Cmd {
 func (r *Model) tocClick(x, y int) tea.Cmd {
 	viewport := r.tocViewport()
 	box := viewport.box
-	if box.isClose(x, y) || !box.contains(x, y) {
+	if box.dismissesOnClick(x, y) {
 		r.tocOffset = -1
 		return nil
 	}

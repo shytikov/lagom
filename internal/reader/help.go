@@ -98,7 +98,7 @@ func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 // are frame coordinates (terminal column minus the side margin).
 func (r *Model) helpClick(x, y int) {
 	box := r.helpBoxRect()
-	if box.isClose(x, y) || !box.contains(x, y) {
+	if box.dismissesOnClick(x, y) {
 		r.helpOffset = -1
 	}
 }

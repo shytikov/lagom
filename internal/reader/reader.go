@@ -155,7 +155,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if r.search.open {
 			box := r.searchBoxRect()
 			x := msg.X - paneMargin
-			if box.isClose(x, msg.Y) || !box.contains(x, msg.Y) {
+			if box.dismissesOnClick(x, msg.Y) {
 				r.closeSearch()
 			}
 			return r, nil

@@ -127,6 +127,11 @@ func (b rect) isClose(x, y int) bool {
 	return y >= b.y && y <= b.y+1 && x >= b.x+b.width-3 && x < b.x+b.width
 }
 
+// dismissesOnClick reports whether the click hit the close button or fell outside the box.
+func (b rect) dismissesOnClick(x, y int) bool {
+	return b.isClose(x, y) || !b.contains(x, y)
+}
+
 // handleKey applies navigation keys to an open panel.
 // Half-page scrolls work, arrows and j/k move one row, PageUp
 // and PageDown (and Space) move a page, Home/g jump to the top, End/G
