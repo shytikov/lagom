@@ -101,6 +101,10 @@ While the panel is open, these keys navigate the shortcuts.
 
 Click the chapter name in the footer, click the **% read** indicator, or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
 
+### Book info
+
+Click the book title in the bottom prompt to see its title, author, publisher, date, language, and description, when present. Scroll with the mouse wheel or arrow keys. Press **Esc** to close the window.
+
 ### Search
 
 Press **/**, type a word or phrase, then press **Enter** to jump to a match. Search ignores case, starts from the current turn, and wraps around the book. Press **n** for the next match and **N** for the previous one. Press **Esc** to close the search box.

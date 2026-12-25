@@ -17,6 +17,10 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		r.quitSelected = true
 		return nil
 	}
+	if r.infoOffset >= 0 {
+		_, viewport := r.bookInfoLayout()
+		return viewport.handleKey(msg, &r.infoOffset, viewport.lastOffset(), nil)
+	}
 	if !r.fits() {
 		return nil
 	}

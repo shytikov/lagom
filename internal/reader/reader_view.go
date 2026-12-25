@@ -70,7 +70,7 @@ func (r Model) View() tea.View {
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
-	if r.helpOffset >= 0 || r.tocOffset >= 0 || r.search.open || r.confirmQuit {
+	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.search.open || r.confirmQuit {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
 		muteRows(rows)
@@ -82,6 +82,9 @@ func (r Model) View() tea.View {
 		progressBar(width, r.chapterPercent()),
 		r.footer(width),
 	)
+	if r.infoOffset >= 0 {
+		rows = r.overlayBookInfo(rows)
+	}
 	if r.tocOffset >= 0 {
 		rows = r.overlayTOC(rows)
 	}
@@ -100,11 +103,19 @@ func (r Model) View() tea.View {
 // promptRow keeps the book under a fixed prompt and puts the current
 // reading state on the right, where it stays visible as the title clips.
 func (r Model) promptRow(width int) string {
+	label, status := r.promptLabels(width)
+	gap := width - responseIndent - ansi.StringWidth(label) - ansi.StringWidth(status)
+	if status == "" {
+		gap = 0
+	}
+	return accent.Render("❯ ") + title.Render(label) + strings.Repeat(" ", gap) + status
+}
+
+func (r Model) promptLabels(width int) (label, status string) {
 	bookInfo := strings.Join(nonEmpty(r.book.Title, r.book.Author), " · ")
 	if bookInfo == "" {
 		bookInfo = "Untitled book"
 	}
-	var status string
 	switch {
 	case r.historyTop >= 0:
 		status = dim.Render("History")
@@ -116,13 +127,10 @@ func (r Model) promptRow(width int) string {
 		status = dim.Render(r.readProgressLabel())
 	}
 	available := width - responseIndent
-	if status == "" {
-		return accent.Render("❯ ") + title.Render(ansi.Truncate(bookInfo, available, "…"))
+	if status != "" {
+		available -= ansi.StringWidth(status) + 2
 	}
-	statusWidth := ansi.StringWidth(status)
-	label := ansi.Truncate(bookInfo, available-statusWidth-2, "…")
-	gap := available - ansi.StringWidth(label) - statusWidth
-	return accent.Render("❯ ") + title.Render(label) + strings.Repeat(" ", gap) + status
+	return ansi.Truncate(bookInfo, available, "…"), status
 }
 
 // readProgressLabel is empty whenever the prompt shows another status.
@@ -254,7 +262,7 @@ func (r Model) controls(width int) string {
 		labels = []string{"esc close", "esc"}
 	case r.search.cancel != nil:
 		labels = []string{"searching…"}
-	case r.tocOffset >= 0 || r.helpOffset >= 0:
+	case r.tocOffset >= 0 || r.helpOffset >= 0 || r.infoOffset >= 0:
 		labels = []string{"esc close", "esc"}
 	case r.historyTop >= 0:
 		labels = []string{"end latest · ? keys", "end · ?"}

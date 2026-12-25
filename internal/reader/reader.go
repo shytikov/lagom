@@ -50,6 +50,7 @@ type Model struct {
 	streamTopValid bool
 	liveCache      *liveTurnCache
 	pace           readingPace
+	infoOffset     int // -1 hides Book info.
 	helpOffset     int // -1 hides the shortcuts panel.
 	tocSelected    int
 	tocOffset      int // -1 hides the table of contents.
@@ -102,6 +103,7 @@ func New(book epub.Book, session sessions.State, speed int) Model {
 		speed:         speed,
 		historyTop:    -1,
 		liveCache:     &liveTurnCache{},
+		infoOffset:    -1,
 		helpOffset:    -1,
 		tocOffset:     -1,
 		session:       session,
@@ -170,6 +172,16 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.helpClick(msg.X-paneMargin, msg.Y)
 			return r, nil
 		}
+		if r.infoOffset >= 0 {
+			_, viewport := r.bookInfoLayout()
+			if viewport.box.dismissesOnClick(msg.X-paneMargin, msg.Y) {
+				r.infoOffset = -1
+			}
+			return r, nil
+		}
+		if r.clickedBookTitle(msg.X, msg.Y) {
+			r.infoOffset = 0
+		}
 		if r.clickedFooterChapter(msg.X, msg.Y) || r.clickedReadProgress(msg.X, msg.Y) {
 			r.openTOC()
 		}
@@ -186,6 +198,8 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, nil
 		}
 		switch {
+		case r.infoOffset >= 0:
+			r.scrollBookInfo(delta)
 		case r.tocOffset >= 0:
 			r.scrollTOC(delta)
 		case r.helpOffset >= 0:
@@ -210,6 +224,7 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 	if !r.fits() {
 		// The compact view only exposes quit controls.
 		r.closeSearch()
+		r.infoOffset = -1
 	}
 	if r.fits() && (!wasFit || oldWidth != r.width) {
 		// Keep a turn selected by the arrow keys aligned after rewrapping.
@@ -232,6 +247,9 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 	}
 	if r.fits() && r.historyTop >= 0 {
 		r.historyTop, _ = r.historyWindow(len(r.historyLines) + len(r.liveTurnRows()))
+	}
+	if r.infoOffset >= 0 {
+		r.scrollBookInfo(0)
 	}
 	if r.helpOffset >= 0 {
 		r.scrollHelp(0)
