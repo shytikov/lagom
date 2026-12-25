@@ -154,9 +154,17 @@ func (r *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 
 // scanBook starts at the given offset and wraps at the ends of the book.
 func scanBook(sections []epub.Section, pattern *regexp.Regexp, section, offset int, backward bool) (searchMatch, bool) {
+	if len(sections) == 0 {
+		return searchMatch{}, false
+	}
 	index := section
 	for step := 0; step <= len(sections); step++ {
 		text := sections[index].Text
+		// A search from the section boundary already covered the entire
+		// starting section on its first visit.
+		if step == len(sections) && ((!backward && offset == 0) || (backward && offset == len(text))) {
+			break
+		}
 		var match []int
 		if backward {
 			if step == 0 {
