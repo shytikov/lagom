@@ -3,11 +3,13 @@ package reader
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 // Model is the Bubble Tea model for one reading session. It repaginates
@@ -56,7 +58,7 @@ type Model struct {
 	confirmQuit    bool // Quit confirmation dialog is open.
 	search         bookSearch
 
-	session    Session
+	session    sessions.Session
 	restoredAt time.Time
 
 	resizeID uint64
@@ -79,7 +81,7 @@ const maxCachedWidths = 3
 // New starts with the session's saved position or the first page when
 // the terminal reports its size. A speed outside MinSpeed through
 // MaxSpeed selects instant mode.
-func New(book epub.Book, session Session, speed int) Model {
+func New(book epub.Book, session sessions.Session, speed int) Model {
 	if speed < MinSpeed || speed > MaxSpeed {
 		speed = InstantSpeed
 	}
@@ -88,7 +90,7 @@ func New(book epub.Book, session Session, speed int) Model {
 	wordEnds := make([][]int, len(book.Sections))
 	for i, section := range book.Sections {
 		sectionStarts[i+1] = sectionStarts[i] + len(section.Text)
-		wordEnds[i] = wordEndOffsets(section.Text)
+		wordEnds[i] = slices.Collect(wordEndOffsets(section.Text))
 		sectionWords[i+1] = sectionWords[i] + len(wordEnds[i])
 	}
 	return Model{

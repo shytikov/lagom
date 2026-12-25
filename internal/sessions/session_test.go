@@ -1,0 +1,125 @@
+package sessions
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestSaveLoadSessionFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "session.json")
+	session := Session{Version: Version, ID: "12121212", Book: "/books/one.epub",
+		Section: 1, Anchor: 42, Revealed: 99, Speed: 75,
+		PaceWords: 120, PaceElapsed: 30 * time.Second, CachePath: path}
+	if err := Save(path, session); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	loaded, ok := Load(path)
+	if !ok || loaded != session {
+		t.Fatalf("Load should round-trip, got %+v, %v", loaded, ok)
+	}
+	if _, ok := Load(filepath.Join(t.TempDir(), "missing.json")); ok {
+		t.Fatal("missing file should not load")
+	}
+	bad := filepath.Join(t.TempDir(), "bad.json")
+	if err := os.WriteFile(bad, []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Load(bad); ok {
+		t.Fatal("malformed file should not load")
+	}
+	stale := session
+	stale.Version = Version + 1
+	if err := Save(bad, stale); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Load(bad); ok {
+		t.Fatal("outdated version should not load")
+	}
+}
+
+func TestLoadSessionIgnoresLegacyTokenRunes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session.json")
+	data := []byte(`{"version":1,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3}`)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	session, ok := Load(path)
+	if !ok || session.Section != 2 || session.Anchor != 42 || session.Revealed != 99 || session.Speed != 75 {
+		t.Fatalf("legacy session lost its position or speed: %+v", session)
+	}
+}
+
+func TestSessionPathChangesWhenFileChanges(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "book.epub")
+	if err := os.WriteFile(path, []byte("book"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	first, err := Path(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("book, longer"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	second, err := Path(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == second {
+		t.Fatal("changed file should get a different session path")
+	}
+}
+
+func writeCacheSession(t *testing.T, name string, session Session) string {
+	t.Helper()
+	dir, err := sessionsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, name)
+	if err := Save(path, session); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestFindSessionByID(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("HOME", cache)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LocalAppData", cache)
+	prefix := "f" + strings.Repeat("1", 7) // 8 hex digits
+	older := Session{Version: Version, ID: prefix, Book: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
+	newer := Session{Version: Version, ID: prefix, Book: "/books/newer.epub", SavedAt: time.Now()}
+	olderPath := writeCacheSession(t, prefix+"a"+strings.Repeat("0", 55)+".json", older)
+	newerPath := writeCacheSession(t, prefix+"b"+strings.Repeat("0", 55)+".json", newer)
+
+	if got, ok := Find(prefix); !ok || got.Book != newer.Book || got.CachePath != newerPath {
+		t.Fatalf("Find(%q) = %+v, %v; want session at %q", prefix, got, ok, newerPath)
+	}
+	if _, ok := Find(strings.ToUpper(prefix)); !ok {
+		t.Fatal("Find should accept an uppercase ID")
+	}
+	if _, ok := Find(strings.TrimSuffix(filepath.Base(olderPath), ".json")); !ok {
+		t.Fatal("Find should accept a full hash filename")
+	}
+	if _, ok := Find("deadbeef"); ok {
+		t.Fatal("unknown ID should not be found")
+	}
+	if _, ok := Find("not-hex!"); ok {
+		t.Fatal("malformed ID should not be found")
+	}
+}
+
+func TestSessionID(t *testing.T) {
+	if got := ID("/x/" + strings.Repeat("ab", 32) + ".json"); got != "abababab" {
+		t.Fatalf("ID = %q, want abababab", got)
+	}
+	if got := ID("/x/session.json"); got != "" {
+		t.Fatalf("ID of non-hash name = %q, want empty", got)
+	}
+}

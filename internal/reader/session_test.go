@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func sessionBook() epub.Book {
@@ -21,7 +22,7 @@ func sessionBook() epub.Book {
 
 func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
-	model := tea.Model(New(book, Session{}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.Session{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -31,7 +32,7 @@ func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	}
 	r.finishStream()
 	session := r.Session()
-	if session.Version != sessionVersion || session.Section != 0 || session.Anchor != r.pages[2].start() {
+	if session.Version != sessions.Version || session.Section != 0 || session.Anchor != r.pages[2].start() {
 		t.Fatalf("snapshot should record page 2's anchor, got %+v", session)
 	}
 
@@ -52,7 +53,7 @@ func TestRestoredSessionShowsSavedTime(t *testing.T) {
 	_, localOffset := localTime.Zone()
 	savedAt := localTime.In(time.FixedZone("Saved time zone", localOffset+3600))
 	book := sessionBook()
-	session := Session{Version: sessionVersion, SavedAt: savedAt}
+	session := sessions.Session{Version: sessions.Version, SavedAt: savedAt}
 	model := tea.Model(New(book, session, InstantSpeed))
 
 	model = applyWindowSize(model, 80, 20)
@@ -107,55 +108,11 @@ func TestRestoreReceiptUsesLocalCalendarDays(t *testing.T) {
 
 func TestFreshOrInvalidSessionHasNoRestoreNotice(t *testing.T) {
 	book := sessionBook()
-	for _, session := range []Session{{}, {Version: sessionVersion, Section: len(book.Sections)}} {
+	for _, session := range []sessions.Session{{}, {Version: sessions.Version, Section: len(book.Sections)}} {
 		model := applyWindowSize(New(book, session, InstantSpeed), 80, 20)
 		if view := ansi.Strip(model.View().Content); strings.Contains(view, "session restored") {
 			t.Fatalf("session %+v should start without a restore notice, got %q", session, view)
 		}
-	}
-}
-
-func TestSaveLoadSessionFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "nested", "session.json")
-	session := Session{Version: sessionVersion, ID: "12121212", Book: "/books/one.epub",
-		Section: 1, Anchor: 42, Revealed: 99, Speed: 75,
-		PaceWords: 120, PaceElapsed: 30 * time.Second, CachePath: path}
-	if err := SaveSession(path, session); err != nil {
-		t.Fatalf("SaveSession: %v", err)
-	}
-	loaded, ok := LoadSession(path)
-	if !ok || loaded != session {
-		t.Fatalf("LoadSession should round-trip, got %+v, %v", loaded, ok)
-	}
-	if _, ok := LoadSession(filepath.Join(t.TempDir(), "missing.json")); ok {
-		t.Fatal("missing file should not load")
-	}
-	bad := filepath.Join(t.TempDir(), "bad.json")
-	if err := os.WriteFile(bad, []byte("{not json"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := LoadSession(bad); ok {
-		t.Fatal("malformed file should not load")
-	}
-	stale := session
-	stale.Version = sessionVersion + 1
-	if err := SaveSession(bad, stale); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := LoadSession(bad); ok {
-		t.Fatal("outdated version should not load")
-	}
-}
-
-func TestLoadSessionIgnoresLegacyTokenRunes(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "session.json")
-	data := []byte(`{"version":1,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3}`)
-	if err := os.WriteFile(path, data, 0600); err != nil {
-		t.Fatal(err)
-	}
-	session, ok := LoadSession(path)
-	if !ok || session.Section != 2 || session.Anchor != 42 || session.Revealed != 99 || session.Speed != 75 {
-		t.Fatalf("legacy session lost its position or speed: %+v", session)
 	}
 }
 
@@ -165,23 +122,23 @@ func TestSessionStampsBookAndID(t *testing.T) {
 	if err := os.WriteFile(path, []byte("book"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	sessionPath, err := SessionPath(path)
+	sessionPath, err := sessions.Path(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	model := tea.Model(New(sessionBook(), Session{Book: path, CachePath: sessionPath}, DefaultSpeed))
+	model := tea.Model(New(sessionBook(), sessions.Session{Book: path, CachePath: sessionPath}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	session := model.(Model).Session()
 	if session.Book != path {
 		t.Fatalf("session.Book = %q, want %q", session.Book, path)
 	}
-	if session.ID != SessionID(sessionPath) || session.ID == "" {
-		t.Fatalf("session.ID = %q, want %q", session.ID, SessionID(sessionPath))
+	if session.ID != sessions.ID(sessionPath) || session.ID == "" {
+		t.Fatalf("session.ID = %q, want %q", session.ID, sessions.ID(sessionPath))
 	}
-	if err := SaveSession(sessionPath, session); err != nil {
+	if err := sessions.Save(sessionPath, session); err != nil {
 		t.Fatal(err)
 	}
-	loaded, ok := LoadSession(sessionPath)
+	loaded, ok := sessions.Load(sessionPath)
 	if !ok || loaded.Book != path || loaded.ID != session.ID {
 		t.Fatalf("saved session should round-trip book and ID, got %+v, %v", loaded, ok)
 	}
@@ -189,7 +146,7 @@ func TestSessionStampsBookAndID(t *testing.T) {
 
 func TestRestoreSessionRejectsBadSection(t *testing.T) {
 	book := sessionBook()
-	bad := Session{Version: sessionVersion, Section: 99, Anchor: 0}
+	bad := sessions.Session{Version: sessions.Version, Section: 99, Anchor: 0}
 	model := tea.Model(New(book, bad, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if r := model.(Model); r.current != 0 || !r.streaming {
@@ -197,82 +154,10 @@ func TestRestoreSessionRejectsBadSection(t *testing.T) {
 	}
 }
 
-func TestSessionPathChangesWhenFileChanges(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "book.epub")
-	if err := os.WriteFile(path, []byte("book"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	first, err := SessionPath(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte("book, longer"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	second, err := SessionPath(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if first == second {
-		t.Fatal("changed file should get a different session path")
-	}
-}
-
-func writeCacheSession(t *testing.T, name string, session Session) string {
-	t.Helper()
-	dir, err := sessionsDir()
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(dir, name)
-	if err := SaveSession(path, session); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-func TestFindSessionByID(t *testing.T) {
-	cache := t.TempDir()
-	t.Setenv("HOME", cache)
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("LocalAppData", cache)
-	prefix := "f" + strings.Repeat("1", 7) // 8 hex digits
-	older := Session{Version: sessionVersion, ID: prefix, Book: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
-	newer := Session{Version: sessionVersion, ID: prefix, Book: "/books/newer.epub", SavedAt: time.Now()}
-	olderPath := writeCacheSession(t, prefix+"a"+strings.Repeat("0", 55)+".json", older)
-	newerPath := writeCacheSession(t, prefix+"b"+strings.Repeat("0", 55)+".json", newer)
-
-	if got, ok := FindSession(prefix); !ok || got.Book != newer.Book || got.CachePath != newerPath {
-		t.Fatalf("FindSession(%q) = %+v, %v; want session at %q", prefix, got, ok, newerPath)
-	}
-	if _, ok := FindSession(strings.ToUpper(prefix)); !ok {
-		t.Fatal("FindSession should accept an uppercase ID")
-	}
-	if _, ok := FindSession(strings.TrimSuffix(filepath.Base(olderPath), ".json")); !ok {
-		t.Fatal("FindSession should accept a full hash filename")
-	}
-	if _, ok := FindSession("deadbeef"); ok {
-		t.Fatal("unknown ID should not be found")
-	}
-	if _, ok := FindSession("not-hex!"); ok {
-		t.Fatal("malformed ID should not be found")
-	}
-}
-
-func TestSessionID(t *testing.T) {
-	if got := SessionID("/x/" + strings.Repeat("ab", 32) + ".json"); got != "abababab" {
-		t.Fatalf("SessionID = %q, want abababab", got)
-	}
-	if got := SessionID("/x/session.json"); got != "" {
-		t.Fatalf("SessionID of non-hash name = %q, want empty", got)
-	}
-}
-
 func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
-	model := tea.Model(New(book, Session{
-		Version: sessionVersion, Revealed: len("First"),
+	model := tea.Model(New(book, sessions.Session{
+		Version: sessions.Version, Revealed: len("First"),
 	}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	first := model.(Model)
@@ -291,17 +176,17 @@ func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
 	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
-	model := tea.Model(New(book, Session{CachePath: path}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.Session{CachePath: path}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 
 	model, _ = model.Update(textKey("+"))
-	saved, ok := LoadSession(path)
+	saved, ok := sessions.Load(path)
 	if r := model.(Model); !ok || saved.Speed != 75 || saved.Section != 0 || r.current != 0 {
 		t.Fatalf("speed change should save 75 tok/s on the first page, got %+v", saved)
 	}
 
 	model, _ = model.Update(textKey("-"))
-	saved, ok = LoadSession(path)
+	saved, ok = sessions.Load(path)
 	if !ok || saved.Speed != DefaultSpeed {
 		t.Fatalf("speed change should save %d tok/s, got %+v", DefaultSpeed, saved)
 	}
@@ -309,8 +194,8 @@ func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
 
 func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
-	saved := Session{Version: sessionVersion, Anchor: 10, Revealed: 20, CachePath: path}
-	if err := SaveSession(path, saved); err != nil {
+	saved := sessions.Session{Version: sessions.Version, Anchor: 10, Revealed: 20, CachePath: path}
+	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}
 	model := tea.Model(New(sessionBook(), saved, DefaultSpeed))
@@ -318,7 +203,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	if saved, err := model.(Model).PersistSession(); saved || err != nil {
 		t.Fatal("a reader without pages should not persist a session")
 	}
-	if got, ok := LoadSession(path); !ok || got != saved {
+	if got, ok := sessions.Load(path); !ok || got != saved {
 		t.Fatalf("saved position changed to %+v", got)
 	}
 }
@@ -326,7 +211,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 	text := strings.Repeat("These are widely spaced words. ", 25)
 	book := epub.Book{Sections: plainSections(text)}
-	model := tea.Model(New(book, Session{}, InstantSpeed))
+	model := tea.Model(New(book, sessions.Session{}, InstantSpeed))
 	model = applyWindowSize(model, 120, 35)
 	before := model.(Model).Session()
 	model = applyWindowSize(model, minWidth, minHeight)

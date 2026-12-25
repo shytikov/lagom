@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/shytikov/lagom/internal/reader"
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 // maxStandardInputSize caps the bytes read from stdin before the reader opens.
@@ -42,7 +43,7 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 
 	resume := flagSet(flags, "session")
 	var source string
-	var session reader.Session
+	var session sessions.Session
 	switch {
 	case resume && flags.NArg() == 0:
 		saved, err := resolveSession(*sessionID)
@@ -54,7 +55,7 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	case !resume && flags.NArg() == 1:
 		source = flags.Arg(0)
 	case !resume && flags.NArg() == 0:
-		source = reader.LastBookPath()
+		source = sessions.LastBookPath()
 	}
 	if source == "" {
 		flags.Usage()
@@ -75,7 +76,7 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		return 1
 	}
 	if session.Book != "" {
-		reader.RememberBook(session.Book)
+		sessions.RememberBook(session.Book)
 	}
 	// Explicit flags take precedence over the saved playback settings.
 	if session.Version != 0 && !flagSet(flags, "speed") {

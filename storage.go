@@ -4,14 +4,14 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/shytikov/lagom/internal/reader"
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 // resumeHint is the way back in, printed on exit: a label line, then
 // just the command. It returns "" when the session file has no usable
 // ID, in which case nothing is printed.
 func resumeHint(sessionPath string) string {
-	if id := reader.SessionID(sessionPath); id != "" {
+	if id := sessions.ID(sessionPath); id != "" {
 		return "To resume this session:\nlagom -session " + id
 	}
 	return ""
@@ -19,33 +19,33 @@ func resumeHint(sessionPath string) string {
 
 // resolveSession loads a saved session by ID and checks that the book's
 // current cache key still matches the saved session file.
-func resolveSession(id string) (reader.Session, error) {
-	session, ok := reader.FindSession(id)
+func resolveSession(id string) (sessions.Session, error) {
+	session, ok := sessions.Find(id)
 	if !ok {
-		return reader.Session{}, fmt.Errorf("no saved session with ID %q", id)
+		return sessions.Session{}, fmt.Errorf("no saved session with ID %q", id)
 	}
 	if session.Book == "" {
-		return reader.Session{}, fmt.Errorf("session %q does not record a book (saved by an older version)", id)
+		return sessions.Session{}, fmt.Errorf("session %q does not record a book (saved by an older version)", id)
 	}
-	currentPath, err := reader.SessionPath(session.Book)
+	currentPath, err := sessions.Path(session.Book)
 	if err != nil {
-		return reader.Session{}, fmt.Errorf("session %q book %q is no longer available: %w", id, session.Book, err)
+		return sessions.Session{}, fmt.Errorf("session %q book %q is no longer available: %w", id, session.Book, err)
 	}
 	if currentPath != session.CachePath {
-		return reader.Session{}, fmt.Errorf("session %q book %q has changed since this session was saved", id, session.Book)
+		return sessions.Session{}, fmt.Errorf("session %q book %q has changed since this session was saved", id, session.Book)
 	}
 	return session, nil
 }
 
 // sessionForBook loads an existing position for the selected book or
 // prepares a fresh session with its source and cache paths.
-func sessionForBook(bookPath string) reader.Session {
-	session := reader.Session{Book: bookPath}
-	path, err := reader.SessionPath(bookPath)
+func sessionForBook(bookPath string) sessions.Session {
+	session := sessions.Session{Book: bookPath}
+	path, err := sessions.Path(bookPath)
 	if err != nil {
 		return session
 	}
-	if saved, ok := reader.LoadSession(path); ok && (saved.Book == "" || saved.Book == bookPath) {
+	if saved, ok := sessions.Load(path); ok && (saved.Book == "" || saved.Book == bookPath) {
 		saved.Book = bookPath
 		return saved
 	}

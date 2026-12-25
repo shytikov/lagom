@@ -10,6 +10,7 @@ import (
 
 	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestResumeHintMatchesPiStyle(t *testing.T) {
@@ -79,7 +80,7 @@ func TestRunRejectsExtraArgumentsWithLastBook(t *testing.T) {
 	if err := os.WriteFile(book, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	reader.RememberBook(book)
+	sessions.RememberBook(book)
 	var stderr bytes.Buffer
 	if code := run([]string{"first.epub", "second.epub"}, strings.NewReader(""), &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2; stderr = %q", code, stderr.String())
@@ -92,12 +93,12 @@ func TestResolveSessionRejectsChangedBook(t *testing.T) {
 	if err := os.WriteFile(book, []byte("first edition"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	path, err := reader.SessionPath(book)
+	path, err := sessions.Path(book)
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved := reader.New(epub.Book{}, reader.Session{Book: book, CachePath: path}, reader.DefaultSpeed).Session()
-	if err := reader.SaveSession(path, saved); err != nil {
+	saved := reader.New(epub.Book{}, sessions.Session{Book: book, CachePath: path}, reader.DefaultSpeed).Session()
+	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}
 	got, err := resolveSession(saved.ID)
@@ -126,7 +127,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 
 	// Older saves may omit the source path.
 	saved.Book = ""
-	if err := reader.SaveSession(fresh.CachePath, saved); err != nil {
+	if err := sessions.Save(fresh.CachePath, saved); err != nil {
 		t.Fatal(err)
 	}
 	loaded := sessionForBook(book)
@@ -135,7 +136,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 	}
 
 	saved.Book = filepath.Join(filepath.Dir(book), "other.epub")
-	if err := reader.SaveSession(fresh.CachePath, saved); err != nil {
+	if err := sessions.Save(fresh.CachePath, saved); err != nil {
 		t.Fatal(err)
 	}
 	if got := sessionForBook(book); got != fresh {

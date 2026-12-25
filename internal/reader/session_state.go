@@ -1,12 +1,16 @@
 package reader
 
-import "time"
+import (
+	"time"
+
+	"github.com/shytikov/lagom/internal/sessions"
+)
 
 // Session snapshots the book identity, speed, and pace. Once pages have
 // been laid out, it also records the current section and byte offsets.
-func (r Model) Session() Session {
-	session := Session{
-		Version: sessionVersion, ID: SessionID(r.session.CachePath), Book: r.session.Book,
+func (r Model) Session() sessions.Session {
+	session := sessions.Session{
+		Version: sessions.Version, ID: sessions.ID(r.session.CachePath), Book: r.session.Book,
 		CachePath: r.session.CachePath,
 		Speed:     r.speed,
 		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
@@ -21,13 +25,14 @@ func (r Model) Session() Session {
 	return session
 }
 
-// PersistSession saves the current state when a page and cache path are available.
+// PersistSession reports whether it saved the reading position. It returns
+// false and a nil error when pagination or a cache path is unavailable.
 func (r Model) PersistSession() (bool, error) {
 	_, ready := r.currentSection()
 	if !ready || r.session.CachePath == "" {
 		return false, nil
 	}
-	err := SaveSession(r.session.CachePath, r.Session())
+	err := sessions.Save(r.session.CachePath, r.Session())
 	return err == nil, err
 }
 
@@ -35,7 +40,7 @@ func (r Model) PersistSession() (bool, error) {
 // The caller starts revealing that page from its first line.
 func (r *Model) restoreSession() {
 	session := r.session
-	if session.Version != sessionVersion || session.Section < 0 || session.Section >= len(r.book.Sections) {
+	if session.Version != sessions.Version || session.Section < 0 || session.Section >= len(r.book.Sections) {
 		return
 	}
 	index := r.pageContaining(session.Section, session.Anchor)

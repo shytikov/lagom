@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+
 	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestViewGoldens(t *testing.T) {
@@ -19,7 +21,7 @@ func TestViewGoldens(t *testing.T) {
 				Title: "A Sample Book", Author: "Ada Reader",
 				Sections: []epub.Section{{Text: "The first paragraph has enough words to wrap across narrow terminals.\n\nA second paragraph keeps the transcript layout visible."}},
 			}
-			model := New(book, Session{}, DefaultSpeed)
+			model := New(book, sessions.Session{}, DefaultSpeed)
 			if cmd := model.resize(size.width, size.height); cmd == nil {
 				t.Fatal("initial resize should start the first stream")
 			}

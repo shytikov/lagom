@@ -1,4 +1,5 @@
-package reader
+// Package sessions stores reading positions and tracks the last opened book.
+package sessions
 
 import (
 	"crypto/sha256"
@@ -11,8 +12,8 @@ import (
 	"time"
 )
 
-// sessionVersion is the version of the saved session format.
-const sessionVersion = 1
+// Version is the version of the saved session format.
+const Version = 1
 
 // sessionIDLength is the number of hex digits of a session filename
 // shown to the user as the session ID.
@@ -41,10 +42,10 @@ type Session struct {
 	CachePath   string        `json:"-"` // Empty for sessions without a save file.
 }
 
-// SessionPath returns the cache file for the book at path, keyed by the
+// Path returns the cache file for the book at path, keyed by the
 // file's absolute path, size, and modification time. A change to any of
 // these values selects a different cache file.
-func SessionPath(path string) (string, error) {
+func Path(path string) (string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
@@ -77,10 +78,10 @@ func sessionsDir() (string, error) {
 	return filepath.Join(dir, "sessions"), nil
 }
 
-// SessionID returns the short ID for the session file at path: the
+// ID returns the short ID for the session file at path: the
 // first sessionIDLength hex digits of its hash filename. It returns ""
 // for a path that does not look like a session file.
-func SessionID(path string) string {
+func ID(path string) string {
 	stem := strings.TrimSuffix(filepath.Base(path), ".json")
 	if len(stem) < sessionIDLength || !isHex(stem) {
 		return ""
@@ -110,9 +111,9 @@ func sessionStem(name string) (string, bool) {
 	return stem, len(stem) == 64 && isHex(stem)
 }
 
-// FindSession looks up a saved session by its ID or full hash.
+// Find looks up a saved session by its ID or full hash.
 // When several files share a prefix, the most recently saved one wins.
-func FindSession(id string) (Session, bool) {
+func Find(id string) (Session, bool) {
 	id = strings.ToLower(strings.TrimSpace(id))
 	if id == "" || len(id) > 64 || !isHex(id) {
 		return Session{}, false
@@ -131,7 +132,7 @@ func FindSession(id string) (Session, bool) {
 		if !ok || !strings.HasPrefix(stem, id) {
 			continue
 		}
-		session, ok := LoadSession(filepath.Join(dir, entry.Name()))
+		session, ok := Load(filepath.Join(dir, entry.Name()))
 		if ok && (best.CachePath == "" || !session.SavedAt.Before(best.SavedAt)) {
 			best = session
 		}
@@ -139,25 +140,25 @@ func FindSession(id string) (Session, bool) {
 	return best, best.CachePath != ""
 }
 
-// LoadSession reads the session at path and records its cache location.
+// Load reads the session at path and records its cache location.
 // It reports false for missing, unreadable, or malformed files and for
 // unsupported session versions.
-func LoadSession(path string) (Session, bool) {
+func Load(path string) (Session, bool) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return Session{}, false
 	}
 	var session Session
-	if err := json.Unmarshal(data, &session); err != nil || session.Version != sessionVersion {
+	if err := json.Unmarshal(data, &session); err != nil || session.Version != Version {
 		return Session{}, false
 	}
 	session.CachePath = path
 	return session, true
 }
 
-// SaveSession writes a temporary file beside the target and renames
+// Save writes a temporary file beside the target and renames
 // it over the target after the write succeeds.
-func SaveSession(path string, session Session) error {
+func Save(path string, session Session) error {
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {
 		return err
