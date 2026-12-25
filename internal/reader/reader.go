@@ -61,11 +61,13 @@ type Model struct {
 
 	session Session
 
-	pendingWidth, pendingHeight int
-	resizeID                    uint64
+	resizeID uint64
 }
 
-type resizeDebounceMsg uint64
+type resizeDebounceMsg struct {
+	id   uint64
+	size tea.WindowSizeMsg
+}
 
 // tick schedules msg after delay.
 func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
@@ -118,16 +120,14 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
 		if len(r.pages) > 0 {
-			r.pendingWidth, r.pendingHeight = msg.Width, msg.Height
 			r.resizeID++
-			id := r.resizeID
-			return r, tick(80*time.Millisecond, resizeDebounceMsg(id))
+			return r, tick(80*time.Millisecond, resizeDebounceMsg{id: r.resizeID, size: msg})
 		}
 		cmd := r.applyResize(msg.Width, msg.Height)
 		return r, cmd
 	case resizeDebounceMsg:
-		if uint64(msg) == r.resizeID {
-			cmd := r.applyResize(r.pendingWidth, r.pendingHeight)
+		if msg.id == r.resizeID {
+			cmd := r.applyResize(msg.size.Width, msg.size.Height)
 			return r, cmd
 		}
 	case streamTickMsg:

@@ -36,9 +36,30 @@ func applyWindowSize(model tea.Model, width, height int) tea.Model {
 	model, _ = model.Update(tea.WindowSizeMsg{Width: width, Height: height})
 	if len(previous.pages) > 0 {
 		current := model.(Model)
-		model, _ = model.Update(resizeDebounceMsg(current.resizeID))
+		model, _ = model.Update(resizeDebounceMsg{
+			id: current.resizeID, size: tea.WindowSizeMsg{Width: width, Height: height},
+		})
 	}
 	return model
+}
+
+func TestResizeAppliesOnlyLatestScheduledSize(t *testing.T) {
+	book := epub.Book{Sections: plainSections("A page with enough text to read.")}
+	model := tea.Model(New(book, Session{}, InstantSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, first := model.Update(tea.WindowSizeMsg{Width: 60, Height: 18})
+	model, latest := model.Update(tea.WindowSizeMsg{Width: 45, Height: 14})
+	if first == nil || latest == nil {
+		t.Fatal("resizes after initial layout should schedule a reflow")
+	}
+	model, _ = model.Update(first())
+	if r := model.(Model); r.width != 80 || r.height != 20 {
+		t.Fatalf("stale resize changed the size to %dx%d", r.width, r.height)
+	}
+	model, _ = model.Update(latest())
+	if r := model.(Model); r.width != 45 || r.height != 14 {
+		t.Fatalf("latest resize gave %dx%d, want 45x14", r.width, r.height)
+	}
 }
 
 func TestReaderStagesStreamsAndResizes(t *testing.T) {
