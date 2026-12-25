@@ -225,6 +225,25 @@ func TestEnterFinishesPartiallyRestoredPage(t *testing.T) {
 	}
 }
 
+func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session.json")
+	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
+	model := tea.Model(New(Config{Book: book, Speed: DefaultSpeed, SessionPath: path}))
+	model = applyWindowSize(model, 80, 20)
+
+	model, _ = model.Update(textKey("+"))
+	saved, ok := LoadSession(path)
+	if r := model.(Model); !ok || saved.Speed != 75 || saved.Section != 0 || r.current != 0 {
+		t.Fatalf("speed change should save 75 tok/s on the first page, got %+v", saved)
+	}
+
+	model, _ = model.Update(textKey("-"))
+	saved, ok = LoadSession(path)
+	if !ok || saved.Speed != DefaultSpeed {
+		t.Fatalf("speed change should save %d tok/s, got %+v", DefaultSpeed, saved)
+	}
+}
+
 func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
 	saved := Session{Version: sessionVersion, Anchor: 10, Revealed: 20}

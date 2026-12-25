@@ -115,8 +115,7 @@ func (r *Model) finishStream() {
 }
 
 // changeSpeed moves to the next preset in the given direction, clamping
-// at the ends. A custom launch rate snaps to the nearest preset in that
-// direction instead of jumping past it.
+// at the ends. It saves the new rate immediately for the next launch.
 func (r *Model) changeSpeed(direction int) {
 	if r.speed == InstantSpeed {
 		return
@@ -128,5 +127,9 @@ func (r *Model) changeSpeed(direction int) {
 		// BinarySearch returns the next preset for custom launch rates.
 		index--
 	}
-	r.speed = streamSpeeds[min(len(streamSpeeds)-1, max(0, index))]
+	speed := streamSpeeds[min(len(streamSpeeds)-1, max(0, index))]
+	if r.speed != speed {
+		r.speed = speed
+		r.PersistSession()
+	}
 }
