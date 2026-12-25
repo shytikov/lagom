@@ -106,3 +106,21 @@ func TestSearchKeepsMatchInViewAfterReflow(t *testing.T) {
 		t.Fatalf("reflow should keep the match on the visible page, got %+v on %+v", hit, current)
 	}
 }
+
+func TestShrinkWithSearchOpenAllowsQuit(t *testing.T) {
+	model := tea.Model(New(epub.Book{Sections: plainSections("A passage.")}, sessions.State{}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(textKey("/"))
+	model = applyWindowSize(model, minWidth-1, minHeight)
+	model, _ = model.Update(textKey("q"))
+	if !model.(Model).confirmQuit {
+		t.Fatal("the compact view's quit key was swallowed by the hidden search field")
+	}
+	_, cmd := model.Update(textKey("q"))
+	if cmd == nil {
+		t.Fatal("second q should confirm quitting")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("expected quit command")
+	}
+}

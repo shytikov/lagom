@@ -203,7 +203,8 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 	wasFit := r.fits()
 	cmd := r.resize(width, height)
 	if !r.fits() {
-		r.cancelSearch()
+		// The compact view only exposes quit controls.
+		r.closeSearch()
 	}
 	if r.fits() && (!wasFit || oldWidth != r.width) {
 		// Keep a turn selected by the arrow keys aligned after rewrapping.
