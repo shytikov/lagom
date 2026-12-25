@@ -27,6 +27,8 @@ lagom -session 12121212
 
 lagom follows the EPUB's declared reading order, formats chapter headings and subheadings, and shows image alt text when available. It supports DRM-free books and fits turns to your terminal.
 
+On first open, Lagom can start after front matter when the EPUB marks a clear start in its navigation. Earlier pages remain reachable by going backward, and saved positions still take precedence.
+
 ### Plain text from stdin
 
 Pass `-` as the source to read plain text from standard input. Keyboard controls still come from your terminal:

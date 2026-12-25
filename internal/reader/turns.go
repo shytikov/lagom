@@ -23,7 +23,8 @@ func (r *Model) resize(width, height int) tea.Cmd {
 		if len(r.pages) == 0 {
 			return nil
 		}
-		r.pageAnchor = r.pages[0].start()
+		r.current = r.pageContaining(r.book.StartSection, 0)
+		r.pageAnchor = r.pages[r.current].start()
 		r.restoreSession()
 		return r.startStream(false)
 	}

@@ -14,9 +14,16 @@ import (
 
 // Book contains the publication metadata and sections in reading order.
 type Book struct {
-	Title    string
-	Author   string
-	Sections []Section
+	Title        string
+	Author       string
+	Metadata     Metadata
+	Sections     []Section
+	StartSection int // Initial section for a fresh reading session.
+}
+
+// Metadata holds optional details from the EPUB package document.
+type Metadata struct {
+	Publisher, Date, Language, Description string
 }
 
 // A Section holds the normalized text and formatting used by the reader.
@@ -35,23 +42,32 @@ type Heading struct {
 // packageDocument is the subset of OPF XML that Open needs: metadata,
 // manifest, and spine. Other OPF elements are ignored by the decoder.
 type packageDocument struct {
-	XMLName xml.Name      `xml:"package"`
-	Titles  []string      `xml:"metadata>title"`
-	Authors []string      `xml:"metadata>creator"`
-	Items   []packageItem `xml:"manifest>item"`
-	Spine   []struct {
-		ID     string `xml:"idref,attr"`
-		Linear string `xml:"linear,attr"`
-	} `xml:"spine>itemref"`
+	XMLName     xml.Name         `xml:"package"`
+	Titles      []string         `xml:"metadata>title"`
+	Authors     []string         `xml:"metadata>creator"`
+	Publisher   string           `xml:"metadata>publisher"`
+	Date        string           `xml:"metadata>date"`
+	Language    string           `xml:"metadata>language"`
+	Description string           `xml:"metadata>description"`
+	Items       []packageItem    `xml:"manifest>item"`
+	Guide       []guideReference `xml:"guide>reference"`
+	Spine       struct {
+		TOC   string `xml:"toc,attr"`
+		Items []struct {
+			ID     string `xml:"idref,attr"`
+			Linear string `xml:"linear,attr"`
+		} `xml:"itemref"`
+	} `xml:"spine"`
 }
 
 // packageItem is one manifest entry. Fallback names another manifest ID
 // to try when this item cannot be rendered as text.
 type packageItem struct {
-	ID        string `xml:"id,attr"`
-	Href      string `xml:"href,attr"`
-	MediaType string `xml:"media-type,attr"`
-	Fallback  string `xml:"fallback,attr"`
+	ID         string `xml:"id,attr"`
+	Href       string `xml:"href,attr"`
+	MediaType  string `xml:"media-type,attr"`
+	Properties string `xml:"properties,attr"`
+	Fallback   string `xml:"fallback,attr"`
 }
 
 // Limit the uncompressed size of each resource read and the combined
@@ -123,6 +139,10 @@ func Open(filename string) (Book, error) {
 		}
 	}
 	result.Author = strings.Join(authors, ", ")
+	result.Metadata = Metadata{
+		Publisher: cleanLabel(pkg.Publisher), Date: cleanLabel(pkg.Date),
+		Language: cleanLabel(pkg.Language), Description: cleanLabel(pkg.Description),
+	}
 
 	manifest := make(map[string]packageItem, len(pkg.Items))
 	for _, item := range pkg.Items {
@@ -130,7 +150,8 @@ func Open(filename string) (Book, error) {
 	}
 
 	totalTextSize := 0
-	for _, ref := range pkg.Spine {
+	sectionPaths := make(map[string]int)
+	for _, ref := range pkg.Spine.Items {
 		if ref.Linear == "no" {
 			continue
 		}
@@ -159,12 +180,16 @@ func Open(filename string) (Book, error) {
 			return Book{}, fmt.Errorf("read %q: %w", name, err)
 		}
 		if content.Text != "" {
+			if _, exists := sectionPaths[name]; !exists {
+				sectionPaths[name] = len(result.Sections)
+			}
 			result.Sections = append(result.Sections, content)
 		}
 	}
 	if len(result.Sections) == 0 {
 		return Book{}, errors.New("EPUB has no readable text in its main reading order")
 	}
+	result.StartSection = readingStart(files, packagePath, pkg, manifest, sectionPaths)
 	return result, nil
 }
 

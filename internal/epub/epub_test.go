@@ -23,6 +23,9 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 		{"Book/package.opf", `<package xmlns="http://www.idpf.org/2007/opf">
 			<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 				<dc:title>A &amp; B</dc:title><dc:creator>Author Name</dc:creator>
+				<dc:publisher>Example Press</dc:publisher><dc:date>2025</dc:date>
+				<dc:language>en</dc:language><dc:description>A short
+				 description.</dc:description>
 			</metadata>
 			<manifest>
 				<item id="foreign" href="Text/second.custom" media-type="application/x-test" fallback="second"/>
@@ -61,6 +64,7 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 	}
 	want := Book{
 		Title: "A & B", Author: "Author Name",
+		Metadata: Metadata{Publisher: "Example Press", Date: "2025", Language: "en", Description: "A short description."},
 		Sections: []Section{
 			{Text: "First Section\n\nHello lagom & friends.\nNew line.", Headings: []Heading{{Start: 0, End: len("First Section"), Level: 1}}},
 			{Text: "Second section."},

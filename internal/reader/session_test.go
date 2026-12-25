@@ -223,3 +223,26 @@ func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 		t.Fatalf("resize changed saved position from %+v to %+v", before, after)
 	}
 }
+
+func TestReadingStartPreservesFrontMatterAndResume(t *testing.T) {
+	book := epub.Book{Sections: plainSections("Front matter.", "Chapter one."), StartSection: 1}
+	for _, test := range []struct {
+		session sessions.State
+		want    int
+	}{
+		{sessions.State{}, 1},
+		{sessions.State{Version: sessions.Version, Section: 0}, 0},
+	} {
+		r := New(book, test.session, InstantSpeed)
+		r.applyResize(80, 24)
+		if got, _ := r.currentSection(); got != test.want {
+			t.Fatalf("starting section = %d, want %d", got, test.want)
+		}
+		if test.want == 1 {
+			r.reviewAdjacentPage(-1)
+			if got, _ := r.currentSection(); got != 0 {
+				t.Fatal("front matter should remain reachable")
+			}
+		}
+	}
+}
