@@ -13,7 +13,7 @@ import (
 
 func TestPaceIgnoresStreamingTime(t *testing.T) {
 	book := epub.Book{Sections: plainSections("One two three four.", "Five six seven eight nine ten.")}
-	model := New(book, sessions.Session{}, DefaultSpeed)
+	model := New(book, sessions.State{}, DefaultSpeed)
 	model.resize(80, 20)
 	start := time.Date(2026, 12, 20, 12, 30, 0, 0, time.Local)
 	// The page streamed for ten minutes, then was read for thirty seconds.
@@ -29,7 +29,7 @@ func TestPaceIgnoresStreamingTime(t *testing.T) {
 func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	para := strings.TrimSpace(strings.Repeat("word ", 100))
 	book := epub.Book{Sections: plainSections(para+"\n\n"+para+"\n\n"+para, strings.Repeat("word ", 100))}
-	model := New(book, sessions.Session{}, DefaultSpeed)
+	model := New(book, sessions.State{}, DefaultSpeed)
 	model.resize(80, 20)
 	if len(model.pages) != 4 {
 		t.Fatalf("pages = %d, want four 100-word pages", len(model.pages))

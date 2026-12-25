@@ -14,7 +14,7 @@ import (
 func TestTableOfContentsJumpsToChapter(t *testing.T) {
 	book := epub.Book{Title: "Example", Sections: plainSections(
 		"First section.", "Second section.", "Third section.")}
-	model := tea.Model(New(book, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	if len(model.(Model).pages) != 3 {
 		t.Fatalf("pages = %d, want one per section", len(model.(Model).pages))
@@ -68,7 +68,7 @@ func TestTableOfContentsUsesHeadings(t *testing.T) {
 		{Text: "Opening Chapter", Headings: []epub.Heading{{Start: 0, End: len("Opening Chapter"), Level: 1}}},
 		{Text: "Body text."},
 	}}
-	model := tea.Model(New(book, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("t"))
 	view := ansi.Strip(model.View().Content)
@@ -79,7 +79,7 @@ func TestTableOfContentsUsesHeadings(t *testing.T) {
 
 func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First.", "Second.", "Third.", "Fourth.")}
-	model := tea.Model(New(book, sessions.Session{}, InstantSpeed))
+	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)
 	model, _ = model.Update(textKey("g"))
 	model, _ = model.Update(textKey("t"))
@@ -104,7 +104,7 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 func TestMultilineHeadingKeepsChapterLabelOnOneRow(t *testing.T) {
 	text := "First line\nSecond line"
 	book := epub.Book{Sections: []epub.Section{{Text: text, Headings: []epub.Heading{{Start: 0, End: len(text), Level: 1}}}}}
-	model := tea.Model(New(book, sessions.Session{}, InstantSpeed))
+	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("t"))
 	view := ansi.Strip(model.View().Content)

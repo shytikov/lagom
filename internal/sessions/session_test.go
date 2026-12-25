@@ -10,7 +10,7 @@ import (
 
 func TestSaveLoadSessionFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "session.json")
-	session := Session{Version: Version, ID: "12121212", Book: "/books/one.epub",
+	session := State{Version: Version, ID: "12121212", Book: "/books/one.epub",
 		Section: 1, Anchor: 42, Revealed: 99, Speed: 75,
 		PaceWords: 120, PaceElapsed: 30 * time.Second, CachePath: path}
 	if err := Save(path, session); err != nil {
@@ -74,7 +74,7 @@ func TestSessionPathChangesWhenFileChanges(t *testing.T) {
 	}
 }
 
-func writeCacheSession(t *testing.T, name string, session Session) string {
+func writeCacheSession(t *testing.T, name string, session State) string {
 	t.Helper()
 	dir, err := sessionsDir()
 	if err != nil {
@@ -93,8 +93,8 @@ func TestFindSessionByID(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", cache)
 	t.Setenv("LocalAppData", cache)
 	prefix := "f" + strings.Repeat("1", 7) // 8 hex digits
-	older := Session{Version: Version, ID: prefix, Book: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
-	newer := Session{Version: Version, ID: prefix, Book: "/books/newer.epub", SavedAt: time.Now()}
+	older := State{Version: Version, ID: prefix, Book: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
+	newer := State{Version: Version, ID: prefix, Book: "/books/newer.epub", SavedAt: time.Now()}
 	olderPath := writeCacheSession(t, prefix+"a"+strings.Repeat("0", 55)+".json", older)
 	newerPath := writeCacheSession(t, prefix+"b"+strings.Repeat("0", 55)+".json", newer)
 

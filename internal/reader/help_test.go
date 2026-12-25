@@ -12,7 +12,7 @@ import (
 )
 
 func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
@@ -69,7 +69,7 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 }
 
 func TestModalMutesTranscript(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m := model.(Model)
 	m.finishStream()
@@ -90,7 +90,7 @@ func TestModalMutesTranscript(t *testing.T) {
 }
 
 func TestShortcutsScrollInNarrowPane(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	model, _ = model.Update(textKey("?"))
 	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "Keyboard shortcuts") || !strings.Contains(view, "Space / Page Down") {

@@ -41,9 +41,9 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		return 2
 	}
 
-	resume := flagSet(flags, "session")
+	resume := flagProvided(flags, "session")
 	var source string
-	var session sessions.Session
+	var session sessions.State
 	switch {
 	case resume && flags.NArg() == 0:
 		saved, err := resolveSession(*sessionID)
@@ -79,32 +79,39 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		sessions.RememberBook(session.Book)
 	}
 	// Explicit flags take precedence over the saved playback settings.
-	if session.Version != 0 && !flagSet(flags, "speed") {
+	if session.Version != 0 && !flagProvided(flags, "speed") {
 		*speed = session.Speed
 	}
 	if *instant {
 		*speed = reader.InstantSpeed
 	}
 	model := reader.New(book, session, *speed)
-	final, err := tea.NewProgram(model).Run()
-	finalModel, ok := final.(reader.Model)
-	var sessionSaved bool
-	var saveErr error
-	if ok {
-		sessionSaved, saveErr = finalModel.PersistSession()
+	final, runErr := tea.NewProgram(model).Run()
+	exitCode := 0
+	if runErr != nil {
+		fmt.Fprintf(stderr, "lagom: %v\n", runErr)
+		exitCode = 1
 	}
-	if saveErr != nil {
-		fmt.Fprintf(stderr, "lagom: could not save reading position: %v\n", saveErr)
+	if finalModel, ok := final.(reader.Model); ok {
+		saved, err := finalModel.PersistSession()
+		if err != nil {
+			fmt.Fprintf(stderr, "lagom: could not save reading position: %v\n", err)
+			return 1
+		}
+		if saved && runErr == nil {
+			fmt.Fprintln(stderr, resumeHint(session.CachePath))
+		}
 	}
-	if err != nil {
-		fmt.Fprintf(stderr, "lagom: %v\n", err)
-		return 1
-	}
-	if saveErr != nil {
-		return 1
-	}
-	if sessionSaved {
-		fmt.Fprintln(stderr, resumeHint(session.CachePath))
-	}
-	return 0
+	return exitCode
+}
+
+// flagProvided reports whether the named flag was given explicitly.
+func flagProvided(flags *flag.FlagSet, name string) bool {
+	found := false
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			found = true
+		}
+	})
+	return found
 }

@@ -8,8 +8,8 @@ import (
 
 // Session snapshots the book identity, speed, and pace. Once pages have
 // been laid out, it also records the current section and byte offsets.
-func (r Model) Session() sessions.Session {
-	session := sessions.Session{
+func (r Model) Session() sessions.State {
+	session := sessions.State{
 		Version: sessions.Version, ID: sessions.ID(r.session.CachePath), Book: r.session.Book,
 		CachePath: r.session.CachePath,
 		Speed:     r.speed,

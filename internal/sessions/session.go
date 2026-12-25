@@ -19,7 +19,7 @@ const Version = 1
 // shown to the user as the session ID.
 const sessionIDLength = 8
 
-// Session records the reading position and playback settings for one book.
+// State records the reading position and playback settings for one book.
 // Section-relative byte offsets survive changes in terminal size. A fresh
 // session has Version 0, and archived turns exist only during the current run.
 //
@@ -28,7 +28,7 @@ const sessionIDLength = 8
 // knowing where the book lives. ID is the short, user-facing handle
 // for the session file: the first sessionIDLength hex digits of its
 // hash filename.
-type Session struct {
+type State struct {
 	Version     int           `json:"version"`
 	ID          string        `json:"id,omitempty"`
 	Book        string        `json:"book,omitempty"`
@@ -113,20 +113,20 @@ func sessionStem(name string) (string, bool) {
 
 // Find looks up a saved session by its ID or full hash.
 // When several files share a prefix, the most recently saved one wins.
-func Find(id string) (Session, bool) {
+func Find(id string) (State, bool) {
 	id = strings.ToLower(strings.TrimSpace(id))
 	if id == "" || len(id) > 64 || !isHex(id) {
-		return Session{}, false
+		return State{}, false
 	}
 	dir, err := sessionsDir()
 	if err != nil {
-		return Session{}, false
+		return State{}, false
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return Session{}, false
+		return State{}, false
 	}
-	var best Session
+	var best State
 	for _, entry := range entries {
 		stem, ok := sessionStem(entry.Name())
 		if !ok || !strings.HasPrefix(stem, id) {
@@ -143,14 +143,14 @@ func Find(id string) (Session, bool) {
 // Load reads the session at path and records its cache location.
 // It reports false for missing, unreadable, or malformed files and for
 // unsupported session versions.
-func Load(path string) (Session, bool) {
+func Load(path string) (State, bool) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return Session{}, false
+		return State{}, false
 	}
-	var session Session
+	var session State
 	if err := json.Unmarshal(data, &session); err != nil || session.Version != Version {
-		return Session{}, false
+		return State{}, false
 	}
 	session.CachePath = path
 	return session, true
@@ -158,7 +158,7 @@ func Load(path string) (Session, bool) {
 
 // Save writes a temporary file beside the target and renames
 // it over the target after the write succeeds.
-func Save(path string, session Session) error {
+func Save(path string, session State) error {
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {
 		return err

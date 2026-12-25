@@ -13,7 +13,7 @@ import (
 
 func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 	sections := []string{"First section.", "Second section.", "Third section."}
-	model := tea.Model(New(epub.Book{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(epub.Book{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}, sessions.State{}, DefaultSpeed))
 	update := func(msg tea.Msg) Model {
 		if size, ok := msg.(tea.WindowSizeMsg); ok {
 			model = applyWindowSize(model, size.Width, size.Height)
@@ -61,7 +61,7 @@ func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 }
 
 func TestPageTurnArchivesFinishedPage(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First section.", "Second section.")}, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First section.", "Second section.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 	r := model.(Model)
 	model, _ = model.Update(streamTickMsg(r.streamID))
@@ -76,7 +76,7 @@ func TestMouseWheelStaysWithinExistingTranscript(t *testing.T) {
 	model := tea.Model(New(epub.Book{
 		Title:    "Example",
 		Sections: plainSections("First page.", "Second page.", "Third page."),
-	}, sessions.Session{}, DefaultSpeed))
+	}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 10)
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	live := model.(Model)
@@ -121,7 +121,7 @@ func TestMouseWheelStaysWithinExistingTranscript(t *testing.T) {
 func TestPreviousPageReusesArchivedTextAfterResize(t *testing.T) {
 	section := strings.Repeat("Ordinary words fill this passage. ", 12) + "Archived tail."
 	book := epub.Book{Sections: plainSections(section, "Live chapter.")}
-	model := tea.Model(New(book, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model = applyWindowSize(model, minWidth, minHeight)
@@ -148,7 +148,7 @@ func TestPreviousPageReusesArchivedTextAfterResize(t *testing.T) {
 
 func TestArrowKeysJumpToExactTurnStarts(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First turn.\nMore of the first turn.", "Second turn.\nMore of the second turn.", "Live turn.")}
-	model := tea.Model(New(book, sessions.Session{}, InstantSpeed))
+	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 30)
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -187,7 +187,7 @@ func TestArrowKeysJumpToExactTurnStarts(t *testing.T) {
 
 func TestPreviousPageStreamsWhenMissingFromTranscript(t *testing.T) {
 	book := epub.Book{Sections: plainSections("Previous chapter.", "Saved chapter.")}
-	model := tea.Model(New(book, sessions.Session{Version: sessions.Version, Section: 1}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{Version: sessions.Version, Section: 1}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if r := model.(Model); cmd == nil || !r.streaming || r.current != 0 || r.historyTop != -1 || len(r.history) != 0 {
@@ -197,7 +197,7 @@ func TestPreviousPageStreamsWhenMissingFromTranscript(t *testing.T) {
 
 func TestForwardArrowsReuseArchivedNextPageFromLiveView(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First page.", "Next archived page.", "Third page.")}
-	model := tea.Model(New(book, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	for _, key := range []rune{tea.KeyDown, tea.KeyDown, tea.KeyBackspace, tea.KeyBackspace} {
 		model, _ = model.Update(tea.KeyPressMsg{Code: key})
@@ -220,7 +220,7 @@ func TestForwardArrowsReuseArchivedNextPageFromLiveView(t *testing.T) {
 
 func TestUpAtOldestTurnRestartsTranscriptInBookOrder(t *testing.T) {
 	book := epub.Book{Sections: plainSections("Earlier page.", "Oldest archived page.", "Later live page.")}
-	model := tea.Model(New(book, sessions.Session{Version: sessions.Version, Section: 1}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{Version: sessions.Version, Section: 1}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 

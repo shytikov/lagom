@@ -22,7 +22,7 @@ func sessionBook() epub.Book {
 
 func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
-	model := tea.Model(New(book, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -53,7 +53,7 @@ func TestRestoredSessionShowsSavedTime(t *testing.T) {
 	_, localOffset := localTime.Zone()
 	savedAt := localTime.In(time.FixedZone("Saved time zone", localOffset+3600))
 	book := sessionBook()
-	session := sessions.Session{Version: sessions.Version, SavedAt: savedAt}
+	session := sessions.State{Version: sessions.Version, SavedAt: savedAt}
 	model := tea.Model(New(book, session, InstantSpeed))
 
 	model = applyWindowSize(model, 80, 20)
@@ -108,7 +108,7 @@ func TestRestoreReceiptUsesLocalCalendarDays(t *testing.T) {
 
 func TestFreshOrInvalidSessionHasNoRestoreNotice(t *testing.T) {
 	book := sessionBook()
-	for _, session := range []sessions.Session{{}, {Version: sessions.Version, Section: len(book.Sections)}} {
+	for _, session := range []sessions.State{{}, {Version: sessions.Version, Section: len(book.Sections)}} {
 		model := applyWindowSize(New(book, session, InstantSpeed), 80, 20)
 		if view := ansi.Strip(model.View().Content); strings.Contains(view, "session restored") {
 			t.Fatalf("session %+v should start without a restore notice, got %q", session, view)
@@ -126,7 +126,7 @@ func TestSessionStampsBookAndID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	model := tea.Model(New(sessionBook(), sessions.Session{Book: path, CachePath: sessionPath}, DefaultSpeed))
+	model := tea.Model(New(sessionBook(), sessions.State{Book: path, CachePath: sessionPath}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	session := model.(Model).Session()
 	if session.Book != path {
@@ -146,7 +146,7 @@ func TestSessionStampsBookAndID(t *testing.T) {
 
 func TestRestoreSessionRejectsBadSection(t *testing.T) {
 	book := sessionBook()
-	bad := sessions.Session{Version: sessions.Version, Section: 99, Anchor: 0}
+	bad := sessions.State{Version: sessions.Version, Section: 99, Anchor: 0}
 	model := tea.Model(New(book, bad, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if r := model.(Model); r.current != 0 || !r.streaming {
@@ -156,7 +156,7 @@ func TestRestoreSessionRejectsBadSection(t *testing.T) {
 
 func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
-	model := tea.Model(New(book, sessions.Session{
+	model := tea.Model(New(book, sessions.State{
 		Version: sessions.Version, Revealed: len("First"),
 	}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
@@ -176,7 +176,7 @@ func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
 	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
-	model := tea.Model(New(book, sessions.Session{CachePath: path}, DefaultSpeed))
+	model := tea.Model(New(book, sessions.State{CachePath: path}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 
 	model, _ = model.Update(textKey("+"))
@@ -194,7 +194,7 @@ func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
 
 func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
-	saved := sessions.Session{Version: sessions.Version, Anchor: 10, Revealed: 20, CachePath: path}
+	saved := sessions.State{Version: sessions.Version, Anchor: 10, Revealed: 20, CachePath: path}
 	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 	text := strings.Repeat("These are widely spaced words. ", 25)
 	book := epub.Book{Sections: plainSections(text)}
-	model := tea.Model(New(book, sessions.Session{}, InstantSpeed))
+	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 120, 35)
 	before := model.(Model).Session()
 	model = applyWindowSize(model, minWidth, minHeight)

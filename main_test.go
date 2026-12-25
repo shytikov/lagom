@@ -97,7 +97,7 @@ func TestResolveSessionRejectsChangedBook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved := reader.New(epub.Book{}, sessions.Session{Book: book, CachePath: path}, reader.DefaultSpeed).Session()
+	saved := reader.New(epub.Book{}, sessions.State{Book: book, CachePath: path}, reader.DefaultSpeed).Session()
 	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}

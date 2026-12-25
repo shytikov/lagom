@@ -13,7 +13,7 @@ import (
 
 func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 	sections := plainSections("Before QUIET [x], then quiet [x].", "Another Quiet\n[x] here.")
-	model := tea.Model(New(epub.Book{Sections: sections}, sessions.Session{}, DefaultSpeed))
+	model := tea.Model(New(epub.Book{Sections: sections}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
 	model, _ = model.Update(textKey("q"))
@@ -54,7 +54,7 @@ func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 }
 
 func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("Page one.", "Page two.")}, sessions.Session{}, InstantSpeed))
+	model := tea.Model(New(epub.Book{Sections: plainSections("Page one.", "Page two.")}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)
 	model, _ = model.Update(textKey("/"))
 	model, _ = model.Update(tea.PasteMsg{Content: strings.Repeat("界", 40)})
@@ -90,7 +90,7 @@ func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
 
 func TestSearchKeepsMatchInViewAfterReflow(t *testing.T) {
 	text := strings.Repeat("Ordinary words fill this passage. ", 20) + "Find this sentence. " + strings.Repeat("More words follow. ", 20)
-	model := tea.Model(New(epub.Book{Sections: plainSections(text)}, sessions.Session{}, InstantSpeed))
+	model := tea.Model(New(epub.Book{Sections: plainSections(text)}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
 	model, _ = model.Update(tea.PasteMsg{Content: "find this"})

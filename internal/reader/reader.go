@@ -58,7 +58,7 @@ type Model struct {
 	confirmQuit    bool // Quit confirmation dialog is open.
 	search         bookSearch
 
-	session    sessions.Session
+	session    sessions.State
 	restoredAt time.Time
 
 	resizeID uint64
@@ -81,7 +81,7 @@ const maxCachedWidths = 3
 // New starts with the session's saved position or the first page when
 // the terminal reports its size. A speed outside MinSpeed through
 // MaxSpeed selects instant mode.
-func New(book epub.Book, session sessions.Session, speed int) Model {
+func New(book epub.Book, session sessions.State, speed int) Model {
 	if speed < MinSpeed || speed > MaxSpeed {
 		speed = InstantSpeed
 	}
