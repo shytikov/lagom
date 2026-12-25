@@ -107,7 +107,7 @@ func (r Model) overlayTOC(rows []string) []string {
 		if start+i == r.tocSelected {
 			body = append(body, accent.Render("❯ "+label))
 		} else {
-			body = append(body, dim.Render("  "+label))
+			body = append(body, "  "+label)
 		}
 	}
 	return viewport.overlay(rows, "Table of contents", body)

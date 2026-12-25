@@ -112,8 +112,8 @@ func (r Model) promptRow(width int) string {
 		status = accent.Render(r.spinner()) + dim.Render(fmt.Sprintf(" %d tok/s", r.speed))
 	case r.speed == InstantSpeed:
 		status = dim.Render("Instant")
-	case len(r.pages) > 0:
-		status = dim.Render(fmt.Sprintf("%d%% read", r.readingPercent()))
+	default:
+		status = dim.Render(r.readProgressLabel())
 	}
 	available := width - responseIndent
 	if status == "" {
@@ -123,6 +123,22 @@ func (r Model) promptRow(width int) string {
 	label := ansi.Truncate(bookInfo, available-statusWidth-2, "…")
 	gap := available - ansi.StringWidth(label) - statusWidth
 	return accent.Render("❯ ") + title.Render(label) + strings.Repeat(" ", gap) + status
+}
+
+// readProgressLabel is empty whenever the prompt shows another status.
+func (r Model) readProgressLabel() string {
+	if r.historyTop >= 0 || r.streaming || r.speed == InstantSpeed || len(r.pages) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d%% read", r.readingPercent())
+}
+
+func (r Model) clickedReadProgress(x, y int) bool {
+	if y != r.height-composerRows+1 {
+		return false
+	}
+	end := paneMargin + r.frameWidth()
+	return x >= end-ansi.StringWidth(r.readProgressLabel()) && x < end
 }
 
 func (r Model) spinner() string {

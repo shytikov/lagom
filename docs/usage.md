@@ -97,7 +97,7 @@ While the panel is open, these keys navigate the shortcuts.
 
 ### Table of contents
 
-Click the chapter name in the footer or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
+Click the chapter name in the footer, click the **% read** indicator, or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
 
 ### Search
 

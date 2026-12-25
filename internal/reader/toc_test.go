@@ -126,6 +126,25 @@ func TestFooterChapterClick(t *testing.T) {
 	}
 }
 
+func TestReadProgressClick(t *testing.T) {
+	r := New(epub.Book{Sections: plainSections("First.", "Second.")}, sessions.State{}, DefaultSpeed)
+	r.applyResize(80, 24)
+	r.jumpToPage(1, true)
+	label := r.readProgressLabel()
+	if label == "" {
+		t.Fatal("expected a visible reading percentage")
+	}
+	end := paneMargin + r.frameWidth()
+	start := end - ansi.StringWidth(label)
+	for _, x := range []int{start - 1, start, end - 1, end} {
+		model, _ := r.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: r.height - composerRows + 1})
+		got := model.(Model)
+		if wantOpen := start <= x && x < end; (got.tocOffset >= 0) != wantOpen || (wantOpen && got.tocSelected != 1) {
+			t.Errorf("unexpected contents state at column %d: offset %d, selection %d", x, got.tocOffset, got.tocSelected)
+		}
+	}
+}
+
 func TestTOCEnterOpensSelectedChapter(t *testing.T) {
 	r := New(epub.Book{Sections: plainSections("First.", "Second.", "Third.")}, sessions.State{}, InstantSpeed)
 	r.applyResize(80, 24)
