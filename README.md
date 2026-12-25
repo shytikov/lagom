@@ -16,10 +16,10 @@ AI forced us back to reading, then made everything feel like another prompt. We 
 
 Download the executable for your platform from [GitHub Releases](https://github.com/shytikov/lagom/releases). On macOS or Linux, run `chmod +x` on the downloaded file before running it.
 
-From a checkout, install with Go 1.26 or later:
+To install the latest release with Go 1.26 or later, run this from any directory:
 
 ```sh
-go install .
+go install github.com/shytikov/lagom@latest
 ```
 
 With the Go binary directory on your PATH, open a DRM-free EPUB:
@@ -28,7 +28,7 @@ With the Go binary directory on your PATH, open a DRM-free EPUB:
 lagom "path/to/book.epub"
 ```
 
-To run directly from the checkout, use `go run . "path/to/book.epub"`.
+From a checkout, use `go install .` to install your local copy or `go run . "path/to/book.epub"` to run it directly.
 
 ## Quick start
 
