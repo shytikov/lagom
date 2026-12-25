@@ -11,6 +11,8 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
+const receiptPrefix = "  ⎿  "
+
 // appendTranscript splices the cached history rows and the live turn
 // rows and shows the window selected by transcriptWindow.
 func (r Model) appendTranscript(rows []string) []string {
@@ -54,8 +56,7 @@ func (r *Model) anchorStreamView() {
 	r.streamTopValid = true
 }
 
-// openingRows renders the title and author block shown at the top of
-// the transcript.
+// openingRows renders the book header and any notice about a restored session.
 func (r Model) openingRows() []string {
 	var rows []string
 	if r.book.Title != "" {
@@ -65,7 +66,49 @@ func (r Model) openingRows() []string {
 		author := ansi.Truncate(r.book.Author, r.frameWidth()-responseIndent, "…")
 		rows = append(rows, strings.Repeat(" ", responseIndent)+dim.Italic(true).Render(author))
 	}
-	return append(rows, "")
+	rows = append(rows, "")
+	if !r.restoredAt.IsZero() {
+		rows = append(rows, restoreReceipt(r.session.SavedAt, r.restoredAt, r.frameWidth()))
+	}
+	return rows
+}
+
+// restoreReceipt uses one row so the notice fits above a full page.
+func restoreReceipt(savedAt, restoredAt time.Time, width int) string {
+	style := dim.Italic(true)
+	if savedAt.IsZero() {
+		return style.Render(receiptPrefix + "session restored")
+	}
+
+	local := savedAt.In(restoredAt.Location())
+	when, compact := local.Format("2006-01-02 15:04"), local.Format("Jan 2 15:04")
+	var day string
+	if !savedAt.After(restoredAt) {
+		switch local.Format(time.DateOnly) {
+		case restoredAt.Format(time.DateOnly):
+			day = "today"
+		case restoredAt.AddDate(0, 0, -1).Format(time.DateOnly):
+			day = "yesterday"
+		}
+	}
+	if day != "" {
+		age := "just now"
+		if elapsed := restoredAt.Sub(savedAt).Truncate(time.Minute); elapsed > 0 {
+			age = relativeDuration(elapsed) + " ago"
+		}
+		when = day + ", " + age
+		compact = when
+	}
+
+	line := receiptPrefix + "session restored from " + when
+	if ansi.StringWidth(line) > width {
+		prefix := strings.TrimSpace(receiptPrefix) + " "
+		line = prefix + "restored " + compact
+		if ansi.StringWidth(line) > width {
+			line = prefix + compact
+		}
+	}
+	return style.Render(line)
 }
 
 // liveTurnState captures every input that affects the live turn's rows.
@@ -201,7 +244,7 @@ func appendTurnETA(rows []string, turn readingTurn, width int) []string {
 	for i, line := range wrapLines(summary, width-4) {
 		prefix := "     "
 		if i == 0 {
-			prefix = "  ⎿  "
+			prefix = receiptPrefix
 		}
 		rows = append(rows, dim.Italic(true).Render(prefix+summary[line.start:line.end]))
 	}

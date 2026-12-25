@@ -56,7 +56,8 @@ type Model struct {
 	confirmQuit    bool // Quit confirmation dialog is open.
 	search         bookSearch
 
-	session Session
+	session    Session
+	restoredAt time.Time
 
 	resizeID uint64
 }

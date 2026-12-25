@@ -58,5 +58,6 @@ func (r *Model) restoreSession() bool {
 	}
 	r.pace = readingPace{words: max(0, session.PaceWords), elapsed: max(0, session.PaceElapsed)}
 	r.streamTopValid = false
+	r.restoredAt = r.turnAt
 	return true
 }

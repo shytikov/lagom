@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/epub"
 )
@@ -45,6 +46,74 @@ func TestSessionRoundTripRestoresPageAtDifferentSize(t *testing.T) {
 	}
 	if got.current == 0 {
 		t.Fatal("restore should not restart at the first page")
+	}
+}
+
+func TestRestoredSessionShowsSavedTime(t *testing.T) {
+	localTime := time.Date(2020, 12, 25, 16, 45, 0, 0, time.Local)
+	_, localOffset := localTime.Zone()
+	savedAt := localTime.In(time.FixedZone("Saved time zone", localOffset+3600))
+	book := sessionBook()
+	session := Session{Version: sessionVersion, SavedAt: savedAt}
+	model := tea.Model(New(book, session, InstantSpeed))
+
+	model = applyWindowSize(model, 80, 20)
+	if r := model.(Model); r.streaming || r.revealed != r.pages[r.current].end() {
+		t.Fatal("restoring in instant mode should reveal the whole saved page immediately")
+	}
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "⎿  session restored from 2020-12-25 16:45") {
+		t.Fatalf("restored session should show the original save time, got %q", view)
+	}
+
+	model = applyWindowSize(model, minWidth, minHeight)
+	view := ansi.Strip(model.View().Content)
+	if !strings.Contains(view, "⎿ restored Dec 25 16:45") {
+		t.Fatalf("restore notice should fit above the page at minimum size, got %q", view)
+	}
+	for _, row := range strings.Split(view, "\n") {
+		if ansi.StringWidth(row) > minWidth {
+			t.Fatalf("row exceeds %d cells: %q", minWidth, row)
+		}
+	}
+}
+
+func TestRestoreReceiptUsesLocalCalendarDays(t *testing.T) {
+	local := time.FixedZone("Test zone", 3600)
+	restoredAt := time.Date(2026, 12, 25, 1, 0, 0, 0, local)
+	for _, test := range []struct {
+		name string
+		age  time.Duration
+		want string
+	}{
+		{"just now", 10 * time.Second, "today, just now"},
+		{"today", 15 * time.Minute, "today, 15m ago"},
+		{"yesterday", 90 * time.Minute, "yesterday, 1h 30m ago"},
+		{"older", 25*time.Hour + 15*time.Minute, "2026-12-23 23:45"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			savedAt := restoredAt.Add(-test.age).UTC()
+			got := ansi.Strip(restoreReceipt(savedAt, restoredAt, 80))
+			if want := receiptPrefix + "session restored from " + test.want; got != want {
+				t.Fatalf("restore receipt = %q, want %q", got, want)
+			}
+			narrow := ansi.Strip(restoreReceipt(savedAt, restoredAt, minWidth-2*paneMargin))
+			if ansi.StringWidth(narrow) > minWidth-2*paneMargin {
+				t.Fatalf("restore receipt exceeds the narrow frame: %q", narrow)
+			}
+			if test.name != "older" && !strings.Contains(narrow, test.want) {
+				t.Fatalf("narrow restore receipt = %q, want %q", narrow, test.want)
+			}
+		})
+	}
+}
+
+func TestFreshOrInvalidSessionHasNoRestoreNotice(t *testing.T) {
+	book := sessionBook()
+	for _, session := range []Session{{}, {Version: sessionVersion, Section: len(book.Sections)}} {
+		model := applyWindowSize(New(book, session, InstantSpeed), 80, 20)
+		if view := ansi.Strip(model.View().Content); strings.Contains(view, "session restored") {
+			t.Fatalf("session %+v should start without a restore notice, got %q", session, view)
+		}
 	}
 }
 
