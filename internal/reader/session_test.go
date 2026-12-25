@@ -315,7 +315,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	}
 	model := tea.Model(New(sessionBook(), saved, DefaultSpeed))
 	model = applyWindowSize(model, minWidth-1, minHeight)
-	if model.(Model).PersistSession() {
+	if saved, err := model.(Model).PersistSession(); saved || err != nil {
 		t.Fatal("a reader without pages should not persist a session")
 	}
 	if got, ok := LoadSession(path); !ok || got != saved {

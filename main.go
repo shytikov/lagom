@@ -87,9 +87,19 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 	model := reader.New(book, session, *speed)
 	final, err := tea.NewProgram(model).Run()
 	finalModel, ok := final.(reader.Model)
-	sessionSaved := ok && finalModel.PersistSession()
+	var sessionSaved bool
+	var saveErr error
+	if ok {
+		sessionSaved, saveErr = finalModel.PersistSession()
+	}
+	if saveErr != nil {
+		fmt.Fprintf(stderr, "lagom: could not save reading position: %v\n", saveErr)
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
+		return 1
+	}
+	if saveErr != nil {
 		return 1
 	}
 	if sessionSaved {

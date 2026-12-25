@@ -22,9 +22,13 @@ func (r Model) Session() Session {
 }
 
 // PersistSession saves the current state when a page and cache path are available.
-func (r Model) PersistSession() bool {
+func (r Model) PersistSession() (bool, error) {
 	_, ready := r.currentSection()
-	return ready && r.session.CachePath != "" && SaveSession(r.session.CachePath, r.Session()) == nil
+	if !ready || r.session.CachePath == "" {
+		return false, nil
+	}
+	err := SaveSession(r.session.CachePath, r.Session())
+	return err == nil, err
 }
 
 // restoreSession selects the saved page and restores the reading pace.
