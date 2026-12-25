@@ -36,14 +36,32 @@ type wrappedParagraph struct {
 	sentenceBreaks []int // Computed on first split and reused on height changes.
 }
 
-// replyWordTarget is the word count that ends a page when a paragraph
+// pageWordTarget is the word count that ends a page when a paragraph
 // boundary reaches it; a single paragraph may exceed it.
-const replyWordTarget = 155
+const pageWordTarget = 155
 
 // start and end are the byte offsets of the first and last line's text
 // within the page's section.
 func (page page) start() int { return page.lines[0].start }
 func (page page) end() int   { return page.lines[len(page.lines)-1].end }
+
+// paginate reuses paragraph wrapping for a known width and packs pages
+// for the current height. Long paragraphs may need wrapping at sentence breaks.
+func (r *Model) paginate() []page {
+	width := r.responseWidth()
+	wrapped, ok := r.wrapped[width]
+	if !ok {
+		if len(r.wrapped) >= maxCachedWidths {
+			for cachedWidth := range r.wrapped {
+				delete(r.wrapped, cachedWidth)
+				break
+			}
+		}
+		wrapped = wrapParagraphs(r.book.Sections, width)
+		r.wrapped[width] = wrapped
+	}
+	return paginateWrapped(wrapped, r.responseHeight(), r.wordCountRange)
+}
 
 // paginate wraps and packs sections without the per-width wrap cache
 // used by Model.paginate; it exists for tests.
@@ -121,7 +139,7 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 			} else {
 				currentWords += wordCount(section, paragraph.start, paragraph.start+len(paragraph.text))
 			}
-			if currentWords >= replyWordTarget {
+			if currentWords >= pageWordTarget {
 				flush()
 			}
 		}

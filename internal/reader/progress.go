@@ -57,25 +57,6 @@ func (r Model) projectedFinish(turn readingTurn) time.Duration {
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
 }
 
-// paginate returns pages for the current response width and height,
-// reusing wrapped paragraphs cached by width. Only the expensive wrap
-// step is cached; page packing is cheap and height-dependent.
-func (r *Model) paginate() []page {
-	width := r.responseWidth()
-	wrapped, ok := r.wrapped[width]
-	if !ok {
-		if len(r.wrapped) >= maxCachedWidths {
-			for cachedWidth := range r.wrapped {
-				delete(r.wrapped, cachedWidth)
-				break
-			}
-		}
-		wrapped = wrapParagraphs(r.book.Sections, width)
-		r.wrapped[width] = wrapped
-	}
-	return paginateWrapped(wrapped, r.responseHeight(), r.wordCountRange)
-}
-
 // wordCountAt counts words whose end offset is at or before end.
 func (r Model) wordCountAt(section, end int) int {
 	ends := r.wordEnds[section]

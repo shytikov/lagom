@@ -38,7 +38,7 @@ func TestReplyTargetEndsAtParagraphBoundary(t *testing.T) {
 }
 
 func TestSingleLongParagraphEndsAsAWholeReply(t *testing.T) {
-	text := strings.TrimSpace(strings.Repeat("word ", replyWordTarget+15))
+	text := strings.TrimSpace(strings.Repeat("word ", pageWordTarget+15))
 	pages := paginate(plainSections(text), 2000, 2)
 	if got := pagePassages(text, pages); !slices.Equal(got, []string{text}) {
 		t.Fatalf("long paragraph pages = %q, want the complete paragraph in one reply", got)

@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"iter"
 	"math"
 	"strings"
 	"time"
@@ -33,16 +34,10 @@ func (p *readingPace) record(text string, elapsed time.Duration) {
 // punctuation-only tokens do not inflate the pace.
 func countWords(text string) int {
 	words := 0
-	forEachWord(text, func(string, int) { words++ })
+	for range wordEndOffsets(text) {
+		words++
+	}
 	return words
-}
-
-// wordEndOffsets returns the byte offset just after each counted word,
-// for binary-search word counting.
-func wordEndOffsets(text string) []int {
-	var ends []int
-	forEachWord(text, func(_ string, end int) { ends = append(ends, end) })
-	return ends
 }
 
 // isWord reports whether a token contains at least one letter or number.
@@ -52,13 +47,15 @@ func isWord(word string) bool {
 	}) >= 0
 }
 
-// forEachWord calls yield for each counted word with its end offset.
-func forEachWord(text string, yield func(word string, end int)) {
-	for rest, state := text, -1; rest != ""; {
-		var word string
-		word, rest, state = uniseg.FirstWordInString(rest, state)
-		if isWord(word) {
-			yield(word, len(text)-len(rest))
+// wordEndOffsets yields the UTF-8 byte offset after each counted word.
+func wordEndOffsets(text string) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for rest, state := text, -1; rest != ""; {
+			var word string
+			word, rest, state = uniseg.FirstWordInString(rest, state)
+			if isWord(word) && !yield(len(text)-len(rest)) {
+				return
+			}
 		}
 	}
 }
