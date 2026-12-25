@@ -83,7 +83,7 @@ func boxHeader(titleText string, inner int) string {
 func renderModalBox(body []string) []string {
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("#9A8F82")).
+		BorderForeground(copper).
 		Padding(0, 1).
 		Render(strings.Join(body, "\n"))
 	return strings.Split(box, "\n")

@@ -21,7 +21,8 @@ const (
 
 var (
 	streamSpinner = [...]string{"◐", "◓", "◑", "◒"}
-	accent        = lipgloss.NewStyle().Foreground(compat.AdaptiveColor{Light: lipgloss.Color("#087762"), Dark: lipgloss.Color("#78CDB2")})
+	copper        = compat.AdaptiveColor{Light: lipgloss.Color("#944820"), Dark: lipgloss.Color("#EAA478")}
+	accent        = lipgloss.NewStyle().Foreground(copper)
 	// dim is the terminal dim attribute, used for all secondary text:
 	// footers, help, progress bars, and the transcript behind a modal.
 	dim   = lipgloss.NewStyle().Faint(true)
@@ -174,7 +175,7 @@ func progressBar(width, percent int) string {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return dim.Render(strings.Repeat("━", position)) + accent.Render("·") + dim.Render(strings.Repeat("─", width-position-1))
+	return accent.Render(strings.Repeat("━", position)) + accent.Render("·") + dim.Render(strings.Repeat("─", width-position-1))
 }
 
 // footer shows the current chapter on the left and the most useful
