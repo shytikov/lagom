@@ -116,3 +116,130 @@ func TestMouseWheelStaysWithinExistingTranscript(t *testing.T) {
 		t.Fatalf("wheel down should stop at the live page, got offset %d", r.historyTop)
 	}
 }
+
+func TestPreviousPageReusesArchivedTextAfterResize(t *testing.T) {
+	section := strings.Repeat("Ordinary words fill this passage. ", 12) + "Archived tail."
+	book := epub.Book{Sections: plainSections(section, "Live chapter.")}
+	model := tea.Model(New(book, Session{}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	model = applyWindowSize(model, minWidth, minHeight)
+	live := model.(Model)
+	if len(live.history) != 1 || live.pages[live.current].section != 1 || live.pages[live.current-1].start() == 0 {
+		t.Fatal("test requires a prior turn that reflows into multiple pages")
+	}
+
+	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	review := model.(Model)
+	if cmd != nil || review.historyTop != review.history[0].firstRow || review.current != live.current ||
+		review.streamID != live.streamID || len(review.history) != len(live.history) {
+		t.Fatal("Up should scroll to the start of the archived turn without starting another stream")
+	}
+	if view := ansi.Strip(review.View().Content); !strings.HasPrefix(view, "  ● Ordinary words") {
+		t.Fatalf("the archived passage should be on screen, got %q", view)
+	}
+
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
+	if r := model.(Model); r.historyTop != -1 || r.current != live.current {
+		t.Fatal("End should return to the same live page")
+	}
+}
+
+func TestArrowKeysJumpToExactTurnStarts(t *testing.T) {
+	book := epub.Book{Sections: plainSections("First turn.\nMore of the first turn.", "Second turn.\nMore of the second turn.", "Live turn.")}
+	model := tea.Model(New(book, Session{}, InstantSpeed))
+	model = applyWindowSize(model, 80, 30)
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+
+	for _, step := range []struct {
+		key     rune
+		heading string
+	}{
+		{tea.KeyLeft, "Second turn."},
+		{tea.KeyUp, "First turn."},
+		{tea.KeyLeft, "First turn."},
+		{tea.KeyRight, "Second turn."},
+		{tea.KeyLeft, "First turn."},
+		{tea.KeyDown, "Second turn."},
+	} {
+		var cmd tea.Cmd
+		model, cmd = model.Update(tea.KeyPressMsg{Code: step.key})
+		r := model.(Model)
+		firstRow := strings.SplitN(ansi.Strip(model.View().Content), "\n", 2)[0]
+		if cmd != nil || r.current != 2 || r.historyTop < 0 || firstRow != "  ● "+step.heading {
+			t.Fatalf("key %v should place %q at the top of history, got %q", step.key, step.heading, firstRow)
+		}
+	}
+
+	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if r := model.(Model); cmd != nil || r.current != 2 || r.historyTop != -1 {
+		t.Fatal("Down from the last archived turn should return to the existing live page")
+	}
+
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	model, _ = model.Update(textKey("k"))
+	if r := model.(Model); r.historyTop != r.history[1].firstRow-1 {
+		t.Fatal("k should still scroll up exactly one row")
+	}
+}
+
+func TestPreviousPageStreamsWhenMissingFromTranscript(t *testing.T) {
+	book := epub.Book{Sections: plainSections("Previous chapter.", "Saved chapter.")}
+	model := tea.Model(New(book, Session{Version: sessionVersion, Section: 1}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	if r := model.(Model); cmd == nil || !r.streaming || r.current != 0 || r.historyTop != -1 || len(r.history) != 0 {
+		t.Fatal("Up should open the missing previous page in a fresh transcript")
+	}
+}
+
+func TestForwardArrowsReuseArchivedNextPageFromLiveView(t *testing.T) {
+	book := epub.Book{Sections: plainSections("First page.", "Next archived page.", "Third page.")}
+	model := tea.Model(New(book, Session{}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	for _, key := range []rune{tea.KeyDown, tea.KeyDown, tea.KeyBackspace, tea.KeyBackspace} {
+		model, _ = model.Update(tea.KeyPressMsg{Code: key})
+	}
+	live := model.(Model)
+	if live.current != 0 || live.historyTop != -1 {
+		t.Fatal("test requires returning to the first live page")
+	}
+	for _, key := range []rune{tea.KeyDown, tea.KeyRight} {
+		review, cmd := live.Update(tea.KeyPressMsg{Code: key})
+		r := review.(Model)
+		if cmd != nil || r.current != live.current || r.streamID != live.streamID || len(r.history) != len(live.history) {
+			t.Fatalf("key %v should reuse the archived next turn without starting a stream or adding history", key)
+		}
+		if view := ansi.Strip(r.View().Content); !strings.HasPrefix(view, "  ● Next archived page.") {
+			t.Fatalf("the archived next turn should start at the top after key %v, got %q", key, view)
+		}
+	}
+}
+
+func TestUpAtOldestTurnRestartsTranscriptInBookOrder(t *testing.T) {
+	book := epub.Book{Sections: plainSections("Earlier page.", "Oldest archived page.", "Later live page.")}
+	model := tea.Model(New(book, Session{Version: sessionVersion, Section: 1}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+
+	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	if r := model.(Model); cmd != nil || len(r.history) != 1 || r.historyTop != r.history[0].firstRow {
+		t.Fatal("the first Up should visit the oldest archived turn")
+	}
+
+	model, cmd = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	r := model.(Model)
+	if cmd == nil || !r.streaming || r.current != 0 || r.historyTop != -1 || len(r.history) != 0 || !r.restoredAt.IsZero() {
+		t.Fatal("the next Up should clear the transcript and stream the earlier page")
+	}
+	if view := ansi.Strip(r.View().Content); strings.Contains(view, "Oldest archived page.") || strings.Contains(view, "session restored") {
+		t.Fatalf("the old transcript should be gone, got %q", view)
+	}
+
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	r = model.(Model)
+	if r.current != 1 || len(r.history) != 1 || r.history[0].section != 0 || r.history[0].text != "Earlier page." {
+		t.Fatal("reading forward should rebuild history in book order")
+	}
+}

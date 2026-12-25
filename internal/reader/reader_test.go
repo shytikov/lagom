@@ -141,8 +141,8 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	}
 
 	r = update(tea.KeyPressMsg{Code: tea.KeyUp})
-	if r.current != 0 || !r.streaming {
-		t.Fatal("Up should immediately stream the previous page without a prompt")
+	if r.current != 1 || r.historyTop < 0 || r.streaming {
+		t.Fatal("Up should revisit the archived previous page in place")
 	}
 }
 

@@ -71,10 +71,12 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return r.jumpToPage(r.current-1, true)
 	}
 	switch msg.Code {
-	case tea.KeyDown, tea.KeySpace, tea.KeyPgDown, tea.KeyRight:
+	case tea.KeyDown, tea.KeyRight:
+		return r.reviewAdjacentPage(1)
+	case tea.KeySpace, tea.KeyPgDown:
 		return r.stagePage(1)
 	case tea.KeyUp, tea.KeyLeft:
-		return r.stagePage(-1)
+		return r.reviewAdjacentPage(-1)
 	case tea.KeyPgUp:
 		r.scrollHistory(-r.transcriptHeight())
 	case tea.KeyHome:
@@ -97,7 +99,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			case 'j':
 				return r.stagePage(1)
 			case 'k':
-				return r.stagePage(-1)
+				return r.reviewAdjacentPage(-1)
 			case '-':
 				r.changeSpeed(-1)
 			case '+', '=':

@@ -19,6 +19,7 @@ type readingTurn struct {
 	headings  []epub.Heading
 	elapsed   time.Duration
 	finishIn  time.Duration
+	firstRow  int // First text row in historyLines, or -1 for an empty turn.
 }
 
 // visibleSpan returns the union of the text seen in this turn and the
@@ -49,22 +50,83 @@ func (r Model) currentTurn() readingTurn {
 // Reflowing is O(history), so it runs on resize, not on scroll or render.
 func (r *Model) layoutHistory() {
 	r.historyLines = r.openingRows()
-	for _, turn := range r.history {
-		r.historyLines = r.archiveTurnRows(r.historyLines, turn)
+	for i := range r.history {
+		r.archiveTurnRows(&r.history[i])
 	}
 }
 
-// archiveTurnRows appends a turn's text and ETA receipt at the
-// current frame width.
-func (r Model) archiveTurnRows(rows []string, turn readingTurn) []string {
+// archiveTurnRows appends the turn and records where its text starts.
+func (r *Model) archiveTurnRows(turn *readingTurn) {
 	width := r.frameWidth()
-	rows = appendArchivedTurn(rows, turn, width)
-	return appendTurnETA(rows, turn, width)
+	r.historyLines = appendArchivedTurn(r.historyLines, turn, width)
+	r.historyLines = appendTurnETA(r.historyLines, *turn, width)
 }
 
-// historyWindow returns the first visible row index and the bottommost
-// legal start, honoring the stream anchor and any manual scroll position.
-// A historyTop of -1 follows the live turn.
+// reviewAdjacentPage scrolls to the most recent archived copy of the
+// target page. Going back beyond the transcript starts a new one.
+func (r *Model) reviewAdjacentPage(delta int) tea.Cmd {
+	target := r.current + delta
+	if target < 0 || target >= len(r.pages) {
+		return nil
+	}
+	page := r.pages[target]
+	start, end := page.start(), page.end()
+	for i := len(r.history) - 1; i >= 0; i-- {
+		turn := r.history[i]
+		if turn.firstRow >= 0 && turn.section == page.section &&
+			turn.start <= start && turn.start+len(turn.text) >= end {
+			r.historyTop = turn.firstRow
+			return nil
+		}
+	}
+	if delta < 0 {
+		return r.rewindTranscript(target)
+	}
+	return r.stagePage(delta)
+}
+
+// reviewEarlierTurn moves to the previous archived turn, or rewinds the
+// book when the viewport is at the oldest turn in the transcript.
+func (r *Model) reviewEarlierTurn() tea.Cmd {
+	oldest := -1
+	for i := len(r.history) - 1; i >= 0; i-- {
+		row := r.history[i].firstRow
+		if row < 0 {
+			continue
+		}
+		if row < r.historyTop {
+			r.historyTop = row
+			return nil
+		}
+		oldest = i
+	}
+	if oldest < 0 {
+		return r.reviewAdjacentPage(-1)
+	}
+
+	turn := r.history[oldest]
+	target := r.pageContaining(turn.section, turn.start)
+	// Reflow can put the start of the archived turn inside an earlier page.
+	if r.pages[target].start() == turn.start {
+		target--
+	}
+	return r.rewindTranscript(target)
+}
+
+// reviewLaterTurn snaps to the next archived turn or returns to the live page.
+func (r *Model) reviewLaterTurn() {
+	for _, turn := range r.history {
+		if turn.firstRow > r.historyTop {
+			r.historyTop = turn.firstRow
+			return
+		}
+	}
+	r.historyTop = -1
+}
+
+// historyWindow returns the first visible row and the end of line scrolling.
+// A turn jump can pin its first row to the top of the viewport even when
+// the remaining transcript does not fill the screen.
 func (r Model) historyWindow(total int) (start, bottom int) {
 	bottom = max(0, total-r.transcriptHeight())
 	if r.streamTopValid {
@@ -73,7 +135,7 @@ func (r Model) historyWindow(total int) (start, bottom int) {
 	if r.historyTop < 0 {
 		return bottom, bottom
 	}
-	return min(r.historyTop, bottom), bottom
+	return min(r.historyTop, max(0, total-1)), bottom
 }
 
 // scrollHistory moves the history viewport by delta rows, clamping to
@@ -85,15 +147,16 @@ func (r *Model) scrollHistory(delta int) {
 	}
 	live := r.liveTurnRows()
 	start, bottom := r.historyWindow(len(r.historyLines) + len(live))
-	r.historyTop = min(max(0, start+delta), bottom)
-	if r.historyTop == bottom {
+	next := max(0, start+delta)
+	if next < bottom || (delta < 0 && r.historyTop >= 0) {
+		r.historyTop = next
+	} else {
 		r.historyTop = -1
 	}
 }
 
-// historyKey handles keys while scrolled back through the transcript.
-// Navigation scrolls history; page-turn keys are inert, and Esc, End, or
-// G returns to the live turn.
+// historyKey handles transcript navigation and rewinding. Esc, End,
+// or G returns to the live turn.
 func (r *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
 	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
 		r.scrollHistory(delta)
@@ -106,9 +169,11 @@ func (r *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch msg.Code {
 	case tea.KeyEscape, tea.KeyEnd:
 		r.historyTop = -1
-	case tea.KeyUp:
-		r.scrollHistory(-1)
-	case tea.KeyDown, tea.KeySpace:
+	case tea.KeyUp, tea.KeyLeft:
+		return r.reviewEarlierTurn()
+	case tea.KeyDown, tea.KeyRight:
+		r.reviewLaterTurn()
+	case tea.KeySpace:
 		r.scrollHistory(1)
 	case tea.KeyPgUp:
 		r.scrollHistory(-r.transcriptHeight())

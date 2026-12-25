@@ -70,6 +70,22 @@ func (r *Model) jumpToPage(target int, revealImmediately bool) tea.Cmd {
 	return cmd
 }
 
+// rewindTranscript starts a new transcript so later passages stay in book order.
+func (r *Model) rewindTranscript(target int) tea.Cmd {
+	if target < 0 {
+		return nil
+	}
+	r.cancelSearch()
+	r.history = nil
+	r.historyTop = -1
+	r.restoredAt = time.Time{}
+	r.layoutHistory()
+	r.selectPage(target, time.Now())
+	cmd := r.startStream(false)
+	r.PersistSession()
+	return cmd
+}
+
 // turnPage archives the current turn and selects the target page. A
 // completed forward turn updates the reading pace and its book ETA.
 // Search jumps and skips can opt out through skipPace.
@@ -87,10 +103,14 @@ func (r *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
 		r.pace.record(turn.text, turn.elapsed)
 		turn.finishIn = r.projectedFinish(turn)
 	}
+	r.archiveTurnRows(&turn)
 	r.history = append(r.history, turn)
-	r.historyLines = r.archiveTurnRows(r.historyLines, turn)
+	r.selectPage(target, submittedAt)
+}
+
+func (r *Model) selectPage(target int, startedAt time.Time) {
 	r.current = target
-	r.turnAt = submittedAt
+	r.turnAt = startedAt
 	r.pageAnchor = r.pages[r.current].start()
 	r.resetSeen()
 	r.streamTopValid = false

@@ -221,12 +221,13 @@ func renderBookText(text string, offset int, headings []epub.Heading) string {
 	return result.String()
 }
 
-// appendArchivedTurn renders a completed turn into history rows,
-// rewrapping its text at the current frame width.
-func appendArchivedTurn(rows []string, turn readingTurn, width int) []string {
+// appendArchivedTurn wraps a completed turn and records its first text row.
+func appendArchivedTurn(rows []string, turn *readingTurn, width int) []string {
 	text := strings.TrimRight(turn.text, "\n ")
+	turn.firstRow = -1
 	if text != "" {
 		rows = append(rows, "")
+		turn.firstRow = len(rows)
 		for i, line := range wrapLines(text, width-responseIndent) {
 			rows = append(rows, turnPrefix(i)+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings))
 		}
