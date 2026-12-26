@@ -59,7 +59,7 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	var session sessions.State
 	switch {
 	case resume && flags.NArg() == 0:
-		saved, err := resolveSession(*sessionID)
+		saved, err := sessions.Resolve(*sessionID)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
 			return 1
@@ -80,7 +80,7 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
 			return 1
 		}
-		session = sessionForBook(bookPath)
+		session = sessions.ForBook(bookPath)
 	}
 
 	book, err := openBook(source, stdin)
@@ -99,7 +99,7 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 		*speed = reader.InstantSpeed
 	}
 	if source != "-" {
-		session, err = createSessionOnOpen(session, *speed, book.Title, book.Author)
+		session, err = sessions.CreateOnOpen(session, *speed, book.Title, book.Author)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
 			return 1
@@ -135,6 +135,14 @@ func listSavedSessions(stdout io.Writer) {
 	for _, session := range list {
 		fmt.Fprintf(stdout, "%-8s  %s\n", session.ID, session.DisplayName())
 	}
+}
+
+// resumeHint prints the command needed to reopen the current session.
+func resumeHint(sessionPath string) string {
+	if id := sessions.ID(sessionPath); id != "" {
+		return "To resume this session:\nlagom -session " + id
+	}
+	return ""
 }
 
 // flagProvided reports whether the named flag was given explicitly.

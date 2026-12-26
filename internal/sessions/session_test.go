@@ -42,7 +42,7 @@ func TestSaveLoadSessionFile(t *testing.T) {
 
 func TestLoadSessionIgnoresLegacyTokenRunes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
-	data := []byte(`{"version":1,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3}`)
+	data := []byte(`{"version":2,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3}`)
 	if err := os.WriteFile(path, data, 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -27,8 +27,8 @@ func TestResumeHintMatchesPiStyle(t *testing.T) {
 }
 
 func TestResolveSessionRejectsUnknownID(t *testing.T) {
-	if _, err := resolveSession("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
-		t.Fatalf("resolveSession error = %v, want no-saved-session error", err)
+	if _, err := sessions.Resolve("zzzzzzzz"); err == nil || !strings.Contains(err.Error(), "no saved session") {
+		t.Fatalf("sessions.Resolve error = %v, want no-saved-session error", err)
 	}
 }
 
@@ -101,15 +101,15 @@ func TestResolveSessionRejectsChangedBook(t *testing.T) {
 	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}
-	got, err := resolveSession(saved.ID)
+	got, err := sessions.Resolve(saved.ID)
 	if err != nil || got.CachePath != path || got.BookPath != book {
-		t.Fatalf("resolveSession(%q) = %q, %q, %v", saved.ID, got.BookPath, got.CachePath, err)
+		t.Fatalf("sessions.Resolve(%q) = %q, %q, %v", saved.ID, got.BookPath, got.CachePath, err)
 	}
 	if err := os.WriteFile(book, []byte("new edition with more text"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := resolveSession(saved.ID); err == nil || !strings.Contains(err.Error(), "has changed") {
-		t.Fatalf("resolveSession for changed book = %v, want changed-book error", err)
+	if _, err := sessions.Resolve(saved.ID); err == nil || !strings.Contains(err.Error(), "has changed") {
+		t.Fatalf("sessions.Resolve for changed book = %v, want changed-book error", err)
 	}
 }
 
@@ -118,7 +118,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 	if err := os.WriteFile(book, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	fresh := sessionForBook(book)
+	fresh := sessions.ForBook(book)
 	if fresh.CachePath == "" || fresh.BookPath != book || fresh.Version != 0 {
 		t.Fatalf("fresh session should identify the book and its cache file, got %+v", fresh)
 	}
@@ -130,7 +130,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 	if err := sessions.Save(fresh.CachePath, saved); err != nil {
 		t.Fatal(err)
 	}
-	loaded := sessionForBook(book)
+	loaded := sessions.ForBook(book)
 	if loaded.BookPath != book || loaded.CachePath != fresh.CachePath || loaded.Speed != 75 || loaded.Revealed != 99 {
 		t.Fatalf("legacy session lost the book path, position, or speed: %+v", loaded)
 	}
@@ -139,7 +139,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 	if err := sessions.Save(fresh.CachePath, saved); err != nil {
 		t.Fatal(err)
 	}
-	if got := sessionForBook(book); got != fresh {
+	if got := sessions.ForBook(book); got != fresh {
 		t.Fatalf("session for a different book should fall back to a fresh session, got %+v", got)
 	}
 }
