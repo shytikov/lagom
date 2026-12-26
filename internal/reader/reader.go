@@ -143,7 +143,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.sessionError = msg.err.Error()
 			return r, nil
 		}
-		sessions.RememberBook(msg.session.Book)
+		sessions.RememberBook(msg.session.BookPath)
 		speed := msg.session.Speed
 		if speed < MinSpeed || speed > MaxSpeed {
 			speed = r.speed

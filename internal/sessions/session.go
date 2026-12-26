@@ -14,7 +14,7 @@ import (
 )
 
 // Version is the version of the saved session format.
-const Version = 1
+const Version = 2
 
 // sessionIDLength is the number of hex digits of a session filename
 // shown to the user as the session ID.
@@ -24,15 +24,17 @@ const sessionIDLength = 8
 // Section-relative byte offsets survive changes in terminal size. A fresh
 // session has Version 0, and archived turns exist only during the current run.
 //
-// Book is the absolute path of the original book file, recorded so a
+// BookPath is the absolute path of the original book file, recorded so a
 // session can be reopened by ID alone (lagom -session <id>) without
 // knowing where the book lives. ID is the short, user-facing handle
 // for the session file: the first sessionIDLength hex digits of its
 // hash filename.
 type State struct {
 	Version     int           `json:"version"`
-	ID          string        `json:"id,omitempty"`
-	Book        string        `json:"book,omitempty"`
+	ID          string        `json:"id"`
+	BookPath    string        `json:"bookPath"`
+	BookTitle   string        `json:"bookTitle"`
+	BookAuthor  string        `json:"bookAuthor"`
 	Section     int           `json:"section"`
 	Anchor      int           `json:"anchor"`
 	Revealed    int           `json:"revealed"`
@@ -41,6 +43,22 @@ type State struct {
 	PaceElapsed time.Duration `json:"paceElapsed"`
 	SavedAt     time.Time     `json:"savedAt"`
 	CachePath   string        `json:"-"` // Empty for sessions without a save file.
+}
+
+// DisplayName returns the saved book title and author, falling back to the
+// source filename when no title is available.
+func (s State) DisplayName() string {
+	name := s.BookTitle
+	if name == "" {
+		name = filepath.Base(s.BookPath)
+		if name == "." || name == "" {
+			name = "Unknown book"
+		}
+	}
+	if s.BookAuthor != "" {
+		name += " · " + s.BookAuthor
+	}
+	return name
 }
 
 // Path returns the cache file for the EPUB at path, keyed by its contents.
@@ -162,16 +180,16 @@ func List() []State {
 			continue
 		}
 		if session, ok := Load(filepath.Join(dir, entry.Name())); ok {
-			if session.Book != "" {
-				if _, err := os.Stat(session.Book); os.IsNotExist(err) {
+			if session.BookPath != "" {
+				if _, err := os.Stat(session.BookPath); os.IsNotExist(err) {
 					_ = os.Remove(session.CachePath)
 					continue
 				}
 			}
 			key := session.CachePath
 			migrated := false
-			if session.Book != "" {
-				if contentPath, err := Path(session.Book); err == nil {
+			if session.BookPath != "" {
+				if contentPath, err := Path(session.BookPath); err == nil {
 					key = contentPath
 					migrated = key != session.CachePath
 					session.CachePath = key

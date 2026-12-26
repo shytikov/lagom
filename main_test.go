@@ -97,13 +97,13 @@ func TestResolveSessionRejectsChangedBook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved := reader.New(epub.Book{}, sessions.State{Book: book, CachePath: path}, reader.DefaultSpeed).Session()
+	saved := reader.New(epub.Book{}, sessions.State{BookPath: book, CachePath: path}, reader.DefaultSpeed).Session()
 	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}
 	got, err := resolveSession(saved.ID)
-	if err != nil || got.CachePath != path || got.Book != book {
-		t.Fatalf("resolveSession(%q) = %q, %q, %v", saved.ID, got.Book, got.CachePath, err)
+	if err != nil || got.CachePath != path || got.BookPath != book {
+		t.Fatalf("resolveSession(%q) = %q, %q, %v", saved.ID, got.BookPath, got.CachePath, err)
 	}
 	if err := os.WriteFile(book, []byte("new edition with more text"), 0600); err != nil {
 		t.Fatal(err)
@@ -119,23 +119,23 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh := sessionForBook(book)
-	if fresh.CachePath == "" || fresh.Book != book || fresh.Version != 0 {
+	if fresh.CachePath == "" || fresh.BookPath != book || fresh.Version != 0 {
 		t.Fatalf("fresh session should identify the book and its cache file, got %+v", fresh)
 	}
 	saved := reader.New(epub.Book{}, fresh, 75).Session()
 	saved.Anchor, saved.Revealed = 42, 99
 
 	// Older saves may omit the source path.
-	saved.Book = ""
+	saved.BookPath = ""
 	if err := sessions.Save(fresh.CachePath, saved); err != nil {
 		t.Fatal(err)
 	}
 	loaded := sessionForBook(book)
-	if loaded.Book != book || loaded.CachePath != fresh.CachePath || loaded.Speed != 75 || loaded.Revealed != 99 {
+	if loaded.BookPath != book || loaded.CachePath != fresh.CachePath || loaded.Speed != 75 || loaded.Revealed != 99 {
 		t.Fatalf("legacy session lost the book path, position, or speed: %+v", loaded)
 	}
 
-	saved.Book = filepath.Join(filepath.Dir(book), "other.epub")
+	saved.BookPath = filepath.Join(filepath.Dir(book), "other.epub")
 	if err := sessions.Save(fresh.CachePath, saved); err != nil {
 		t.Fatal(err)
 	}

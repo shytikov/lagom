@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
 	"github.com/shytikov/lagom/internal/sessions"
 )
@@ -65,7 +64,7 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
 			return 1
 		}
-		source, session = saved.Book, saved
+		source, session = saved.BookPath, saved
 	case !resume && flags.NArg() == 1:
 		source = flags.Arg(0)
 	case !resume && flags.NArg() == 0:
@@ -89,8 +88,8 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
 		return 1
 	}
-	if session.Book != "" {
-		sessions.RememberBook(session.Book)
+	if session.BookPath != "" {
+		sessions.RememberBook(session.BookPath)
 	}
 	// Explicit flags take precedence over the saved playback settings.
 	if session.Version != 0 && !flagProvided(flags, "speed") {
@@ -100,7 +99,7 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 		*speed = reader.InstantSpeed
 	}
 	if source != "-" {
-		session, err = createSessionOnOpen(session, *speed)
+		session, err = createSessionOnOpen(session, *speed, book.Title, book.Author)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
 			return 1
@@ -134,17 +133,7 @@ func listSavedSessions(stdout io.Writer) {
 	}
 	fmt.Fprintln(stdout, "ID        BOOK")
 	for _, session := range list {
-		name := "Unknown book"
-		if session.Book != "" {
-			name = filepath.Base(session.Book)
-			if book, err := epub.Open(session.Book); err == nil {
-				name = book.Title
-				if book.Author != "" {
-					name += " — " + book.Author
-				}
-			}
-		}
-		fmt.Fprintf(stdout, "%-8s  %s\n", session.ID, name)
+		fmt.Fprintf(stdout, "%-8s  %s\n", session.ID, session.DisplayName())
 	}
 }
 

@@ -126,11 +126,11 @@ func TestSessionStampsBookAndID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	model := tea.Model(New(sessionBook(), sessions.State{Book: path, CachePath: sessionPath}, DefaultSpeed))
+	model := tea.Model(New(sessionBook(), sessions.State{BookPath: path, CachePath: sessionPath}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	session := model.(Model).Session()
-	if session.Book != path {
-		t.Fatalf("session.Book = %q, want %q", session.Book, path)
+	if session.BookPath != path {
+		t.Fatalf("session.BookPath = %q, want %q", session.BookPath, path)
 	}
 	if session.ID != sessions.ID(sessionPath) || session.ID == "" {
 		t.Fatalf("session.ID = %q, want %q", session.ID, sessions.ID(sessionPath))
@@ -139,7 +139,7 @@ func TestSessionStampsBookAndID(t *testing.T) {
 		t.Fatal(err)
 	}
 	loaded, ok := sessions.Load(sessionPath)
-	if !ok || loaded.Book != path || loaded.ID != session.ID {
+	if !ok || loaded.BookPath != path || loaded.ID != session.ID {
 		t.Fatalf("saved session should round-trip book and ID, got %+v, %v", loaded, ok)
 	}
 }

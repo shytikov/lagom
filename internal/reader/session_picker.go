@@ -2,7 +2,6 @@ package reader
 
 import (
 	"fmt"
-	"path/filepath"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -28,19 +27,7 @@ func (r *Model) openSessions() {
 		currentID = sessions.ID(r.session.CachePath)
 	}
 	for _, session := range sessions.List() {
-		name := filepath.Base(session.Book)
-		if name == "." || name == "" {
-			name = "Unknown book"
-		}
-		if book, err := epub.Open(session.Book); err == nil {
-			if book.Title != "" {
-				name = book.Title
-			}
-			if book.Author != "" {
-				name += " · " + book.Author
-			}
-		}
-		label := fmt.Sprintf("%s · %s", session.ID, name)
+		label := fmt.Sprintf("%s · %s", session.ID, session.DisplayName())
 		r.sessionEntries = append(r.sessionEntries, sessionEntry{state: session, label: label})
 		if session.ID == currentID {
 			r.sessionSelected = len(r.sessionEntries) - 1
@@ -94,7 +81,7 @@ func (r *Model) openSession(index int) tea.Cmd {
 	}
 	entry := r.sessionEntries[index]
 	return func() tea.Msg {
-		book, err := epub.Open(entry.state.Book)
+		book, err := epub.Open(entry.state.BookPath)
 		return sessionOpenedMsg{book: book, session: entry.state, err: err}
 	}
 }
