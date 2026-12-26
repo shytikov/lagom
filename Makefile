@@ -7,14 +7,16 @@ all: build
 build:
 	go build -o lagom .
 
-# release builds stripped, path-trimmed binaries for every platform in
-# dist/<os>-<arch>/, suitable for distribution.
+# release builds stripped, path-trimmed binaries for every platform and
+# packages each stable-named executable in dist/<os>-<arch>.zip.
 release:
 	@set -e; for platform in $(PLATFORMS); do \
 		os=$${platform%/*}; arch=$${platform#*/}; ext=; \
 		if [ "$$os" = windows ]; then ext=.exe; fi; \
 		mkdir -p "dist/$$os-$$arch"; \
 		GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags "-s -w" -o "dist/$$os-$$arch/lagom$$ext" .; \
+		rm -f "dist/$$os-$$arch.zip"; \
+		(cd "dist/$$os-$$arch" && zip -q "../$$os-$$arch.zip" "lagom$$ext"); \
 	done
 
 test:

@@ -19,4 +19,4 @@ go vet ./...
 
 ## Release builds
 
-Run `make release` to build executables for macOS, Linux, and Windows on AMD64 and ARM64. The binaries are written to `dist/<os>-<arch>/`.
+Run `make release` to build executables for macOS, Linux, and Windows on AMD64 and ARM64. Each executable is packaged in `dist/<os>-<arch>.zip` under its stable app name (`lagom`, or `lagom.exe` on Windows).
