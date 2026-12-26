@@ -71,7 +71,7 @@ The same keys do different things depending on where you are. Press **?** to see
 | **N** | Jump to the previous search match |
 | **q**, **Ctrl+C** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** or **Ctrl+C** again to quit, or **Esc** to stay. |
 
-The prompt shows the book title and author on the left. The status on the right shows the session ID while text arrives and when the turn is ready, and indicates history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
+The prompt shows the book title and author on the left. The status on the right animates with letters, digits, and symbols while text arrives, then shows the session ID when the turn is ready. It indicates history browsing while you scroll through earlier turns. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
 ### Scrolled through history
 

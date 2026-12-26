@@ -205,7 +205,8 @@ func TestPromptShowsBookAndStreamingRate(t *testing.T) {
 		return rows[len(rows)-3]
 	}
 	got := prompt()
-	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, "deadbeef") || ansi.StringWidth(got) > minWidth {
+	streamingLabel := model.streamingSessionLabel()
+	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, streamingLabel) || len(streamingLabel) != len("deadbeef") || ansi.StringWidth(got) > minWidth {
 		t.Fatalf("streaming prompt = %q, want book and session within %d cells", got, minWidth)
 	}
 	model.finishStream()

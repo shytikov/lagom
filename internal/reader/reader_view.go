@@ -21,6 +21,8 @@ const (
 	responseIndent = 2
 )
 
+const sessionSpinnerChars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*+=?"
+
 var (
 	streamSpinner = [...]string{"◐", "◓", "◑", "◒"}
 	copper        = compat.AdaptiveColor{Light: lipgloss.Color("#944820"), Dark: lipgloss.Color("#EAA478")}
@@ -124,6 +126,8 @@ func (r Model) promptLabels(width int) (label, status string) {
 	switch {
 	case r.historyTop >= 0:
 		status = dim.Render("History")
+	case r.streaming:
+		status = dim.Render(r.streamingSessionLabel())
 	default:
 		status = dim.Render(r.sessionLabel())
 	}
@@ -147,6 +151,24 @@ func (r Model) sessionLabel() string {
 		return ""
 	}
 	return id
+}
+
+// streamingSessionLabel shows a changing ASCII string sized to the session ID.
+func (r Model) streamingSessionLabel() string {
+	label := r.sessionLabel()
+	if label == "" {
+		return ""
+	}
+	state := uint32(r.streamID*0x45d9f3b + r.workFrame + 1)
+	var animated strings.Builder
+	animated.Grow(len(label))
+	for range len(label) {
+		state ^= state << 13
+		state ^= state >> 17
+		state ^= state << 5
+		animated.WriteByte(sessionSpinnerChars[int(state)%len(sessionSpinnerChars)])
+	}
+	return animated.String()
 }
 
 func (r Model) clickedSessionLabel(x, y int) bool {
