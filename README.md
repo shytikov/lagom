@@ -1,4 +1,4 @@
-# 🔖 `lagom` — agentic-looking, book-loving
+# 📟 `lagom` — agentic-looking, book-loving
 
 A terminal EPUB reader dressed like an agent chat. The book does the talking; the stream just gives it a suspiciously model-like pace. Everything runs offline.
 
@@ -51,4 +51,4 @@ Run `lagom` with no arguments to reopen your last opened book, if it is still av
 
 **Fortunately, no.** The reader runs locally and streams your EPUB with a little theatrical timing. No model is hiding under the desk.
 
-So there's no BYOK (Bring Your Own Key). This is BYOB: Bring Your Own Book. Bring the book; we'll bring the suspiciously AI-looking terminal vibes.
+This is `BYOB`: Bring Your Own Book. Bring the book; we'll bring the suspiciously AI-looking terminal vibes.
