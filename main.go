@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
 	"github.com/shytikov/lagom/internal/sessions"
 )
@@ -124,9 +125,19 @@ func listSavedSessions(stdout io.Writer) {
 		fmt.Fprintln(stdout, "No saved sessions.")
 		return
 	}
-	fmt.Fprintln(stdout, "ID        SAVED                 BOOK")
+	fmt.Fprintln(stdout, "ID        BOOK")
 	for _, session := range list {
-		fmt.Fprintf(stdout, "%-8s  %-20s  %s\n", session.ID, session.SavedAt.Local().Format("2006-01-02 15:04:05"), session.Book)
+		name := "Unknown book"
+		if session.Book != "" {
+			name = filepath.Base(session.Book)
+			if book, err := epub.Open(session.Book); err == nil {
+				name = book.Title
+				if book.Author != "" {
+					name += " — " + book.Author
+				}
+			}
+		}
+		fmt.Fprintf(stdout, "%-8s  %s\n", session.ID, name)
 	}
 }
 
