@@ -13,7 +13,7 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 | `-speed N` | `50` | Starting stream speed, in tokens per second (1–150). Values outside this range show turns instantly. |
 | `-instant` | off | Show each turn immediately. Shorthand for `-speed 0`. |
 | `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
-| `-list` | off | List saved sessions by ID and book title and author, then exit. |
+| `-list` | off | List saved sessions by ID and book title and author, then exit. Sessions whose book file is missing are removed. |
 | `-h`, `-help` | — | Show usage. |
 
 When you resume, Lagom replays the saved turn at your saved streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.

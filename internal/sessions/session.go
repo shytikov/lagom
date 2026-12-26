@@ -141,7 +141,8 @@ func Find(id string) (State, bool) {
 	return best, best.CachePath != ""
 }
 
-// List returns all readable saved sessions, newest first.
+// List returns readable saved sessions, newest first, and removes entries
+// whose recorded book no longer exists.
 func List() []State {
 	dir, err := sessionsDir()
 	if err != nil {
@@ -157,6 +158,12 @@ func List() []State {
 			continue
 		}
 		if session, ok := Load(filepath.Join(dir, entry.Name())); ok {
+			if session.Book != "" {
+				if _, err := os.Stat(session.Book); os.IsNotExist(err) {
+					_ = os.Remove(session.CachePath)
+					continue
+				}
+			}
 			if session.ID == "" {
 				session.ID = ID(session.CachePath)
 			}
