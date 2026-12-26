@@ -23,9 +23,7 @@ const (
 	responseIndent = 2
 )
 
-var spinnerRunes = []rune(
-	strings.Repeat("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~░▒▓█▎▍▌▋▊▉▖▗▘▙▚▛▜▝▞▟", 20),
-)
+var spinnerRunes = []rune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~░▒▓█▎▍▌▋▊▉▖▗▘▙▚▛▜▝▞▟▀▁▂▃▄▅▆▇")
 
 var (
 	streamSpinner = [...]string{"◐", "◓", "◑", "◒"}
