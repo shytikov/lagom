@@ -24,14 +24,19 @@ func main() {
 // It returns a process exit code: 0 on success, 1 on load or runtime
 // errors, and 2 on usage errors. Flags must precede the source path.
 func run(args []string, stdin io.Reader, stderr io.Writer) int {
+	return runWithOutput(args, stdin, os.Stdout, stderr)
+}
+
+func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	speed := flags.Int("speed", reader.DefaultSpeed,
 		fmt.Sprintf("starting speed in tokens per second (%d–%d). Other values show turns instantly", reader.MinSpeed, reader.MaxSpeed))
 	instant := flags.Bool("instant", false, "show each turn immediately")
 	sessionID := flags.String("session", "", "resume the saved session with this ID instead of naming a book")
+	listSessions := flags.Bool("list", false, "list saved sessions and exit")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       lagom [options] -session <id>\n       command | lagom [options] -")
+		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       lagom [options] -session <id>\n       lagom -list\n       command | lagom [options] -")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -39,6 +44,14 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 			return 0
 		}
 		return 2
+	}
+	if *listSessions {
+		if flags.NArg() != 0 || flagProvided(flags, "session") {
+			fmt.Fprintln(stderr, "lagom: -list cannot be combined with a book path or -session")
+			return 2
+		}
+		listSavedSessions(stdout)
+		return 0
 	}
 
 	resume := flagProvided(flags, "session")
@@ -103,6 +116,18 @@ func run(args []string, stdin io.Reader, stderr io.Writer) int {
 		}
 	}
 	return exitCode
+}
+
+func listSavedSessions(stdout io.Writer) {
+	list := sessions.List()
+	if len(list) == 0 {
+		fmt.Fprintln(stdout, "No saved sessions.")
+		return
+	}
+	fmt.Fprintln(stdout, "ID        SAVED                 BOOK")
+	for _, session := range list {
+		fmt.Fprintf(stdout, "%-8s  %-20s  %s\n", session.ID, session.SavedAt.Local().Format("2006-01-02 15:04:05"), session.Book)
+	}
 }
 
 // flagProvided reports whether the named flag was given explicitly.

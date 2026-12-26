@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -138,6 +139,34 @@ func Find(id string) (State, bool) {
 		}
 	}
 	return best, best.CachePath != ""
+}
+
+// List returns all readable saved sessions, newest first.
+func List() []State {
+	dir, err := sessionsDir()
+	if err != nil {
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	list := make([]State, 0, len(entries))
+	for _, entry := range entries {
+		if _, ok := sessionStem(entry.Name()); !ok {
+			continue
+		}
+		if session, ok := Load(filepath.Join(dir, entry.Name())); ok {
+			if session.ID == "" {
+				session.ID = ID(session.CachePath)
+			}
+			list = append(list, session)
+		}
+	}
+	sort.Slice(list, func(i, j int) bool {
+		return list[i].SavedAt.After(list[j].SavedAt)
+	})
+	return list
 }
 
 // Load reads the session at path and records its cache location.
