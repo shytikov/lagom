@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -43,24 +43,22 @@ type State struct {
 	CachePath   string        `json:"-"` // Empty for sessions without a save file.
 }
 
-// Path returns the cache file for the book at path, keyed by the
-// file's absolute path, size, and modification time. A change to any of
-// these values selects a different cache file.
+// Path returns the cache file for the EPUB at path, keyed by its contents.
 func Path(path string) (string, error) {
-	abs, err := filepath.Abs(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return "", err
 	}
-	info, err := os.Stat(abs)
-	if err != nil {
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\n%d\n%d", abs, info.Size(), info.ModTime().UnixNano())))
 	dir, err := sessionsDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, hex.EncodeToString(sum[:])+".json"), nil
+	return filepath.Join(dir, hex.EncodeToString(hash.Sum(nil))+".json"), nil
 }
 
 func cacheDir() (string, error) {
@@ -152,7 +150,13 @@ func List() []State {
 	if err != nil {
 		return nil
 	}
-	list := make([]State, 0, len(entries))
+	type candidate struct {
+		state       State
+		stateSource string
+		sources     []string
+		migrated    bool
+	}
+	byPath := make(map[string]*candidate, len(entries))
 	for _, entry := range entries {
 		if _, ok := sessionStem(entry.Name()); !ok {
 			continue
@@ -164,11 +168,47 @@ func List() []State {
 					continue
 				}
 			}
-			if session.ID == "" {
-				session.ID = ID(session.CachePath)
+			key := session.CachePath
+			migrated := false
+			if session.Book != "" {
+				if contentPath, err := Path(session.Book); err == nil {
+					key = contentPath
+					migrated = key != session.CachePath
+					session.CachePath = key
+				}
 			}
-			list = append(list, session)
+			session.ID = ID(session.CachePath)
+			item := byPath[key]
+			source := filepath.Join(dir, entry.Name())
+			if item == nil {
+				byPath[key] = &candidate{state: session, stateSource: source, sources: []string{source}, migrated: migrated}
+				continue
+			}
+			item.sources = append(item.sources, source)
+			if session.SavedAt.After(item.state.SavedAt) {
+				item.state = session
+				item.stateSource = source
+			}
+			item.migrated = item.migrated || migrated
 		}
+	}
+	list := make([]State, 0, len(byPath))
+	for key, item := range byPath {
+		if item.migrated {
+			if err := Save(key, item.state); err != nil {
+				// Keep the newest readable source if migration cannot be written.
+				item.state.CachePath = item.stateSource
+				item.state.ID = ID(item.state.CachePath)
+				list = append(list, item.state)
+				continue
+			}
+			for _, source := range item.sources {
+				if source != key {
+					_ = os.Remove(source)
+				}
+			}
+		}
+		list = append(list, item.state)
 	}
 	sort.Slice(list, func(i, j int) bool {
 		return list[i].SavedAt.After(list[j].SavedAt)

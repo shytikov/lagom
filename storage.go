@@ -44,7 +44,10 @@ func sessionForBook(bookPath string) sessions.State {
 	if err != nil {
 		return session
 	}
-	if saved, ok := sessions.Load(path); ok && (saved.Book == "" || saved.Book == bookPath) {
+	// Migrate sessions written by older versions, which used path and file
+	// metadata as part of the cache key, before looking up by content.
+	sessions.List()
+	if saved, ok := sessions.Load(path); ok {
 		saved.Book = bookPath
 		return saved
 	}
