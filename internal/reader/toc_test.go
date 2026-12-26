@@ -139,8 +139,8 @@ func TestSessionLabelClick(t *testing.T) {
 	for _, x := range []int{start - 1, start, end - 1, end} {
 		model, _ := r.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: r.height - composerRows + 1})
 		got := model.(Model)
-		if wantOpen := start <= x && x < end; (got.tocOffset >= 0) != wantOpen || (wantOpen && got.tocSelected != 1) {
-			t.Errorf("unexpected contents state at column %d: offset %d, selection %d", x, got.tocOffset, got.tocSelected)
+		if wantOpen := start <= x && x < end; (got.sessionOffset >= 0) != wantOpen {
+			t.Errorf("unexpected session picker state at column %d: offset %d", x, got.sessionOffset)
 		}
 	}
 }

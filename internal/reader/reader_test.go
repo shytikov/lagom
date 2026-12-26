@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -192,7 +193,7 @@ func TestSpeedRangeSelectsPlaybackMode(t *testing.T) {
 	}
 }
 
-func TestPromptShowsBookAndStreamingRate(t *testing.T) {
+func TestPromptShowsSessionLabelWhileStreaming(t *testing.T) {
 	model := New(epub.Book{
 		Title:    "Example with a very long title",
 		Sections: plainSections("First page."),
@@ -200,13 +201,14 @@ func TestPromptShowsBookAndStreamingRate(t *testing.T) {
 	model.resize(minWidth, minHeight)
 	updated, _ := model.Update(textKey("+"))
 	model = updated.(Model)
+	model.streamDuration = time.Hour
 	prompt := func() string {
 		rows := strings.Split(ansi.Strip(model.View().Content), "\n")
 		return rows[len(rows)-3]
 	}
 	got := prompt()
 	streamingLabel := model.streamingSessionLabel()
-	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, streamingLabel) || len(streamingLabel) != len("deadbeef") || ansi.StringWidth(got) > minWidth {
+	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, streamingLabel) || ansi.StringWidth(streamingLabel) != len("deadbeef") || ansi.StringWidth(got) > minWidth {
 		t.Fatalf("streaming prompt = %q, want book and session within %d cells", got, minWidth)
 	}
 	model.finishStream()
@@ -434,11 +436,11 @@ func TestProgressBarMarksPositionWithMarker(t *testing.T) {
 		if len(runs) != step.width || markerIndex != step.marker {
 			t.Fatalf("progressBar(%d, %d) = %q, want one marker at %d", step.width, step.percent, got, step.marker)
 		}
-		if strings.Trim(got, "━─·") != "" {
-			t.Fatalf("progressBar(%d, %d) = %q, want only heavy/light lines and the marker", step.width, step.percent, got)
+		if strings.Trim(got, "─·") != "" {
+			t.Fatalf("progressBar(%d, %d) = %q, want only line characters and the marker", step.width, step.percent, got)
 		}
-		if elapsed := string(runs[:markerIndex]); elapsed != strings.Repeat("━", markerIndex) {
-			t.Fatalf("progressBar(%d, %d) = %q, want %d heavy line(s) before the marker", step.width, step.percent, got, markerIndex)
+		if elapsed := string(runs[:markerIndex]); elapsed != strings.Repeat("─", markerIndex) {
+			t.Fatalf("progressBar(%d, %d) = %q, want %d line(s) before the marker", step.width, step.percent, got, markerIndex)
 		}
 		if remaining := string(runs[markerIndex+1:]); remaining != strings.Repeat("─", len(runs)-markerIndex-1) {
 			t.Fatalf("progressBar(%d, %d) = %q, want light lines after the marker", step.width, step.percent, got)

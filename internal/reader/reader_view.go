@@ -23,12 +23,7 @@ const (
 )
 
 var spinnerRunes = []rune(
-	"abcdefghijklmnopqrstuvwxyz" +
-		"ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
-		"0123456789" +
-		"!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~" +
-		"░▒▓█▎▍▌▋▊▉" +
-		"▖▗▘▙▚▛▜▝▞▟",
+	strings.Repeat("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", 20),
 )
 
 var (
@@ -245,7 +240,7 @@ func progressBar(width, percent int) string {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return accent.Render(strings.Repeat("━", position)) + accent.Render("·") + dim.Render(strings.Repeat("─", width-position-1))
+	return accent.Render(strings.Repeat("─", position)) + dim.Render("·") + accent.Render(strings.Repeat("─", width-position-1))
 }
 
 // footer shows the current chapter on the left and the most useful
@@ -308,7 +303,7 @@ func (r Model) controls(width int) string {
 		labels = []string{"esc close", "esc"}
 	case r.search.cancel != nil:
 		labels = []string{"searching…"}
-	case r.tocOffset >= 0 || r.helpOffset >= 0 || r.infoOffset >= 0:
+	case r.tocOffset >= 0 || r.sessionOffset >= 0 || r.helpOffset >= 0 || r.infoOffset >= 0:
 		labels = []string{"esc close", "esc"}
 	case r.historyTop >= 0:
 		labels = []string{"end latest · ? keys", "end · ?"}

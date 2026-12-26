@@ -9,7 +9,7 @@ import (
 
 const (
 	responseDelay   = 280 * time.Millisecond
-	labelSpinDelay  = 30 * time.Millisecond
+	labelSpinDelay  = 50 * time.Millisecond
 	InstantSpeed    = 0
 	MinSpeed        = 1
 	DefaultSpeed    = 50
