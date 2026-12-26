@@ -204,7 +204,12 @@ func (r Model) teaView(content string) tea.View {
 func muteRows(rows []string) {
 	for i, row := range rows {
 		if row != "" {
-			rows[i] = dim.Render(ansi.Strip(row))
+			plain := ansi.Strip(row)
+			style := dim
+			if strings.Contains(plain, "session restored") {
+				style = dim.Italic(true)
+			}
+			rows[i] = style.Render(plain)
 		}
 	}
 }
