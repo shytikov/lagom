@@ -10,6 +10,7 @@ import (
 const (
 	responseDelay   = 280 * time.Millisecond
 	labelSpinDelay  = 50 * time.Millisecond
+	speedOverlayTTL = 900 * time.Millisecond
 	InstantSpeed    = 0
 	MinSpeed        = 1
 	DefaultSpeed    = 50
@@ -39,6 +40,8 @@ type streamTickMsg int
 
 // labelTickMsg advances the session-label animation independently of text.
 type labelTickMsg int
+
+type speedOverlayMsg uint64
 
 // randomSource abstracts the model's RNG so token and timing helpers can
 // be tested deterministically.
@@ -128,9 +131,9 @@ func (r *Model) finishStream() {
 
 // changeSpeed moves to the next preset in the given direction, clamping
 // at the ends. It attempts to save the new rate for the next launch.
-func (r *Model) changeSpeed(direction int) {
+func (r *Model) changeSpeed(direction int) tea.Cmd {
 	if r.speed == InstantSpeed {
-		return
+		return nil
 	}
 	index, exact := slices.BinarySearch(streamSpeeds[:], r.speed)
 	if exact {
@@ -144,4 +147,7 @@ func (r *Model) changeSpeed(direction int) {
 		r.speed = speed
 		r.PersistSession()
 	}
+	r.speedOverlay = true
+	r.speedOverlayID++
+	return tick(speedOverlayTTL, speedOverlayMsg(r.speedOverlayID))
 }

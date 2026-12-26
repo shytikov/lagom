@@ -2,6 +2,7 @@ package reader
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -77,7 +78,7 @@ func (r Model) View() tea.View {
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
-	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.sessionOffset >= 0 || r.search.open || r.confirmQuit {
+	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.sessionOffset >= 0 || r.search.open || r.confirmQuit || r.speedOverlay {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
 		muteRows(rows)
@@ -89,6 +90,9 @@ func (r Model) View() tea.View {
 		progressBar(width, r.chapterPercent()),
 		r.footer(width),
 	)
+	if r.speedOverlay {
+		rows = r.overlaySpeed(rows)
+	}
 	if r.infoOffset >= 0 {
 		rows = r.overlayBookInfo(rows)
 	}
@@ -108,6 +112,32 @@ func (r Model) View() tea.View {
 		rows = r.overlayQuit(rows)
 	}
 	return r.teaView(renderRows(rows))
+}
+
+func (r Model) overlaySpeed(rows []string) []string {
+	trackHeight := r.height - composerRows
+	if trackHeight <= 0 {
+		return rows
+	}
+	position := math.Log(float64(r.speed)/float64(MinSpeed)) /
+		math.Log(float64(MaxSpeed)/float64(MinSpeed)) * float64(trackHeight-1)
+	marker := trackHeight - 1 - int(position+0.5)
+	barX := r.frameWidth() - 1
+	for y := 0; y < trackHeight; y++ {
+		glyph := accent.Render("│")
+		if y == marker {
+			label := fmt.Sprintf("%d tok/s", r.speed)
+			labelStart := max(0, barX-ansi.StringWidth(label)-1)
+			left := ansi.Cut(rows[y], 0, labelStart)
+			left += strings.Repeat(" ", max(0, labelStart-ansi.StringWidth(left)))
+			rows[y] = left + accent.Render(label+" ") + dim.Render("·")
+		} else {
+			left := ansi.Cut(rows[y], 0, barX)
+			left += strings.Repeat(" ", max(0, barX-ansi.StringWidth(left)))
+			rows[y] = left + glyph
+		}
+	}
+	return rows
 }
 
 // promptRow keeps the book under a fixed prompt and puts the current

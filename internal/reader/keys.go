@@ -112,9 +112,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			case 'k':
 				return r.reviewAdjacentPage(-1)
 			case '-':
-				r.changeSpeed(-1)
+				return r.changeSpeed(-1)
 			case '+', '=':
-				r.changeSpeed(1)
+				return r.changeSpeed(1)
 			}
 		}
 	}

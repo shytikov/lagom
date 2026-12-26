@@ -62,6 +62,8 @@ type Model struct {
 	sessionOffset   int
 	sessionSelected int
 	sessionError    string
+	speedOverlay    bool
+	speedOverlayID  uint64
 	helpRowsWidth   int
 	helpRowsCache   []string
 	confirmQuit     bool // Quit confirmation dialog is open.
@@ -171,6 +173,10 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if int(msg) == r.streamID && r.streaming {
 			r.labelFrame++
 			return r, r.labelTick(labelSpinDelay)
+		}
+	case speedOverlayMsg:
+		if uint64(msg) == r.speedOverlayID && r.speedOverlay {
+			r.speedOverlay = false
 		}
 	case searchResultMsg:
 		r.applySearchResult(msg)
