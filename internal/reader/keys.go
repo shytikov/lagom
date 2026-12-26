@@ -18,6 +18,10 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if r.infoOffset >= 0 {
+		if msg.String() == "i" {
+			r.infoOffset = -1
+			return nil
+		}
 		_, viewport := r.bookInfoLayout()
 		return viewport.handleKey(msg, &r.infoOffset, viewport.lastOffset(), nil)
 	}
@@ -42,6 +46,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "s":
 		r.openSessions()
 		return nil
+	case "i":
+		r.openBookInfo()
+		return nil
 	case "?":
 		if r.helpOffset >= 0 {
 			r.helpOffset = -1
@@ -63,10 +70,6 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return r.findMatch(r.search.pattern, false, true)
 	case "N":
 		return r.findMatch(r.search.pattern, true, true)
-	}
-	if delta, ok := halfPageScroll(msg, r.transcriptHeight()); ok {
-		r.scrollHistory(delta)
-		return nil
 	}
 	if top, ok := historyJump(msg); ok {
 		r.historyTop = top
@@ -121,19 +124,6 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 // isQuitKey reports whether a keypress is q or Ctrl+C.
 func isQuitKey(msg tea.KeyPressMsg) bool {
 	return msg.String() == "q" || msg.String() == "ctrl+c"
-}
-
-// halfPageScroll maps Ctrl+u and Ctrl+d to a half-screen scroll delta.
-func halfPageScroll(msg tea.KeyPressMsg, height int) (int, bool) {
-	delta := max(1, height/2)
-	switch msg.String() {
-	case "ctrl+u":
-		return -delta, true
-	case "ctrl+d":
-		return delta, true
-	default:
-		return 0, false
-	}
 }
 
 // historyJump maps h and g to the top of history and G to the bottom.

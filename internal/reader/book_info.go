@@ -2,6 +2,13 @@ package reader
 
 import "github.com/charmbracelet/x/ansi"
 
+func (r *Model) openBookInfo() {
+	r.helpOffset = -1
+	r.tocOffset = -1
+	r.sessionOffset = -1
+	r.infoOffset = 0
+}
+
 func (r Model) clickedBookTitle(x, y int) bool {
 	if y != r.height-composerRows+1 || r.book.Title == "" {
 		return false

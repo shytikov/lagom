@@ -84,8 +84,6 @@ func (r *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 			start, _ = graphemes.Positions()
 		}
 		r.editSearch(r.search.draft[:start])
-	case "ctrl+u":
-		r.editSearch("")
 	case "space":
 		r.appendSearch(" ")
 	default:

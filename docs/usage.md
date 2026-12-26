@@ -60,12 +60,12 @@ The same keys do different things depending on where you are. Press **?** to see
 | **Backspace** | Flip back to the previous turn |
 | **-**, **+**, **=** | Slow down / speed up the stream, even mid-turn |
 | **Page Up** | Scroll through the transcript |
-| **Ctrl+u** / **Ctrl+d** | Scroll history half a screen |
 | **Home** | Jump to the beginning of the history |
 | **h**, **g** / **G** | Jump to the first / latest turn |
 | **?** | Open or close the shortcuts panel |
 | **t** | Open or close the table of contents |
 | **s** | Open the saved sessions list |
+| **i** | Open or close book information |
 | **/** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
@@ -85,7 +85,6 @@ Use the mouse wheel to scroll through the existing transcript. It stops at the b
 | **Space** | Move one line down |
 | **Page Up** / **Page Down** | Scroll one screen |
 | **Enter** | Scroll one screen down |
-| **Ctrl+u** / **Ctrl+d** | Scroll half a screen |
 | **Home**, **h**, **g** | Jump to the beginning |
 | **End**, **Esc**, **G** | Return to the latest turn |
 
@@ -97,7 +96,6 @@ While the panel is open, these keys navigate the shortcuts.
 |---|---|
 | **↑**, **↓**, **j**, **k** | Move one line |
 | **Page Up** / **Page Down**, **Space**, **Enter** | Scroll one screen |
-| **Ctrl+u** / **Ctrl+d** | Scroll half a screen |
 | **Home**, **g** | Jump to the top |
 | **End**, **G** | Jump to the bottom |
 | **Esc**, **?** | Close the panel |
@@ -110,7 +108,7 @@ Click the session ID in the prompt or press **s** to open saved sessions. Select
 
 ### Book info
 
-Click the book title in the bottom prompt to see its title, author, publisher, date, language, and description, when present. Scroll with the mouse wheel or arrow keys. Press **Esc** to close the window.
+Click the book title in the bottom prompt or press **i** to see its title, author, publisher, date, language, and description, when present. Scroll with the mouse wheel or arrow keys. Press **Esc** or **i** to close the window.
 
 ### Search
 

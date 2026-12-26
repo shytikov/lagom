@@ -216,7 +216,7 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, nil
 		}
 		if r.clickedBookTitle(msg.X, msg.Y) {
-			r.infoOffset = 0
+			r.openBookInfo()
 		}
 		if r.clickedFooterChapter(msg.X, msg.Y) {
 			r.openTOC()

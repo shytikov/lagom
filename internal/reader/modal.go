@@ -151,10 +151,6 @@ func (b rect) dismissesOnClick(x, y int) bool {
 // may be nil when Enter should scroll a page instead.
 func (v modalViewport) handleKey(msg tea.KeyPressMsg, offset *int, bottom int, onEnter func() tea.Cmd) tea.Cmd {
 	visible := v.visible
-	if delta, ok := halfPageScroll(msg, visible); ok {
-		*offset = scrollModalOffset(*offset, delta, bottom)
-		return nil
-	}
 	switch msg.Code {
 	case tea.KeyEscape:
 		*offset = -1
