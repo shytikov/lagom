@@ -9,6 +9,7 @@ import (
 
 const (
 	responseDelay   = 280 * time.Millisecond
+	labelSpinDelay  = 30 * time.Millisecond
 	InstantSpeed    = 0
 	MinSpeed        = 1
 	DefaultSpeed    = 50
@@ -36,6 +37,9 @@ var streamBurstWeights = [...]weightedBurst{
 // superseded stream cannot reveal text on the new one.
 type streamTickMsg int
 
+// labelTickMsg advances the session-label animation independently of text.
+type labelTickMsg int
+
 // randomSource abstracts the model's RNG so token and timing helpers can
 // be tested deterministically.
 type randomSource interface {
@@ -54,6 +58,7 @@ func (r *Model) startStream(revealImmediately bool) tea.Cmd {
 	r.revealed = r.seen.start
 	r.streamID++
 	r.workFrame = 0
+	r.labelFrame = 0
 	r.streamTokens = 1
 	r.streamJitter = 0
 	if revealImmediately || r.speed == InstantSpeed {
@@ -63,15 +68,23 @@ func (r *Model) startStream(revealImmediately bool) tea.Cmd {
 	}
 	r.revealedAt = time.Time{}
 	r.streaming = true
+	r.streamStartedAt = time.Now()
 	r.planStreamBurst()
+	current := r.pages[r.current]
+	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
+	r.streamDuration = estimatedStreamDuration(text, r.speed, r.burstTokens)
 	r.anchorStreamView()
-	return r.streamTick(responseDelay)
+	return tea.Batch(r.streamTick(responseDelay), r.labelTick(labelSpinDelay))
 }
 
 // streamTick schedules a tick for the current stream ID. The ID is
 // captured now so a later stream does not adopt this tick.
 func (r *Model) streamTick(delay time.Duration) tea.Cmd {
 	return tick(delay, streamTickMsg(r.streamID))
+}
+
+func (r *Model) labelTick(delay time.Duration) tea.Cmd {
+	return tick(delay, labelTickMsg(r.streamID))
 }
 
 // advanceStream reveals the bytes planned by the previous planStreamBurst

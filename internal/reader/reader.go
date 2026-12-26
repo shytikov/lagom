@@ -31,16 +31,19 @@ type Model struct {
 	// timestamp to exclude streaming time.
 	revealedAt time.Time
 
-	revealed     int // Byte offset in the current section.
-	streaming    bool
-	streamID     int // Identifies the response each pending tick belongs to.
-	workFrame    int
-	rng          randomSource
-	streamTokens int // Maximum number of simulated tokens in the next release.
-	burstBytes   int
-	burstTokens  int
-	streamJitter int // Offset of the last release from its nominal timing.
-	speed        int
+	revealed        int // Byte offset in the current section.
+	streaming       bool
+	streamID        int // Identifies the response each pending tick belongs to.
+	workFrame       int
+	labelFrame      int
+	streamStartedAt time.Time
+	streamDuration  time.Duration
+	rng             randomSource
+	streamTokens    int // Maximum number of simulated tokens in the next release.
+	burstBytes      int
+	burstTokens     int
+	streamJitter    int // Offset of the last release from its nominal timing.
+	speed           int
 
 	history         []readingTurn
 	seen            textLine // Text already shown in this turn, including before a resize.
@@ -163,6 +166,11 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.workFrame++
 			cmd := r.advanceStream()
 			return r, cmd
+		}
+	case labelTickMsg:
+		if int(msg) == r.streamID && r.streaming {
+			r.labelFrame++
+			return r, r.labelTick(labelSpinDelay)
 		}
 	case searchResultMsg:
 		r.applySearchResult(msg)

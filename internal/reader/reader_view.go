@@ -3,6 +3,7 @@ package reader
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -21,7 +22,14 @@ const (
 	responseIndent = 2
 )
 
-const sessionSpinnerChars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*+=?"
+var spinnerRunes = []rune(
+	"abcdefghijklmnopqrstuvwxyz" +
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+		"0123456789" +
+		"!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~" +
+		"░▒▓█▎▍▌▋▊▉" +
+		"▖▗▘▙▚▛▜▝▞▟",
+)
 
 var (
 	streamSpinner = [...]string{"◐", "◓", "◑", "◒"}
@@ -153,20 +161,28 @@ func (r Model) sessionLabel() string {
 	return id
 }
 
-// streamingSessionLabel shows a changing ASCII string sized to the session ID.
+// streamingSessionLabel animates the session ID into view over the expected stream duration.
 func (r Model) streamingSessionLabel() string {
 	label := r.sessionLabel()
 	if label == "" {
 		return ""
 	}
-	state := uint32(r.streamID*0x45d9f3b + r.workFrame + 1)
+	state := uint32(r.streamID*0x45d9f3b + r.labelFrame + 1)
 	var animated strings.Builder
-	animated.Grow(len(label))
-	for range len(label) {
+	animated.Grow(len(label) * 2)
+	revealed := 0
+	if r.streamDuration > 0 {
+		revealed = min(len(label), int(time.Since(r.streamStartedAt)*time.Duration(len(label))/r.streamDuration))
+	}
+	for i, char := range label {
+		if i < revealed {
+			animated.WriteRune(char)
+			continue
+		}
 		state ^= state << 13
 		state ^= state >> 17
 		state ^= state << 5
-		animated.WriteByte(sessionSpinnerChars[int(state)%len(sessionSpinnerChars)])
+		animated.WriteRune(spinnerRunes[int(state)%len(spinnerRunes)])
 	}
 	return animated.String()
 }

@@ -44,6 +44,21 @@ func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource)
 	return max(time.Millisecond, delay)
 }
 
+type midpointStreamRandom struct{}
+
+func (midpointStreamRandom) IntN(n int) int { return n / 2 }
+
+// estimatedStreamDuration approximates a page's stream time from its
+// simulated token count and rate, including the initial response delay.
+func estimatedStreamDuration(text string, speed, firstBurstTokens int) time.Duration {
+	if speed <= 0 {
+		return 0
+	}
+	_, tokens := streamBurst(text, len(text)+1, midpointStreamRandom{})
+	remaining := max(0, tokens-firstBurstTokens)
+	return responseDelay + time.Duration(remaining)*time.Second/time.Duration(speed)
+}
+
 // streamBurst reveals up to tokenLimit tokens without splitting graphemes.
 // Changes in script group end a token, even in text without spaces.
 func streamBurst(text string, tokenLimit int, rng randomSource) (size, tokens int) {
