@@ -196,7 +196,7 @@ func TestPromptShowsBookAndStreamingRate(t *testing.T) {
 	model := New(epub.Book{
 		Title:    "Example with a very long title",
 		Sections: plainSections("First page."),
-	}, sessions.State{}, DefaultSpeed)
+	}, sessions.State{ID: "deadbeef"}, DefaultSpeed)
 	model.resize(minWidth, minHeight)
 	updated, _ := model.Update(textKey("+"))
 	model = updated.(Model)
@@ -205,12 +205,12 @@ func TestPromptShowsBookAndStreamingRate(t *testing.T) {
 		return rows[len(rows)-3]
 	}
 	got := prompt()
-	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, "◐ 75 tok/s") || ansi.StringWidth(got) > minWidth {
-		t.Fatalf("streaming prompt = %q, want book and updated rate within %d cells", got, minWidth)
+	if !strings.HasPrefix(got, "  ❯ Example") || !strings.Contains(got, "…") || !strings.HasSuffix(got, "deadbeef") || ansi.StringWidth(got) > minWidth {
+		t.Fatalf("streaming prompt = %q, want book and session within %d cells", got, minWidth)
 	}
 	model.finishStream()
-	if got := prompt(); !strings.HasPrefix(got, "  ❯ Example") || !strings.HasSuffix(got, "100% read") {
-		t.Fatalf("idle prompt = %q, want book and progress", got)
+	if got := prompt(); !strings.HasPrefix(got, "  ❯ Example") || !strings.HasSuffix(got, "deadbeef") {
+		t.Fatalf("idle prompt = %q, want book and session", got)
 	}
 	model.historyTop = 0
 	if got := prompt(); !strings.HasSuffix(got, "History") {

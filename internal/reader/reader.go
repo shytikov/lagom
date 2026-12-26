@@ -42,24 +42,28 @@ type Model struct {
 	streamJitter int // Offset of the last release from its nominal timing.
 	speed        int
 
-	history        []readingTurn
-	seen           textLine // Text already shown in this turn, including before a resize.
-	historyLines   []string // Book intro and completed turns at the current width.
-	historyTop     int      // -1 follows the live turn.
-	streamTop      int      // Holds the viewport steady while the current response streams.
-	streamTopValid bool
-	liveCache      *liveTurnCache
-	pace           readingPace
-	infoOffset     int // -1 hides Book info.
-	helpOffset     int // -1 hides the shortcuts panel.
-	tocSelected    int
-	tocOffset      int // -1 hides the table of contents.
-	tocEntries     []tocEntry
-	helpRowsWidth  int
-	helpRowsCache  []string
-	confirmQuit    bool // Quit confirmation dialog is open.
-	quitSelected   bool // Quit has focus instead of Stay.
-	search         bookSearch
+	history         []readingTurn
+	seen            textLine // Text already shown in this turn, including before a resize.
+	historyLines    []string // Book intro and completed turns at the current width.
+	historyTop      int      // -1 follows the live turn.
+	streamTop       int      // Holds the viewport steady while the current response streams.
+	streamTopValid  bool
+	liveCache       *liveTurnCache
+	pace            readingPace
+	infoOffset      int // -1 hides Book info.
+	helpOffset      int // -1 hides the shortcuts panel.
+	tocSelected     int
+	tocOffset       int // -1 hides the table of contents.
+	tocEntries      []tocEntry
+	sessionEntries  []sessionEntry
+	sessionOffset   int
+	sessionSelected int
+	sessionError    string
+	helpRowsWidth   int
+	helpRowsCache   []string
+	confirmQuit     bool // Quit confirmation dialog is open.
+	quitSelected    bool // Quit has focus instead of Stay.
+	search          bookSearch
 
 	session    sessions.State
 	restoredAt time.Time
@@ -70,6 +74,12 @@ type Model struct {
 type resizeDebounceMsg struct {
 	id   uint64
 	size tea.WindowSizeMsg
+}
+
+type sessionOpenedMsg struct {
+	book    epub.Book
+	session sessions.State
+	err     error
 }
 
 // tick schedules msg after delay.
@@ -106,6 +116,7 @@ func New(book epub.Book, session sessions.State, speed int) Model {
 		infoOffset:    -1,
 		helpOffset:    -1,
 		tocOffset:     -1,
+		sessionOffset: -1,
 		session:       session,
 		sectionStarts: sectionStarts,
 		sectionWords:  sectionWords,
@@ -122,6 +133,19 @@ func (Model) Init() tea.Cmd { return nil }
 // because pagination does not exist yet.
 func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
+	case sessionOpenedMsg:
+		if msg.err != nil {
+			r.sessionError = msg.err.Error()
+			return r, nil
+		}
+		sessions.RememberBook(msg.session.Book)
+		speed := msg.session.Speed
+		if speed < MinSpeed || speed > MaxSpeed {
+			speed = r.speed
+		}
+		next := New(msg.book, msg.session, speed)
+		cmd := next.applyResize(r.width, r.height)
+		return next, cmd
 	case tea.WindowSizeMsg:
 		if len(r.pages) > 0 {
 			r.resizeID++
@@ -164,6 +188,10 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return r, nil
 		}
+		if r.sessionOffset >= 0 {
+			cmd := r.sessionClick(msg.X-paneMargin, msg.Y)
+			return r, cmd
+		}
 		if r.tocOffset >= 0 {
 			cmd := r.tocClick(msg.X-paneMargin, msg.Y)
 			return r, cmd
@@ -182,8 +210,11 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if r.clickedBookTitle(msg.X, msg.Y) {
 			r.infoOffset = 0
 		}
-		if r.clickedFooterChapter(msg.X, msg.Y) || r.clickedReadProgress(msg.X, msg.Y) {
+		if r.clickedFooterChapter(msg.X, msg.Y) {
 			r.openTOC()
+		}
+		if r.clickedSessionLabel(msg.X, msg.Y) {
+			r.openSessions()
 		}
 	case tea.MouseWheelMsg:
 		if r.confirmQuit || r.search.open || !r.fits() {
@@ -198,6 +229,8 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, nil
 		}
 		switch {
+		case r.sessionOffset >= 0:
+			r.scrollSessions(delta)
 		case r.infoOffset >= 0:
 			r.scrollBookInfo(delta)
 		case r.tocOffset >= 0:
@@ -225,6 +258,7 @@ func (r *Model) applyResize(width, height int) tea.Cmd {
 		// The compact view only exposes quit controls.
 		r.closeSearch()
 		r.infoOffset = -1
+		r.sessionOffset = -1
 	}
 	if r.fits() && (!wasFit || oldWidth != r.width) {
 		// Keep a turn selected by the arrow keys aligned after rewrapping.

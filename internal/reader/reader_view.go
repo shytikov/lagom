@@ -8,6 +8,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/compat"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/shytikov/lagom/internal/sessions"
 )
 
 const (
@@ -70,7 +72,7 @@ func (r Model) View() tea.View {
 	for len(rows) < r.height-composerRows {
 		rows = append(rows, "")
 	}
-	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.search.open || r.confirmQuit {
+	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.sessionOffset >= 0 || r.search.open || r.confirmQuit {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
 		muteRows(rows)
@@ -87,6 +89,9 @@ func (r Model) View() tea.View {
 	}
 	if r.tocOffset >= 0 {
 		rows = r.overlayTOC(rows)
+	}
+	if r.sessionOffset >= 0 {
+		rows = r.overlaySessions(rows)
 	}
 	if r.helpOffset >= 0 {
 		rows = r.overlayHelp(rows)
@@ -119,12 +124,8 @@ func (r Model) promptLabels(width int) (label, status string) {
 	switch {
 	case r.historyTop >= 0:
 		status = dim.Render("History")
-	case r.streaming:
-		status = accent.Render(r.spinner()) + dim.Render(fmt.Sprintf(" %d tok/s", r.speed))
-	case r.speed == InstantSpeed:
-		status = dim.Render("Instant")
 	default:
-		status = dim.Render(r.readProgressLabel())
+		status = dim.Render(r.sessionLabel())
 	}
 	available := width - responseIndent
 	if status != "" {
@@ -133,20 +134,27 @@ func (r Model) promptLabels(width int) (label, status string) {
 	return ansi.Truncate(bookInfo, available, "…"), status
 }
 
-// readProgressLabel is empty whenever the prompt shows another status.
-func (r Model) readProgressLabel() string {
-	if r.historyTop >= 0 || r.streaming || r.speed == InstantSpeed || len(r.pages) == 0 {
+// sessionLabel is empty whenever the prompt shows another status.
+func (r Model) sessionLabel() string {
+	if r.historyTop >= 0 || len(r.pages) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d%% read", r.readingPercent())
+	id := r.session.ID
+	if id == "" {
+		id = sessions.ID(r.session.CachePath)
+	}
+	if id == "" {
+		return ""
+	}
+	return id
 }
 
-func (r Model) clickedReadProgress(x, y int) bool {
+func (r Model) clickedSessionLabel(x, y int) bool {
 	if y != r.height-composerRows+1 {
 		return false
 	}
 	end := paneMargin + r.frameWidth()
-	return x >= end-ansi.StringWidth(r.readProgressLabel()) && x < end
+	return x >= end-ansi.StringWidth(r.sessionLabel()) && x < end
 }
 
 func (r Model) spinner() string {

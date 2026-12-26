@@ -18,6 +18,8 @@ Options come before the source path. Run `lagom -h` for the same list from the b
 
 When you resume, Lagom replays the saved turn at your saved streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.
 
+Lagom creates a session as soon as an EPUB opens, so it is available in the session picker immediately. It updates that session as your reading position changes and when you exit.
+
 ```sh
 lagom -speed 50 "path/to/book.epub"
 lagom -instant "path/to/book.epub"
@@ -63,12 +65,13 @@ The same keys do different things depending on where you are. Press **?** to see
 | **h**, **g** / **G** | Jump to the first / latest turn |
 | **?** | Open or close the shortcuts panel |
 | **t** | Open or close the table of contents |
+| **s** | Open the saved sessions list |
 | **/** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
 | **q**, **Ctrl+C** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** or **Ctrl+C** again to quit, or **Esc** to stay. |
 
-The prompt shows the book title and author on the left. The status on the right shows the streaming rate while text arrives and the book completion percentage when the turn is ready. It also indicates instant mode and history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
+The prompt shows the book title and author on the left. The status on the right shows the session ID while text arrives and when the turn is ready, and indicates history browsing. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
 
 ### Scrolled through history
 
@@ -101,7 +104,9 @@ While the panel is open, these keys navigate the shortcuts.
 
 ### Table of contents
 
-Click the chapter name in the footer, click the **% read** indicator, or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
+Click the chapter name in the footer or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
+
+Click the session ID in the prompt or press **s** to open saved sessions. Select a session and press **Enter**, or click it, to resume that book at its saved position. Press **Esc** to close the list.
 
 ### Book info
 

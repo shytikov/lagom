@@ -45,7 +45,7 @@ func (r *Model) openSearch() {
 	r.search.open = true
 	r.search.draft = ""
 	r.search.noMatch = false
-	r.helpOffset, r.tocOffset = -1, -1
+	r.helpOffset, r.tocOffset, r.sessionOffset = -1, -1, -1
 }
 
 func (r *Model) closeSearch() {

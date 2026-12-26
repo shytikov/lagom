@@ -24,6 +24,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if !r.fits() {
 		return nil
 	}
+	if r.sessionOffset >= 0 {
+		return r.sessionsKey(msg)
+	}
 	key := msg.String()
 	switch key {
 	case "/":
@@ -35,6 +38,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		} else {
 			r.openTOC()
 		}
+		return nil
+	case "s":
+		r.openSessions()
 		return nil
 	case "?":
 		if r.helpOffset >= 0 {

@@ -31,6 +31,7 @@ func (r Model) tocViewport() modalViewport {
 
 func (r *Model) openTOC() {
 	r.helpOffset = -1
+	r.sessionOffset = -1
 	r.tocOffset, r.tocSelected = 0, 0
 	section, ok := r.currentSection()
 	for i, entry := range r.tocEntries {

@@ -126,13 +126,13 @@ func TestFooterChapterClick(t *testing.T) {
 	}
 }
 
-func TestReadProgressClick(t *testing.T) {
-	r := New(epub.Book{Sections: plainSections("First.", "Second.")}, sessions.State{}, DefaultSpeed)
+func TestSessionLabelClick(t *testing.T) {
+	r := New(epub.Book{Sections: plainSections("First.", "Second.")}, sessions.State{ID: "deadbeef"}, DefaultSpeed)
 	r.applyResize(80, 24)
 	r.jumpToPage(1, true)
-	label := r.readProgressLabel()
+	label := r.sessionLabel()
 	if label == "" {
-		t.Fatal("expected a visible reading percentage")
+		t.Fatal("expected a visible session label")
 	}
 	end := paneMargin + r.frameWidth()
 	start := end - ansi.StringWidth(label)

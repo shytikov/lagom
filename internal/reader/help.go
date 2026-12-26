@@ -25,6 +25,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"g / G", "Jump to the first or latest turn"},
 	{"Ctrl+u / Ctrl+d", "Scroll history half a screen"},
 	{"t", "Show table of contents"},
+	{"s", "Choose a saved session"},
 	{"/", "Search the book"},
 	{"n / N", "Next / previous search match"},
 	{"Esc", "Return to the latest turn"},
