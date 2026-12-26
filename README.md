@@ -22,6 +22,12 @@ To install the latest release with Go 1.26 or later, run this from any directory
 go install github.com/shytikov/lagom@latest
 ```
 
+On macOS, you can also install with Homebrew:
+
+```sh
+brew install shytikov/tap/lagom
+```
+
 With the Go binary directory on your PATH, open a DRM-free EPUB:
 
 ```sh
