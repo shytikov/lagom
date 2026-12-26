@@ -99,6 +99,13 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	if *instant {
 		*speed = reader.InstantSpeed
 	}
+	if source != "-" {
+		session, err = createSessionOnOpen(session, *speed)
+		if err != nil {
+			fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
+			return 1
+		}
+	}
 	model := reader.New(book, session, *speed)
 	final, runErr := tea.NewProgram(model).Run()
 	exitCode := 0

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/shytikov/lagom/internal/sessions"
 )
@@ -53,4 +54,22 @@ func sessionForBook(bookPath string) sessions.State {
 	}
 	session.CachePath = path
 	return session
+}
+
+// createSessionOnOpen makes a fresh book available in the session list
+// immediately. Section -1 marks it as an unopened position; normal reader
+// saves replace that with the current section and anchor.
+func createSessionOnOpen(session sessions.State, speed int) (sessions.State, error) {
+	if session.Version != 0 || session.CachePath == "" {
+		return session, nil
+	}
+	session.Version = sessions.Version
+	session.ID = sessions.ID(session.CachePath)
+	session.Section = -1
+	session.Speed = speed
+	session.SavedAt = time.Now()
+	if err := sessions.Save(session.CachePath, session); err != nil {
+		return session, err
+	}
+	return session, nil
 }
