@@ -127,8 +127,6 @@ func (r Model) promptLabels(width int) (label, status string) {
 		bookInfo = "Untitled book"
 	}
 	switch {
-	case r.historyTop >= 0:
-		status = dim.Render("History")
 	case r.streaming:
 		status = dim.Render(r.streamingSessionLabel())
 	default:
@@ -141,9 +139,9 @@ func (r Model) promptLabels(width int) (label, status string) {
 	return ansi.Truncate(bookInfo, available, "…"), status
 }
 
-// sessionLabel is empty whenever the prompt shows another status.
+// sessionLabel is empty before pages or a session ID are available.
 func (r Model) sessionLabel() string {
-	if r.historyTop >= 0 || len(r.pages) == 0 {
+	if len(r.pages) == 0 {
 		return ""
 	}
 	id := r.session.ID
