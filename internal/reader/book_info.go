@@ -1,6 +1,10 @@
 package reader
 
-import "github.com/charmbracelet/x/ansi"
+import (
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+)
 
 func (r *Model) openBookInfo() {
 	r.helpOffset = -1
@@ -28,20 +32,46 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 		{"Date", metadata.Date},
 		{"Language", metadata.Language},
 	}
+	labelWidth := 0
+	for _, field := range fields {
+		if field.value != "" {
+			labelWidth = max(labelWidth, ansi.StringWidth(field.label))
+		}
+	}
 	var rows []string
 	appendText := func(text string) {
 		for line := range wrappedLines(text, width) {
 			rows = append(rows, text[line.start:line.end])
 		}
 	}
+	appendDimText := func(text string) {
+		for line := range wrappedLines(text, width) {
+			rows = append(rows, dim.Render(text[line.start:line.end]))
+		}
+	}
 	for _, field := range fields {
-		if field.value != "" {
+		if field.value == "" {
+			continue
+		}
+		indent := labelWidth + 2
+		if width <= indent {
 			appendText(field.label + ": " + field.value)
+			continue
+		}
+		prefix := field.label + ":" + strings.Repeat(" ", labelWidth-ansi.StringWidth(field.label)+1)
+		lineNumber := 0
+		for line := range wrappedLines(field.value, width-indent) {
+			if lineNumber == 0 {
+				rows = append(rows, prefix+dim.Render(field.value[line.start:line.end]))
+			} else {
+				rows = append(rows, strings.Repeat(" ", indent)+dim.Render(field.value[line.start:line.end]))
+			}
+			lineNumber++
 		}
 	}
 	if metadata.Description != "" {
 		rows = append(rows, "")
-		appendText(metadata.Description)
+		appendDimText(metadata.Description)
 	}
 	return rows, r.scrollableModal(len(rows))
 }
