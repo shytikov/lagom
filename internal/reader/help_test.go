@@ -3,6 +3,7 @@ package reader
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -70,6 +71,24 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 	}
 	if rows[2] == "plain" || ansi.Strip(rows[2]) != "plain" {
 		t.Fatalf("muteRows should restyle plain rows, got %q", rows[2])
+	}
+}
+
+func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
+	rows := appendTurnETA(nil, readingTurn{finishIn: 90 * time.Minute}, 17)
+	if len(rows) < 2 {
+		t.Fatalf("test requires a wrapped ETA, got %q", rows)
+	}
+	plain := make([]string, len(rows))
+	for i, row := range rows {
+		plain[i] = ansi.Strip(row)
+	}
+	muteRows(rows)
+	for i, row := range rows {
+		want := dim.Italic(true).Render(plain[i])
+		if row != want {
+			t.Errorf("dimmed ETA row %d = %q, want italic dim %q", i, row, want)
+		}
 	}
 }
 

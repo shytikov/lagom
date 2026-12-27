@@ -230,15 +230,29 @@ func (r Model) teaView(content string) tea.View {
 // muteRows strips existing styling from each row and re-renders it
 // dimmed, so the transcript recedes behind a modal window.
 func muteRows(rows []string) {
+	etaContinuation := false
+	indent := strings.Repeat(" ", ansi.StringWidth(receiptPrefix))
 	for i, row := range rows {
-		if row != "" {
-			plain := ansi.Strip(row)
-			style := dim
-			if strings.Contains(plain, "session restored") {
-				style = dim.Italic(true)
-			}
-			rows[i] = style.Render(plain)
+		if row == "" {
+			etaContinuation = false
+			continue
 		}
+		plain := ansi.Strip(row)
+		isReceipt := strings.HasPrefix(strings.TrimSpace(plain), strings.TrimSpace(receiptPrefix))
+		etaStart := isReceipt && strings.Contains(plain, "finish in")
+		italic := isReceipt
+		if etaStart {
+			etaContinuation = true
+		} else if etaContinuation && strings.HasPrefix(plain, indent) {
+			italic = true
+		} else {
+			etaContinuation = false
+		}
+		style := dim
+		if italic {
+			style = dim.Italic(true)
+		}
+		rows[i] = style.Render(plain)
 	}
 }
 
