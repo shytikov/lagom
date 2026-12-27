@@ -38,7 +38,7 @@ From a checkout, use `go install .` to install your local copy or `go run . "pat
 
 ## Quick start
 
-The first passage (a *turn*) streams as soon as the book opens. Press **Enter** to finish the current stream, **Space** to advance, or **↑** to revisit the previous turn. Press **?** for shortcuts. Press **q** twice to quit.
+The first passage (a *turn*) streams as soon as the book opens. Press **Enter** to finish the current stream, **Space** to advance, or **↑** to revisit the previous turn. Press **?** for shortcuts, **q** to open the quit dialog, or **Ctrl+C** to quit immediately.
 
 Run `lagom` with no arguments to reopen your last opened book, if it is still available. Opening the same EPUB by path also resumes its saved position. Piped text is read for the current run only.
 

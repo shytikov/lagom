@@ -49,43 +49,40 @@ Piped input is read to completion before the reader opens, capped at 32 MiB. It 
 
 The same keys do different things depending on where you are. Press **?** to see the shortcuts in the reader.
 
+For navigation, the Vim-style keys **h**, **j**, **k**, and **l** act like **←**, **↓**, **↑**, and **→**, respectively.
+
 ### Reading and streaming
 
 | Key | Action |
 |---|---|
-| **Space**, **Page Down**, **j** | Show the next turn |
-| **↓**, **→** | Review the next turn, using the transcript when available |
-| **↑**, **←**, **k** | Review the previous turn, using the transcript when available |
+| **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Show or review the next turn, using the transcript when available |
+| **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Review the previous turn, using the transcript when available |
 | **Enter** | Finish the current stream, or flip to the next turn |
-| **Backspace** | Flip back to the previous turn |
 | **-**, **+**, **=** | Slow down / speed up the stream, even mid-turn |
-| **Page Up** | Scroll through the transcript |
 | **Home** | Jump to the beginning of the history |
-| **h**, **g** / **G** | Jump to the first / latest turn |
+| **g** / **G** | Jump to the first / latest turn |
 | **?** | Open or close the shortcuts panel |
 | **t** | Open or close the table of contents |
-| **s** | Open the saved sessions list |
+| **s** | Open or close the saved sessions list |
 | **i** | Open or close book information |
 | **/** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
-| **q**, **Ctrl+C** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** or **Ctrl+C** again to quit, or **Esc** to stay. |
+| **q** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** again to quit, or **Esc** to stay. |
+| **Ctrl+C** | Quit immediately |
 
 The prompt shows the book title and author, with the session ID on the right. During streaming, the ID appears gradually and stays visible while browsing history. Progress bars show your position in the book and chapter; the footer shows the current chapter.
 
 ### Scrolled through history
 
-Use the mouse wheel to scroll through the existing transcript. It stops at the beginning or the live turn. **Page Up** also revisits earlier passages. While you browse the transcript, the keys work as follows.
+Use the mouse wheel to scroll through the existing transcript. It stops at the beginning or the live turn. While you browse the transcript, the keys work as follows.
 
 | Key | Action |
 |---|---|
-| **↑**, **←** | Jump to the preceding turn. At the oldest turn, start a new transcript from the preceding passage. |
-| **↓**, **→** | Jump to the start of the next turn or return to the live turn |
-| **j**, **k** | Move one line |
-| **Space** | Move one line down |
-| **Page Up** / **Page Down** | Scroll one screen |
+| **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Jump to the preceding turn. At the oldest turn, start a new transcript from the preceding passage. |
+| **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Jump to the start of the next turn or return to the live turn |
 | **Enter** | Scroll one screen down |
-| **Home**, **h**, **g** | Jump to the beginning |
+| **Home**, **g** | Jump to the beginning |
 | **End**, **Esc**, **G** | Return to the latest turn |
 
 ### Shortcuts panel
@@ -98,7 +95,7 @@ While the panel is open, these keys navigate the shortcuts.
 | **Page Up** / **Page Down**, **Space**, **Enter** | Scroll one screen |
 | **Home**, **g** | Jump to the top |
 | **End**, **G** | Jump to the bottom |
-| **Esc**, **?** | Close the panel |
+| **Esc** | Close the panel |
 
 ### Table of contents
 

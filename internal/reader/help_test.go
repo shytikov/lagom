@@ -15,8 +15,13 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("?"))
+	model, _ = model.Update(textKey("?"))
+	if model.(Model).helpOffset >= 0 {
+		t.Fatal("? should toggle the shortcuts panel closed")
+	}
+	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "Keyboard shortcuts", "✕", "Space / Page Down"} {
+	for _, want := range []string{"╭", "Keyboard shortcuts", "✕", "Space / PgDn"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("floating help box should contain %q, got %q", want, view)
 		}
@@ -93,12 +98,12 @@ func TestShortcutsScrollInNarrowPane(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	model, _ = model.Update(textKey("?"))
-	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "Keyboard shortcuts") || !strings.Contains(view, "Space / Page Down") {
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "Keyboard shortcuts") || !strings.Contains(view, "Space / PgDn") {
 		t.Fatalf("opening help should show the first shortcuts, got %q", view)
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
 	view := ansi.Strip(model.View().Content)
-	if !strings.Contains(view, "q / Ctrl+C") || !strings.Contains(view, "Chapter 1 of 2") || !strings.Contains(view, "Example") {
+	if !strings.Contains(view, "Ctrl+C") || !strings.Contains(view, "Chapter 1 of 2") || !strings.Contains(view, "Example") {
 		t.Fatalf("the final shortcuts, composer and status should be visible, got %q", view)
 	}
 	for _, line := range strings.Split(view, "\n") {

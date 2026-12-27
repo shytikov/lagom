@@ -9,28 +9,22 @@ import (
 
 // shortcutLabels is the source for the help panel, in display order.
 var shortcutLabels = []struct{ keys, action string }{
-	{"Space / Page Down", "Show the next turn"},
-	{"↓ / →", "Review or open the next turn"},
-	{"↑ / ←", "Review the previous turn"},
-	{"j / k", "Next / previous turn or history line"},
+	{"Space / PgDn", "Show or review the next turn"},
+	{"Backspace / PgUp", "Show or review the previous turn"},
 	{"Enter", "Finish streaming or show the next turn"},
-	{"Backspace", "Show the previous turn"},
 	{"- / + / =", "Adjust streaming speed"},
 	{"Wheel up / down", "Scroll the transcript"},
-	{"↑ / ← / ↓ / →", "Jump between turns in history"},
-	{"↑ / ← at oldest", "Restart from the previous turn"},
-	{"j / k", "Move one line in history"},
-	{"Page Down", "Scroll down one screen"},
 	{"Home / End", "Jump to the first or latest turn"},
-	{"g / G", "Jump to the first or latest turn"},
 	{"t", "Show table of contents"},
 	{"s", "Choose a saved session"},
 	{"i", "Show book information"},
 	{"/", "Search the book"},
 	{"n / N", "Next / previous search match"},
-	{"Esc", "Return to the latest turn"},
-	{"? / Esc / x / ✕", "Close shortcuts"},
-	{"q / Ctrl+C", "Ask to quit"},
+	{"Esc", "Close dialog or return to the live turn"},
+	{"?", "Open or close shortcuts"},
+	{"Esc / x", "Close shortcuts"},
+	{"q", "Open the quit dialog"},
+	{"Ctrl+C", "Quit immediately"},
 }
 
 // helpRows formats the shortcuts for width. Wide panes use a fixed-width
