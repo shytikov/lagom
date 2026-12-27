@@ -2,15 +2,15 @@
 
 A terminal EPUB reader dressed like an agent chat. The book does the talking; the stream just gives it a suspiciously model-like pace. Everything runs offline.
 
-Between `less` and `more` is `lagom`: a Swedish word for just the right amount. That's the reading pace we're after, and it makes a rather nice command name.
-
 ## Demo
 
 ![Lagom streaming an EPUB in the terminal](docs/assets/demo.gif)
 
 ## Why
 
-AI forced us back to reading, then made everything feel like another prompt. We missed the old-fashioned magic: a book, a page, and nobody asking what we want next. lagom brings that reading experience into the terminal we already use, then lets the book take over. That's the bit we're fixing.
+AI got us reading again, though mostly slop. The habit is back; now we just need to swap the slop for an `EPUB`. As a bonus, you can read a real book while everyone thinks you're talking to Claude.
+
+`lagom` is Swedish for “just the right amount,” a gentle nod to the Unix [`less`](https://man7.org/linux/man-pages/man1/less.1.html) and [`more`](https://man7.org/linux/man-pages/man1/more.1.html) pagers.
 
 ## Install
 
@@ -53,8 +53,14 @@ Run `lagom` with no arguments to reopen your last opened book, if it is still av
 
 **Of course, silly.** We're fighting slop with slop. AI helped build the reader; the book itself stays untouched and comes straight from your EPUB. No summaries, rewrites, or robot book reports.
 
+*I’m a little embarrassed to admit this started as a vibe-coded project. I came up with the idea last Sunday and worried I’d lose interest before finishing it.*
+
+*In my defense, I use it myself. I’m reading a book with it right now, and I love it. Since it’s written in Go, a language I already know, I can follow the code and gradually clean up the parts I don’t like.*
+
 ### Does the reader have AI features?
 
 **Fortunately, no.** The reader runs locally and streams your EPUB with a little theatrical timing. No model is hiding under the desk.
 
 This is `BYOB`: Bring Your Own Book. Bring the book; we'll bring the suspiciously AI-looking terminal vibes.
+
+*I have no plans to add AI features. If I ever cross that line, you’re legally obligated to smack me.*
