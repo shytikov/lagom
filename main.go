@@ -98,6 +98,9 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	if *instant {
 		*speed = reader.InstantSpeed
 	}
+	if *speed < reader.MinSpeed || *speed > reader.MaxSpeed {
+		*speed = reader.InstantSpeed
+	}
 	if source != "-" {
 		session, err = sessions.CreateOnOpen(session, *speed, book.Title, book.Author)
 		if err != nil {
