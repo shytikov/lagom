@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -157,8 +158,9 @@ func Find(id string) (State, bool) {
 	return best, best.CachePath != ""
 }
 
-// List returns readable saved sessions, newest first, and removes entries
-// whose recorded book no longer exists.
+// List returns readable saved sessions, newest first, and migrates older
+// sessions from path and file metadata keys to content keys. It removes
+// entries whose recorded book no longer exists.
 func List() []State {
 	dir, err := sessionsDir()
 	if err != nil {
@@ -179,36 +181,42 @@ func List() []State {
 		if _, ok := sessionStem(entry.Name()); !ok {
 			continue
 		}
-		if session, ok := Load(filepath.Join(dir, entry.Name())); ok {
-			if session.BookPath != "" {
-				if _, err := os.Stat(session.BookPath); os.IsNotExist(err) {
-					_ = os.Remove(session.CachePath)
-					continue
-				}
+		session, ok := Load(filepath.Join(dir, entry.Name()))
+		if !ok {
+			continue
+		}
+		if session.BookPath != "" {
+			if _, err := os.Stat(session.BookPath); os.IsNotExist(err) {
+				_ = os.Remove(session.CachePath)
+				continue
 			}
-			key := session.CachePath
-			migrated := false
-			if session.BookPath != "" {
-				if contentPath, err := Path(session.BookPath); err == nil {
+		}
+		key := session.CachePath
+		migrated := false
+		if session.BookPath != "" {
+			if contentPath, err := Path(session.BookPath); err == nil {
+				// Only migrate a legacy key if its recorded path and file
+				// metadata still match. A changed book must keep its old key.
+				if legacyKey, err := legacyCachePath(session.BookPath); err == nil && legacyKey == session.CachePath {
 					key = contentPath
 					migrated = key != session.CachePath
 					session.CachePath = key
 				}
 			}
-			session.ID = ID(session.CachePath)
-			item := byPath[key]
-			source := filepath.Join(dir, entry.Name())
-			if item == nil {
-				byPath[key] = &candidate{state: session, stateSource: source, sources: []string{source}, migrated: migrated}
-				continue
-			}
-			item.sources = append(item.sources, source)
-			if session.SavedAt.After(item.state.SavedAt) {
-				item.state = session
-				item.stateSource = source
-			}
-			item.migrated = item.migrated || migrated
 		}
+		session.ID = ID(session.CachePath)
+		item := byPath[key]
+		source := filepath.Join(dir, entry.Name())
+		if item == nil {
+			byPath[key] = &candidate{state: session, stateSource: source, sources: []string{source}, migrated: migrated}
+			continue
+		}
+		item.sources = append(item.sources, source)
+		if session.SavedAt.After(item.state.SavedAt) {
+			item.state = session
+			item.stateSource = source
+		}
+		item.migrated = item.migrated || migrated
 	}
 	list := make([]State, 0, len(byPath))
 	for key, item := range byPath {
@@ -232,6 +240,24 @@ func List() []State {
 		return list[i].SavedAt.After(list[j].SavedAt)
 	})
 	return list
+}
+
+// legacyCachePath returns the pre-content cache path used by older versions.
+func legacyCachePath(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\n%d\n%d", abs, info.Size(), info.ModTime().UnixNano())))
+	dir, err := sessionsDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, hex.EncodeToString(sum[:])+".json"), nil
 }
 
 // Load reads the session at path and records its cache location.

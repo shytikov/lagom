@@ -26,6 +26,7 @@ func Resolve(id string) (State, error) {
 }
 
 // ForBook loads the saved position for bookPath or prepares a fresh session.
+// Sessions are keyed by book contents, so identical copies share a position.
 func ForBook(bookPath string) State {
 	session := State{BookPath: bookPath}
 	path, err := Path(bookPath)
