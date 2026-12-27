@@ -150,11 +150,10 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		sessions.RememberBook(msg.session.BookPath)
-		speed := msg.session.Speed
-		if speed < MinSpeed || speed > MaxSpeed {
-			speed = r.speed
-		}
-		next := New(msg.book, msg.session, speed)
+		// Pass the saved speed through unchanged: New normalizes an
+		// out-of-range value to instant mode, preserving a saved
+		// instant (0) speed instead of falling back to the current one.
+		next := New(msg.book, msg.session, msg.session.Speed)
 		cmd := next.applyResize(r.width, r.height)
 		return next, cmd
 	case tea.WindowSizeMsg:
