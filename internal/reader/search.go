@@ -237,6 +237,7 @@ func (r *Model) applySearchResult(result searchResultMsg) {
 	r.historyTop = -1
 	target := r.pageContaining(match.section, match.start)
 	if target != r.current {
+		r.finishStream()
 		r.turnPage(target, time.Now(), true)
 		r.startStream(true)
 	} else if r.streaming || r.revealed < r.pages[r.current].end() {
