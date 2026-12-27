@@ -71,7 +71,7 @@ The same keys do different things depending on where you are. Press **?** to see
 | **N** | Jump to the previous search match |
 | **q**, **Ctrl+C** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** or **Ctrl+C** again to quit, or **Esc** to stay. |
 
-The prompt shows the book title and author on the left. The status on the right animates with letters, digits, and symbols while text arrives, gradually revealing the session ID over the expected stream duration. It indicates history browsing while you scroll through earlier turns. The rules above and below it are progress bars, each a heavy line for the elapsed portion, a light line for what remains, and a `·` marking the current position: the top one tracks the whole book, the bottom one the current chapter. The footer shows the current chapter (its heading, or `Chapter N of M`) on the left.
+The prompt shows the book title and author, with the session ID on the right. During streaming, the ID appears gradually and stays visible while browsing history. Progress bars show your position in the book and chapter; the footer shows the current chapter.
 
 ### Scrolled through history
 

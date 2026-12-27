@@ -216,8 +216,8 @@ func TestPromptShowsSessionLabelWhileStreaming(t *testing.T) {
 		t.Fatalf("idle prompt = %q, want book and session", got)
 	}
 	model.historyTop = 0
-	if got := prompt(); !strings.HasSuffix(got, "History") {
-		t.Fatalf("history prompt = %q, want history status", got)
+	if got := prompt(); !strings.HasSuffix(got, "deadbeef") {
+		t.Fatalf("history prompt = %q, want session ID", got)
 	}
 }
 
