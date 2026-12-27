@@ -337,13 +337,13 @@ func (r Model) controls(width int) string {
 	case r.tocOffset >= 0 || r.sessionOffset >= 0 || r.helpOffset >= 0 || r.infoOffset >= 0:
 		labels = []string{"esc close", "esc"}
 	case r.historyTop >= 0:
-		labels = []string{"end latest · ? keys", "end · ?"}
+		labels = []string{"end latest · ? help", "end · ?"}
 	case r.streaming:
-		labels = []string{"enter finish · ? keys", "↵ · ?"}
+		labels = []string{"enter finish · ? help", "↵ · ?"}
 	case r.current+1 < len(r.pages):
-		labels = []string{"space next · / search · ? keys", "space next · /", "→ · /"}
+		labels = []string{"space next · / search · ? help", "space next · /", "→ · /"}
 	default:
-		labels = []string{"/ search · ? keys", "/ · ?", "? keys"}
+		labels = []string{"/ search · ? help", "/ · ?", "? help"}
 	}
 	for _, label := range labels {
 		if ansi.StringWidth(label) <= width {
