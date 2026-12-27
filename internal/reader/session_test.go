@@ -20,6 +20,19 @@ func sessionBook() epub.Book {
 		strings.Repeat(paragraph+"\n\n", 12), "Second chapter.")}
 }
 
+func TestSessionShortcutTogglesPicker(t *testing.T) {
+	model := tea.Model(New(epub.Book{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(textKey("s"))
+	if model.(Model).sessionOffset < 0 {
+		t.Fatal("s should open the session picker")
+	}
+	model, _ = model.Update(textKey("s"))
+	if model.(Model).sessionOffset >= 0 {
+		t.Fatal("s should close the session picker")
+	}
+}
+
 func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
 	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))

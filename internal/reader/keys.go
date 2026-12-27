@@ -6,6 +6,9 @@ import tea "charm.land/bubbletea/v2"
 // Other global shortcuts run before navigation in the help, contents,
 // history, or live reading view.
 func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
+	if isInterruptKey(msg) {
+		return tea.Quit
+	}
 	if r.confirmQuit {
 		return r.confirmQuitKey(msg)
 	}
@@ -29,6 +32,10 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if r.sessionOffset >= 0 {
+		if msg.String() == "s" {
+			r.sessionOffset = -1
+			return nil
+		}
 		return r.sessionsKey(msg)
 	}
 	key := msg.String()
@@ -81,15 +88,17 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if key == "ctrl+h" {
 		return r.jumpToPage(r.current-1, true)
 	}
-	switch msg.Code {
-	case tea.KeyDown, tea.KeyRight:
-		return r.reviewAdjacentPage(1)
-	case tea.KeySpace, tea.KeyPgDown:
-		return r.stagePage(1)
-	case tea.KeyUp, tea.KeyLeft:
+	switch key {
+	case "h", "k":
 		return r.reviewAdjacentPage(-1)
-	case tea.KeyPgUp:
-		r.scrollHistory(-r.transcriptHeight())
+	case "j", "l":
+		return r.reviewAdjacentPage(1)
+	}
+	switch msg.Code {
+	case tea.KeyDown, tea.KeyRight, tea.KeySpace, tea.KeyPgDown:
+		return r.reviewAdjacentPage(1)
+	case tea.KeyUp, tea.KeyLeft, tea.KeyPgUp, tea.KeyBackspace:
+		return r.reviewAdjacentPage(-1)
 	case tea.KeyHome:
 		r.historyTop = 0
 	case tea.KeyEnter:
@@ -102,15 +111,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 		return r.jumpToPage(r.current+1, true)
-	case tea.KeyBackspace:
-		return r.jumpToPage(r.current-1, true)
 	default:
 		for _, key := range msg.Text {
 			switch key {
-			case 'j':
-				return r.stagePage(1)
-			case 'k':
-				return r.reviewAdjacentPage(-1)
 			case '-':
 				return r.changeSpeed(-1)
 			case '+', '=':
@@ -123,14 +126,18 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 
 // isQuitKey reports whether a keypress is q or Ctrl+C.
 func isQuitKey(msg tea.KeyPressMsg) bool {
-	return msg.String() == "q" || msg.String() == "ctrl+c"
+	return msg.String() == "q"
 }
 
-// historyJump maps h and g to the top of history and G to the bottom.
+func isInterruptKey(msg tea.KeyPressMsg) bool {
+	return msg.String() == "ctrl+c"
+}
+
+// historyJump maps g to the top of history and G to the bottom.
 // The bottom value is -1, which is the sentinel for following the live turn.
 func historyJump(msg tea.KeyPressMsg) (int, bool) {
 	switch msg.Text {
-	case "h", "g":
+	case "g":
 		return 0, true
 	case "G":
 		return -1, true

@@ -180,9 +180,81 @@ func TestArrowKeysJumpToExactTurnStarts(t *testing.T) {
 	}
 
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	model, _ = model.Update(textKey("h"))
+	if r := model.(Model); r.historyTop != r.history[0].firstRow {
+		t.Fatal("h should match Left and jump to the previous turn")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if r := model.(Model); r.historyTop != r.history[1].firstRow {
+		t.Fatal("Down should return to the next archived turn")
+	}
 	model, _ = model.Update(textKey("k"))
-	if r := model.(Model); r.historyTop != r.history[1].firstRow-1 {
-		t.Fatal("k should still scroll up exactly one row")
+	if r := model.(Model); r.historyTop != r.history[0].firstRow {
+		t.Fatal("k should match Up and jump to the previous turn")
+	}
+	model, _ = model.Update(textKey("l"))
+	if r := model.(Model); r.historyTop != r.history[1].firstRow {
+		t.Fatal("l should match Right and jump to the next turn")
+	}
+	model, _ = model.Update(textKey("j"))
+	if r := model.(Model); r.historyTop != -1 {
+		t.Fatal("j should match Down and return to the live turn")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyPgUp})
+	if r := model.(Model); r.historyTop != r.history[1].firstRow {
+		t.Fatal("Page Up should match Up and revisit the previous turn")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+	if r := model.(Model); r.historyTop != r.history[0].firstRow {
+		t.Fatal("Backspace should match Up and revisit the previous turn")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyPgDown})
+	if r := model.(Model); r.historyTop != r.history[1].firstRow {
+		t.Fatal("Page Down should move to the next archived turn")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyPgDown})
+	if r := model.(Model); r.historyTop != -1 {
+		t.Fatal("Page Down should match Down and return to the live turn")
+	}
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeySpace})
+	if r := model.(Model); r.historyTop != -1 {
+		t.Fatal("Space should match Down and return to the live turn")
+	}
+}
+
+func TestVimKeysAliasArrowNavigationOnLiveTurn(t *testing.T) {
+	book := epub.Book{Sections: plainSections("First turn.", "Middle turn.", "Last turn.")}
+	base := func() Model {
+		model := tea.Model(New(book, sessions.State{}, InstantSpeed))
+		model = applyWindowSize(model, 80, 30)
+		model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+		return model.(Model)
+	}
+	apply := func(model Model, key tea.KeyPressMsg) Model {
+		updated, _ := model.Update(key)
+		return updated.(Model)
+	}
+	for _, keys := range []struct {
+		arrow tea.KeyPressMsg
+		alias tea.KeyPressMsg
+	}{
+		{tea.KeyPressMsg{Code: tea.KeyLeft}, textKey("h")},
+		{tea.KeyPressMsg{Code: tea.KeyLeft}, textKey("k")},
+		{tea.KeyPressMsg{Code: tea.KeyRight}, textKey("j")},
+		{tea.KeyPressMsg{Code: tea.KeyRight}, textKey("l")},
+		{tea.KeyPressMsg{Code: tea.KeyLeft}, tea.KeyPressMsg{Code: tea.KeyBackspace}},
+		{tea.KeyPressMsg{Code: tea.KeyRight}, tea.KeyPressMsg{Code: tea.KeySpace}},
+		{tea.KeyPressMsg{Code: tea.KeyRight}, tea.KeyPressMsg{Code: tea.KeyPgDown}},
+		{tea.KeyPressMsg{Code: tea.KeyLeft}, tea.KeyPressMsg{Code: tea.KeyPgUp}},
+	} {
+		arrow := apply(base(), keys.arrow)
+		alias := apply(base(), keys.alias)
+		if arrow.current != alias.current || arrow.historyTop != alias.historyTop || arrow.revealed != alias.revealed {
+			t.Errorf("%q should match %q: arrow=(page %d, history %d, revealed %d), alias=(page %d, history %d, revealed %d)",
+				keys.alias.String(), keys.arrow.String(), arrow.current, arrow.historyTop, arrow.revealed,
+				alias.current, alias.historyTop, alias.revealed)
+		}
 	}
 }
 
@@ -200,10 +272,13 @@ func TestForwardArrowsReuseArchivedNextPageFromLiveView(t *testing.T) {
 	book := epub.Book{Sections: plainSections("First page.", "Next archived page.", "Third page.")}
 	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
-	for _, key := range []rune{tea.KeyDown, tea.KeyDown, tea.KeyBackspace, tea.KeyBackspace} {
+	for _, key := range []rune{tea.KeyDown, tea.KeyDown} {
 		model, _ = model.Update(tea.KeyPressMsg{Code: key})
 	}
 	live := model.(Model)
+	live.selectPage(0, time.Now())
+	live.finishStream()
+	live.historyTop = -1
 	if live.current != 0 || live.historyTop != -1 {
 		t.Fatal("test requires returning to the first live page")
 	}

@@ -161,24 +161,20 @@ func (r *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch msg.Code {
 	case tea.KeyEscape, tea.KeyEnd:
 		r.historyTop = -1
-	case tea.KeyUp, tea.KeyLeft:
+	case tea.KeyUp, tea.KeyLeft, tea.KeyPgUp, tea.KeyBackspace:
 		return r.reviewEarlierTurn()
-	case tea.KeyDown, tea.KeyRight:
+	case tea.KeyDown, tea.KeyRight, tea.KeyPgDown, tea.KeySpace:
 		r.reviewLaterTurn()
-	case tea.KeySpace:
-		r.scrollHistory(1)
-	case tea.KeyPgUp:
-		r.scrollHistory(-r.transcriptHeight())
-	case tea.KeyPgDown, tea.KeyEnter:
+	case tea.KeyEnter:
 		r.scrollHistory(r.transcriptHeight())
 	case tea.KeyHome:
 		r.historyTop = 0
 	default:
 		switch msg.Text {
-		case "j":
-			r.scrollHistory(1)
-		case "k":
-			r.scrollHistory(-1)
+		case "h", "k":
+			return r.reviewEarlierTurn()
+		case "j", "l":
+			r.reviewLaterTurn()
 		}
 	}
 	return nil

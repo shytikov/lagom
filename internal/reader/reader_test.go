@@ -252,7 +252,7 @@ func TestStreamBurstAdaptsToScriptAndKeepsGraphemesWhole(t *testing.T) {
 	}
 }
 
-func TestQuickPageTurns(t *testing.T) {
+func TestEnterAndBackspaceNavigation(t *testing.T) {
 	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("First page.", "Second page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
@@ -266,8 +266,6 @@ func TestQuickPageTurns(t *testing.T) {
 		{tea.KeyEnter, 0},
 		{tea.KeyEnter, 1},
 		{tea.KeyEnter, 1},
-		{tea.KeyBackspace, 0},
-		{tea.KeyBackspace, 0},
 	} {
 		var cmd tea.Cmd
 		model, cmd = model.Update(tea.KeyPressMsg{Code: step.key})
@@ -276,14 +274,10 @@ func TestQuickPageTurns(t *testing.T) {
 			t.Fatalf("%v should reveal page %d immediately, got page %d (streaming: %t)", step.key, step.page, r.current, r.streaming)
 		}
 	}
-
-	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
-	tick := streamTickMsg(model.(Model).streamID)
-	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
-	model, _ = model.Update(tick)
+	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	r := model.(Model)
-	if r.current != 0 || r.streaming || r.revealed != r.pages[0].end() {
-		t.Fatal("Backspace should reveal the previous page during a stream")
+	if cmd != nil || r.current != 1 || r.historyTop != r.history[0].firstRow || r.streaming {
+		t.Fatal("Backspace should match Up and review the previous turn")
 	}
 }
 

@@ -63,7 +63,7 @@ func (r *Model) cancelSearch() {
 
 func (r *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch msg.String() {
-	case "esc", "ctrl+c":
+	case "esc":
 		r.closeSearch()
 	case "enter":
 		if r.search.cancel != nil {

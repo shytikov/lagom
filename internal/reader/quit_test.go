@@ -38,16 +38,13 @@ func TestQuitConfirmationDialog(t *testing.T) {
 	if _, cmd = model.Update(textKey("q")); cmd == nil {
 		t.Fatal("a second q should confirm quitting")
 	}
-	// Ctrl+C also opens and confirms the dialog on the second press.
+	// Ctrl+C quits immediately without opening the dialog.
 	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	model, cmd = model.Update(ctrlC)
-	if cmd != nil || !model.(Model).confirmQuit {
-		t.Fatal("Ctrl+C should open the quit dialog")
-	}
-	if _, cmd = model.Update(ctrlC); cmd == nil {
-		t.Fatal("a second Ctrl+C should confirm quitting")
+	if cmd == nil || model.(Model).confirmQuit {
+		t.Fatal("Ctrl+C should quit immediately without opening the dialog")
 	}
 	// Clicking Stay cancels.
 	box := model.(Model).quitBoxRect()
