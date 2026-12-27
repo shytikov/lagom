@@ -40,11 +40,11 @@ From a checkout, use `go install .` to install your local copy or `go run . "pat
 
 The first passage (a *turn*) streams as soon as the book opens. Press **Enter** to finish the current stream, **Space** to advance, or **↑** to revisit the previous turn. Press **?** for shortcuts, **q** to open the quit dialog, or **Ctrl+C** to quit immediately.
 
-Run `lagom` with no arguments to reopen your last opened book, if it is still available. Opening the same EPUB by path also resumes its saved position. Piped text is read for the current run only.
+Run `lagom` with no arguments to reopen your last opened book, if it is still available. Opening the same EPUB by path also resumes its saved position.
 
 ## Documentation
 
-- [User guide](docs/usage.md) covers command options, saved sessions, stdin, shortcuts, chapter navigation, and search.
+- [User guide](docs/usage.md) covers command options, saved sessions, shortcuts, chapter navigation, and search.
 - [Development guide](docs/development.md) covers package layout, checks, and release builds.
 
 ## FAQ

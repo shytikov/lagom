@@ -33,18 +33,6 @@ lagom follows the EPUB's declared reading order, formats chapter headings and su
 
 On first open, Lagom can start after front matter when the EPUB marks a clear start in its navigation. Earlier pages remain reachable by going backward, and saved positions still take precedence.
 
-### Plain text from stdin
-
-Pass `-` as the source to read plain text from standard input. Keyboard controls still come from your terminal:
-
-```sh
-cat notes.txt | lagom -
-git log --oneline | lagom -
-cat notes.txt | lagom -instant -
-```
-
-Piped input is read to completion before the reader opens, capped at 32 MiB. It is normalized on the way in: CRLF and lone CR become LF, tabs become spaces, and other control characters are dropped. Its title is shown as "Standard input"; EPUB metadata and heading formatting are not available in this mode. Stdin mode requires an interactive terminal.
-
 ## Keyboard shortcuts
 
 The same keys do different things depending on where you are. Press **?** to see the shortcuts in the reader.
@@ -118,10 +106,9 @@ A turn groups complete paragraphs and aims for 155 words. It can end sooner to f
 
 When you move forward, history drops a little receipt after the previous passage: an estimate of how long it will take to finish the book at your average reading pace. The estimate is measured from when each turn was fully revealed. Pauses count toward reading time. Rewinds don't.
 
-Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. Simulated token length varies with the writing script. Latin text averages five graphemes per token, Cyrillic and Greek average four, and Han characters and Japanese kana arrive one grapheme at a time. Spaces and punctuation each get their own token.
+Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. Lagom doesn't use a model tokenizer; it estimates token boundaries from Unicode script so the animation has a similar rhythm across writing systems. A token averages five graphemes in Latin text, four in Cyrillic or Greek, two in Hangul, and three in other scripts. Han characters, Japanese kana, spaces, punctuation, and symbols each count as one grapheme per token. Length varies around those averages, and each token stays within one length category.
 
 ## Limitations
 
 - DRM-free EPUBs only; encrypted books won't open.
 - Bookmarks are unavailable. Resume your saved reading position with `lagom -session <id>` or plain `lagom`.
-- Stdin input is capped at 32 MiB and loses EPUB metadata and heading formatting.
