@@ -193,6 +193,42 @@ func TestSpeedRangeSelectsPlaybackMode(t *testing.T) {
 	}
 }
 
+func TestRRestreamsCurrentTurnFromStart(t *testing.T) {
+	book := epub.Book{Sections: plainSections("First turn.", "The current turn has enough text to stream again.")}
+	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	model, cmd := model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if cmd == nil {
+		t.Fatal("moving to the second turn should start a stream")
+	}
+	before := model.(Model)
+	model, cmd = model.Update(textKey("r"))
+	after := model.(Model)
+	if cmd == nil || !after.streaming || after.current != before.current || after.revealed != after.pages[after.current].start() {
+		t.Fatalf("r should restart the current stream from its start, got current=%d revealed=%d streaming=%t", after.current, after.revealed, after.streaming)
+	}
+	if after.streamID != before.streamID+1 || after.historyTop != -1 || len(after.history) != len(before.history) {
+		t.Fatal("re-streaming should clear history browsing and avoid archiving a duplicate turn")
+	}
+}
+
+func TestEqualsResetsStreamingSpeedToDefault(t *testing.T) {
+	model := tea.Model(New(epub.Book{Sections: plainSections("A turn.")}, sessions.State{}, 100))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(textKey("="))
+	if r := model.(Model); r.speed != DefaultSpeed || !r.speedOverlay {
+		t.Fatalf("= should reset streaming speed to %d tok/s, got %d", DefaultSpeed, r.speed)
+	}
+
+	model = tea.Model(New(epub.Book{Sections: plainSections("A turn.")}, sessions.State{}, InstantSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(textKey("="))
+	if r := model.(Model); r.speed != DefaultSpeed {
+		t.Fatalf("= should return instant mode to the default %d tok/s, got %d", DefaultSpeed, r.speed)
+	}
+}
+
 func TestPromptShowsSessionLabelWhileStreaming(t *testing.T) {
 	model := New(epub.Book{
 		Title:    "Example with a very long title",

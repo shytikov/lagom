@@ -249,7 +249,11 @@ func (r *Model) applySearchResult(result searchResultMsg) {
 }
 
 func (r Model) searchBoxRect() rect {
-	return r.modalRect(r.modalBoxWidth(), modalBodyRow+3)
+	const searchFieldWidth = 32
+	inner := max(searchFieldWidth, ansi.StringWidth("Search book"), ansi.StringWidth("[Enter] Find · Esc"))
+	width := min(r.modalBoxWidth(), inner+4)
+	height := min(modalBodyRow+4, r.transcriptHeight()+composerGap)
+	return r.modalRect(width, height)
 }
 
 func (r Model) overlaySearch(rows []string) []string {
@@ -264,7 +268,7 @@ func (r Model) overlaySearch(rows []string) []string {
 			break
 		}
 	}
-	status := "Enter find · Esc"
+	status := accent.Render("[Enter] Find") + " · Esc"
 	switch {
 	case r.search.cancel != nil:
 		status = "Searching…"
@@ -273,8 +277,9 @@ func (r Model) overlaySearch(rows []string) []string {
 	}
 	body := []string{
 		boxHeader("Search book", inner),
-		accent.Render("/ ") + query + accent.Render("▏"),
-		dim.Render(status),
+		accent.Render("❯ ") + query + accent.Render("█"),
+		"",
+		status,
 	}
 	return overlayBox(rows, renderModalBox(body), box)
 }

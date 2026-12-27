@@ -40,7 +40,7 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	key := msg.String()
 	switch key {
-	case "/":
+	case "/", "ctrl+f":
 		r.openSearch()
 		return nil
 	case "t":
@@ -71,6 +71,9 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if r.helpOffset >= 0 {
 		return r.helpKey(msg)
+	}
+	if key == "r" {
+		return r.restreamCurrentTurn()
 	}
 	switch key {
 	case "n":
@@ -116,8 +119,10 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			switch key {
 			case '-':
 				return r.changeSpeed(-1)
-			case '+', '=':
+			case '+':
 				return r.changeSpeed(1)
+			case '=':
+				return r.setSpeed(DefaultSpeed)
 			}
 		}
 	}

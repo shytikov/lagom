@@ -143,6 +143,11 @@ func (r *Model) changeSpeed(direction int) tea.Cmd {
 		index--
 	}
 	speed := streamSpeeds[min(len(streamSpeeds)-1, max(0, index))]
+	return r.setSpeed(speed)
+}
+
+// setSpeed selects a streaming rate, persists it, and shows the speed overlay.
+func (r *Model) setSpeed(speed int) tea.Cmd {
 	if r.speed != speed {
 		r.speed = speed
 		r.PersistSession()

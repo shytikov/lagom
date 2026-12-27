@@ -71,6 +71,18 @@ func (r *Model) jumpToPage(target int, revealImmediately bool) tea.Cmd {
 	return cmd
 }
 
+// restreamCurrentTurn starts the live turn again from its first line.
+func (r *Model) restreamCurrentTurn() tea.Cmd {
+	if !r.fits() || r.current < 0 || r.current >= len(r.pages) {
+		return nil
+	}
+	r.historyTop = -1
+	r.selectPage(r.current, time.Now())
+	cmd := r.startStream(false)
+	r.PersistSession()
+	return cmd
+}
+
 // rewindTranscript starts a new transcript so later passages stay in book order.
 func (r *Model) rewindTranscript(target int) tea.Cmd {
 	if target < 0 {

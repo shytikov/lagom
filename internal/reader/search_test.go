@@ -11,6 +11,35 @@ import (
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
+func TestSearchDialogUsesCompactModalLayout(t *testing.T) {
+	model := tea.Model(New(epub.Book{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 24)
+	model, _ = model.Update(textKey("/"))
+	r := model.(Model)
+	box := r.searchBoxRect()
+	if box.width >= r.modalBoxWidth() {
+		t.Fatalf("search dialog width = %d, want compact width below %d", box.width, r.modalBoxWidth())
+	}
+	if box.height != r.quitBoxRect().height {
+		t.Fatalf("search dialog height = %d, want quit dialog height %d", box.height, r.quitBoxRect().height)
+	}
+	view := ansi.Strip(r.View().Content)
+	for _, want := range []string{"Search book", "❯ █", "[Enter] Find", "Esc"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("search dialog should contain %q, got %q", want, view)
+		}
+	}
+}
+
+func TestCtrlFOpensBookSearch(t *testing.T) {
+	model := tea.Model(New(epub.Book{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
+	model = applyWindowSize(model, 80, 20)
+	model, _ = model.Update(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	if !model.(Model).search.open {
+		t.Fatal("Ctrl+F should open book search")
+	}
+}
+
 func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 	sections := plainSections("Before QUIET [x], then quiet [x].", "Another Quiet\n[x] here.")
 	model := tea.Model(New(epub.Book{Sections: sections}, sessions.State{}, DefaultSpeed))

@@ -58,14 +58,15 @@ For navigation, the Vim-style keys **h**, **j**, **k**, and **l** act like **←
 | **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Show or review the next turn, using the transcript when available |
 | **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Review the previous turn, using the transcript when available |
 | **Enter** | Finish the current stream, or flip to the next turn |
-| **-**, **+**, **=** | Slow down / speed up the stream, even mid-turn |
+| **-**, **+**, **=** | Slow down / speed up / reset to default speed, even mid-turn |
 | **Home** | Jump to the beginning of the history |
 | **g** / **G** | Jump to the first / latest turn |
+| **r** | Re-stream the current turn from its start |
 | **?** | Open or close the shortcuts panel |
 | **t** | Open or close the table of contents |
 | **s** | Open or close the saved sessions list |
 | **i** | Open or close book information |
-| **/** | Search the book |
+| **/**, **Ctrl+F** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
 | **q** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** again to quit, or **Esc** to stay. |
