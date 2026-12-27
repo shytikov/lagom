@@ -122,7 +122,9 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 			return 1
 		}
 		if saved && runErr == nil {
-			fmt.Fprintln(stderr, resumeHint(session.CachePath))
+			// Use the final model's session: switching sessions via
+			// the picker changes which book was saved.
+			fmt.Fprintln(stderr, resumeHint(finalModel.Session().CachePath))
 		}
 	}
 	return exitCode
