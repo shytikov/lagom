@@ -9,25 +9,52 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/shytikov/lagom/internal/epub"
 	"github.com/shytikov/lagom/internal/reader"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-// maxStandardInputSize caps the bytes read from stdin before the reader opens.
-const maxStandardInputSize = 32 << 20
-
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdin, os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-// run parses flags, loads the book, and runs the Bubble Tea program.
+type cliOptions struct {
+	speed         int
+	speedProvided bool
+	instant       bool
+	sessionID     string
+	resume        bool
+	listSessions  bool
+	source        string
+}
+
+type preparedBook struct {
+	book    epub.Book
+	session sessions.State
+	speed   int
+}
+
+// run parses the command and runs the requested reader action.
 // It returns a process exit code: 0 on success, 1 on load or runtime
 // errors, and 2 on usage errors. Flags must precede the source path.
-func run(args []string, stdin io.Reader, stderr io.Writer) int {
-	return runWithOutput(args, stdin, os.Stdout, stderr)
+func run(args []string, stdout, stderr io.Writer) int {
+	options, code := parseOptions(args, stderr)
+	if options == nil {
+		return code
+	}
+	if options.listSessions {
+		listSavedSessions(stdout)
+		return 0
+	}
+
+	prepared, code := prepareBook(*options, stderr)
+	if code != 0 {
+		return code
+	}
+	return runReader(prepared.book, prepared.session, prepared.speed, stderr)
 }
 
-func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	speed := flags.Int("speed", reader.DefaultSpeed,
@@ -36,79 +63,99 @@ func runWithOutput(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	sessionID := flags.String("session", "", "resume the saved session with this ID instead of naming a book")
 	listSessions := flags.Bool("list", false, "list saved sessions and exit")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub|->\n       lagom [options] -session <id>\n       lagom -list\n       command | lagom [options] -")
+		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub>\n       lagom [options] -session <id>\n       lagom -list")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			return 0
+			return nil, 0
 		}
-		return 2
+		return nil, 2
 	}
 	if *listSessions {
 		if flags.NArg() != 0 || flagProvided(flags, "session") {
 			fmt.Fprintln(stderr, "lagom: -list cannot be combined with a book path or -session")
-			return 2
+			return nil, 2
 		}
-		listSavedSessions(stdout)
-		return 0
+		return &cliOptions{listSessions: true}, 0
 	}
 
 	resume := flagProvided(flags, "session")
-	var source string
-	var session sessions.State
+	if (resume && flags.NArg() != 0) || (!resume && flags.NArg() > 1) {
+		flags.Usage()
+		return nil, 2
+	}
+	if !resume && flags.NArg() == 0 && sessions.LastBookPath() == "" {
+		flags.Usage()
+		return nil, 2
+	}
+	options := &cliOptions{
+		speed:         *speed,
+		speedProvided: flagProvided(flags, "speed"),
+		instant:       *instant,
+		sessionID:     *sessionID,
+		resume:        resume,
+	}
+	if flags.NArg() == 1 {
+		options.source = flags.Arg(0)
+	}
+	return options, 0
+}
+
+func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
+	source, session := options.source, sessions.State{}
 	switch {
-	case resume && flags.NArg() == 0:
-		saved, err := sessions.Resolve(*sessionID)
+	case options.resume:
+		saved, err := sessions.Resolve(options.sessionID)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
-			return 1
+			return preparedBook{}, 1
 		}
 		source, session = saved.BookPath, saved
-	case !resume && flags.NArg() == 1:
-		source = flags.Arg(0)
-	case !resume && flags.NArg() == 0:
+	case source == "":
 		source = sessions.LastBookPath()
 	}
 	if source == "" {
-		flags.Usage()
-		return 2
+		return preparedBook{}, 2
 	}
-	if source != "-" && !resume {
+	if !options.resume {
 		bookPath, err := filepath.Abs(source)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
-			return 1
+			return preparedBook{}, 1
 		}
 		session = sessions.ForBook(bookPath)
 	}
 
-	book, err := openBook(source, stdin)
+	book, err := epub.Open(source)
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
-		return 1
+		return preparedBook{}, 1
 	}
 	if session.BookPath != "" {
 		sessions.RememberBook(session.BookPath)
 	}
 	// Explicit flags take precedence over the saved playback settings.
-	if session.Version != 0 && !flagProvided(flags, "speed") {
-		*speed = session.Speed
+	speed := options.speed
+	if session.Version != 0 && !options.speedProvided {
+		speed = session.Speed
 	}
-	if *instant {
-		*speed = reader.InstantSpeed
+	if options.instant {
+		speed = reader.InstantSpeed
 	}
-	if *speed < reader.MinSpeed || *speed > reader.MaxSpeed {
-		*speed = reader.InstantSpeed
+	if speed < reader.MinSpeed || speed > reader.MaxSpeed {
+		speed = reader.InstantSpeed
 	}
-	if source != "-" {
-		session, err = sessions.CreateOnOpen(session, *speed, book.Title, book.Author)
-		if err != nil {
-			fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
-			return 1
-		}
+	session, err = sessions.CreateOnOpen(session, speed, book.Title, book.Author)
+	if err != nil {
+		fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
+		return preparedBook{}, 1
 	}
-	model := reader.New(book, session, *speed)
+	return preparedBook{book: book, session: session, speed: speed}, 0
+}
+
+func runReader(book epub.Book, session sessions.State, speed int, stderr io.Writer) int {
+	model := reader.New(book, session, speed)
 	final, runErr := tea.NewProgram(model).Run()
 	exitCode := 0
 	if runErr != nil {
