@@ -143,6 +143,12 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.sessionError = msg.err.Error()
 			return r, nil
 		}
+		if msg.session.BookPath != "" {
+			if currentPath, err := sessions.Path(msg.session.BookPath); err != nil || currentPath != msg.session.CachePath {
+				r.sessionError = "book has changed since this session was saved"
+				return r, nil
+			}
+		}
 		sessions.RememberBook(msg.session.BookPath)
 		speed := msg.session.Speed
 		if speed < MinSpeed || speed > MaxSpeed {
