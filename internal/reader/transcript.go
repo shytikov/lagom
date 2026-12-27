@@ -181,7 +181,7 @@ func (r Model) buildLiveTurnRows() []string {
 		}
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		if r.streaming && lastVisible {
-			content += accent.Render("█")
+			content += renderCursor()
 		}
 		rows = append(rows, turnPrefix(i)+content)
 	}

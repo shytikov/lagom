@@ -277,7 +277,7 @@ func (r Model) overlaySearch(rows []string) []string {
 	}
 	body := []string{
 		boxHeader("Search book", inner),
-		accent.Render("❯ ") + query + accent.Render("█"),
+		accent.Render("❯ ") + query + renderCursor(),
 		"",
 		status,
 	}

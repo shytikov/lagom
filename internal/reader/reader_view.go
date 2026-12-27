@@ -220,6 +220,10 @@ func (r Model) spinner() string {
 	return streamSpinner[r.workFrame%len(streamSpinner)]
 }
 
+func renderCursor() string {
+	return accent.Render("█")
+}
+
 func (r Model) teaView(content string) tea.View {
 	view := tea.NewView(content)
 	view.AltScreen = true
@@ -239,9 +243,9 @@ func muteRows(rows []string) {
 		}
 		plain := ansi.Strip(row)
 		isReceipt := strings.HasPrefix(strings.TrimSpace(plain), strings.TrimSpace(receiptPrefix))
-		etaStart := isReceipt && strings.Contains(plain, "finish in")
+		isETARowStart := isReceipt && strings.Contains(plain, "finish in")
 		italic := isReceipt
-		if etaStart {
+		if isETARowStart {
 			etaContinuation = true
 		} else if etaContinuation && strings.HasPrefix(plain, indent) {
 			italic = true
