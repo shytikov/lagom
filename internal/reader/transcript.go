@@ -59,14 +59,10 @@ func (r *Model) anchorStreamView() {
 func (r Model) openingRows() []string {
 	palette := r.palette()
 	var rows []string
-	if r.book.Title != "" {
-		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(ansi.Truncate(r.book.Title, r.frameWidth()-responseIndent, "…")))
+	if r.book.Title != "" || r.book.Author != "" {
+		label := ansi.Truncate(r.bookDisplayLabel(), r.frameWidth()-responseIndent, "…")
+		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(label))
 	}
-	if r.book.Author != "" {
-		author := ansi.Truncate(r.book.Author, r.frameWidth()-responseIndent, "…")
-		rows = append(rows, palette.accent.Render("• ")+palette.header.Render(author))
-	}
-	rows = append(rows, "")
 	if !r.restoredAt.IsZero() {
 		rows = append(rows, restoreReceipt(r.session.SavedAt, r.restoredAt, r.frameWidth(), palette))
 	}

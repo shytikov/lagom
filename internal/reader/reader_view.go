@@ -161,16 +161,7 @@ func (r Model) promptRow(width int) string {
 }
 
 func (r Model) promptLabels(width int, palette readerPalette) (label, status string) {
-	bookInfo := r.book.Title
-	if r.book.Author != "" {
-		if bookInfo != "" {
-			bookInfo += " • "
-		}
-		bookInfo += r.book.Author
-	}
-	if bookInfo == "" {
-		bookInfo = "Untitled book"
-	}
+	bookInfo := r.bookDisplayLabel()
 	dimStyle := palette.dim.Italic(true)
 	switch {
 	case r.streaming:
@@ -183,6 +174,19 @@ func (r Model) promptLabels(width int, palette readerPalette) (label, status str
 		available -= ansi.StringWidth(status) + 2
 	}
 	return ansi.Truncate(bookInfo, available, "…"), status
+}
+
+func (r Model) bookDisplayLabel() string {
+	switch {
+	case r.book.Title == "" && r.book.Author == "":
+		return "Untitled book"
+	case r.book.Title == "":
+		return r.book.Author
+	case r.book.Author == "":
+		return r.book.Title
+	default:
+		return r.book.Title + " • " + r.book.Author
+	}
 }
 
 // sessionLabel is empty before pages or a session ID are available.
