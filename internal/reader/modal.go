@@ -28,6 +28,8 @@ type modalViewport struct {
 	visible int
 }
 
+// scrollableModal sizes a panel and its viewport together so drawing,
+// keyboard scrolling, and mouse hit testing use the same bounds.
 func (m Model) scrollableModal(rows int) modalViewport {
 	const bordersAndHeader = modalBodyRow + 1
 	// Use the spacer above the composer when the divider would displace a body row.

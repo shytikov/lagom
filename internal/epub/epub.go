@@ -29,7 +29,7 @@ type Metadata struct {
 // A Section holds the normalized text and formatting used by the reader.
 type Section struct {
 	Text     string
-	Headings []Heading
+	Headings []Heading // Listed in document order.
 }
 
 // Heading spans use half-open UTF-8 byte offsets into the section text.
@@ -105,6 +105,8 @@ func Open(filename string) (Book, error) {
 	return book, nil
 }
 
+// openPackage reads the first decodable package document named by the EPUB
+// container. It returns an error when the container has no usable rootfile.
 func openPackage(files resources) (string, packageDocument, error) {
 	var container struct {
 		XMLName   xml.Name `xml:"container"`
@@ -143,6 +145,8 @@ func openPackage(files resources) (string, packageDocument, error) {
 	return packagePath, pkg, nil
 }
 
+// bookMetadata cleans package metadata and uses the filename as the title
+// when the package has no non-empty title.
 func bookMetadata(filename string, pkg packageDocument) Book {
 	book := Book{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
 	for _, title := range pkg.Titles {
@@ -165,6 +169,7 @@ func bookMetadata(filename string, pkg packageDocument) Book {
 	return book
 }
 
+// manifestByID indexes manifest items by their package-document IDs.
 func manifestByID(items []packageItem) map[string]packageItem {
 	manifest := make(map[string]packageItem, len(items))
 	for _, item := range items {
@@ -173,6 +178,9 @@ func manifestByID(items []packageItem) map[string]packageItem {
 	return manifest
 }
 
+// readSections extracts readable linear spine items in reading order,
+// follows manifest fallbacks, and enforces the combined text size limit.
+// It also maps resource paths to their section indexes for navigation.
 func readSections(files resources, packagePath string, pkg packageDocument, manifest map[string]packageItem) ([]Section, map[string]int, error) {
 	totalTextSize := 0
 	sectionPaths := make(map[string]int)

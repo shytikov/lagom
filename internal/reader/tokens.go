@@ -37,6 +37,8 @@ func streamInterval(tokens, speed, jitterChange int) time.Duration {
 	return nominal + time.Duration(jitterChange)*jitterUnit
 }
 
+// randomizedStreamInterval adds a 60–140% timing variation to the
+// jitter-adjusted token delay and keeps every tick at least one millisecond.
 func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource) time.Duration {
 	// Multiply the jitter-adjusted delay by a factor between 0.6 and 1.4.
 	scale := time.Duration(60 + rng.IntN(81))
@@ -46,6 +48,8 @@ func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource)
 
 type midpointStreamRandom struct{}
 
+// IntN returns the midpoint so duration estimates use deterministic
+// average-sized simulated tokens.
 func (midpointStreamRandom) IntN(n int) int {
 	return n / 2
 }

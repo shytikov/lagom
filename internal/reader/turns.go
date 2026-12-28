@@ -121,6 +121,8 @@ func (m *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
 	m.selectPage(target, submittedAt)
 }
 
+// selectPage establishes the new turn's page anchor and clears the seen
+// text and pinned stream viewport from the previous page.
 func (m *Model) selectPage(target int, startedAt time.Time) {
 	m.current = target
 	m.turnAt = startedAt

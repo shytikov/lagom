@@ -15,6 +15,8 @@ type sessionEntry struct {
 	label string
 }
 
+// openSessions saves the current position, loads the saved-session list,
+// and selects the current session when it is present.
 func (m *Model) openSessions() {
 	m.PersistSession()
 	m.helpOffset = -1
@@ -75,6 +77,8 @@ func (m *Model) sessionsKey(msg tea.KeyPressMsg) tea.Cmd {
 	return cmd
 }
 
+// openSession returns a Bubble Tea command that loads the selected book
+// outside the update loop.
 func (m *Model) openSession(index int) tea.Cmd {
 	if index < 0 || index >= len(m.sessionEntries) {
 		return nil
@@ -86,6 +90,8 @@ func (m *Model) openSession(index int) tea.Cmd {
 	}
 }
 
+// sessionClick closes the panel on an outside or close-button click and
+// loads the visible session row that was selected.
 func (m *Model) sessionClick(x, y int) tea.Cmd {
 	v := m.sessionViewport()
 	box := v.box

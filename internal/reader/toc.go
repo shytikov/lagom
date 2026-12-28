@@ -29,6 +29,8 @@ func (m Model) tocViewport() modalViewport {
 	return m.scrollableModal(len(m.tocEntries))
 }
 
+// openTOC closes the help and session panels, then selects the current
+// chapter in the table of contents.
 func (m *Model) openTOC() {
 	m.helpOffset = -1
 	m.sessionOffset = -1

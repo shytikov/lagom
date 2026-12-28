@@ -63,6 +63,8 @@ func startSection(base, href string, sections map[string]int) (int, bool) {
 	return section, ok
 }
 
+// navigationTarget resolves an EPUB href relative to base and returns its
+// decoded fragment separately from the archive resource path.
 func navigationTarget(base, href string) (name, fragment string, ok bool) {
 	name, err := resourcePath(base, href)
 	if err != nil {
@@ -72,6 +74,7 @@ func navigationTarget(base, href string) (name, fragment string, ok bool) {
 	return name, ref.Fragment, true
 }
 
+// containsToken matches one whitespace-delimited token, not a substring.
 func containsToken(value, token string) bool {
 	for field := range strings.FieldsSeq(value) {
 		if field == token {
@@ -81,6 +84,8 @@ func containsToken(value, token string) bool {
 	return false
 }
 
+// bodyLandmark returns the href of the EPUB navigation landmark for the
+// body text, when the navigation document provides one.
 func bodyLandmark(files resources, name string) string {
 	data, err := files.read(name)
 	if err != nil {
@@ -113,6 +118,8 @@ func navAttr(node *html.Node, key string) string {
 	return ""
 }
 
+// sectionAfterContents finds the readable section immediately after an
+// EPUB 2 contents section, leaving intervening unlisted front matter visible.
 func sectionAfterContents(files resources, packagePath, ncxPath, href string, sections map[string]int) int {
 	tocPath, tocFragment, ok := navigationTarget(packagePath, href)
 	if !ok {

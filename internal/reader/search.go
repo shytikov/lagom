@@ -40,6 +40,7 @@ type searchResultMsg struct {
 	found   bool
 }
 
+// openSearch resets the query and closes other panels before showing search.
 func (m *Model) openSearch() {
 	m.cancelSearch()
 	m.search.open = true
@@ -53,6 +54,8 @@ func (m *Model) closeSearch() {
 	m.search.open = false
 }
 
+// cancelSearch stops the active scan and advances its ID so late results
+// from that scan cannot replace newer search state.
 func (m *Model) cancelSearch() {
 	if m.search.cancel != nil {
 		m.search.cancel()
@@ -100,6 +103,8 @@ func (m *Model) editSearch(text string) {
 	m.search.noMatch = false
 }
 
+// appendSearch normalizes whitespace, drops control characters, and caps
+// the query at maxSearchBytes without splitting a UTF-8 rune.
 func (m *Model) appendSearch(text string) {
 	if text == "" {
 		return
@@ -221,6 +226,8 @@ func lastMatch(ctx context.Context, pattern *regexp.Regexp, text string) []int {
 	return last
 }
 
+// applySearchResult ignores stale scans, then moves the reader to a match
+// and anchors the matching text in the page.
 func (m *Model) applySearchResult(result searchResultMsg) {
 	if m.search.cancel == nil || result.id != m.search.id {
 		return

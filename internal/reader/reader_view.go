@@ -110,6 +110,8 @@ func (m Model) View() tea.View {
 	return m.teaView(renderRows(rows))
 }
 
+// overlaySpeed draws the current token rate on the frame's right edge,
+// with the marker placed logarithmically across the supported speed range.
 func (m Model) overlaySpeed(rows []string) []string {
 	trackHeight := m.height - composerRows
 	if trackHeight <= 0 {
@@ -149,6 +151,8 @@ func (m Model) promptRow(width int) string {
 	return palette.accent.Render("❯ ") + palette.header.Render(label) + strings.Repeat(" ", gap) + status
 }
 
+// promptLabels clips the book label to leave room for the session status
+// on the right side of the prompt.
 func (m Model) promptLabels(width int, palette readerPalette) (label, status string) {
 	bookInfo := m.bookDisplayLabel()
 	dimStyle := palette.dim.Italic(true)
@@ -219,6 +223,8 @@ func (m Model) streamingSessionLabel() string {
 	return animated.String()
 }
 
+// clickedSessionLabel reports whether a click lands on the right-aligned
+// session ID in the prompt row.
 func (m Model) clickedSessionLabel(x, y int) bool {
 	if y != m.height-composerRows+1 {
 		return false
@@ -231,6 +237,8 @@ func renderCursor(palette readerPalette) string {
 	return palette.accent.Render("█")
 }
 
+// teaView configures terminal modes and supplies explicit colors in paper
+// mode so the light background covers the full terminal.
 func (m Model) teaView(content string) tea.View {
 	view := tea.NewView(content)
 	view.AltScreen = true

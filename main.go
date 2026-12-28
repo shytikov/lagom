@@ -54,6 +54,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return runReader(prepared.book, prepared.session, prepared.speed, stderr)
 }
 
+// parseOptions validates flags and resolves the source path, including the
+// last-opened book when the command has no explicit source.
 func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -106,6 +108,8 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	return options, 0
 }
 
+// prepareBook resolves or creates a session, opens its EPUB, and applies
+// explicit speed flags ahead of saved playback settings.
 func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
 	source, session := options.source, sessions.State{}
 	if options.resume {
@@ -152,6 +156,8 @@ func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
 	return preparedBook{book: book, session: session, speed: speed}, 0
 }
 
+// runReader starts Bubble Tea, persists the final reading position, and
+// prints a resume hint after a clean exit.
 func runReader(book epub.Book, session sessions.State, speed int, stderr io.Writer) int {
 	model := reader.New(book, session, speed)
 	final, runErr := tea.NewProgram(model).Run()

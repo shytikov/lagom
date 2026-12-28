@@ -20,6 +20,8 @@ type resources struct {
 	folded map[string]*zip.File
 }
 
+// indexResources rejects duplicate archive names and records unambiguous
+// case-insensitive matches for resource references with incorrect casing.
 func indexResources(files []*zip.File) (resources, error) {
 	index := resources{
 		exact:  make(map[string]*zip.File, len(files)),
@@ -40,6 +42,8 @@ func indexResources(files []*zip.File) (resources, error) {
 	return index, nil
 }
 
+// read opens an exact archive-name match first, then a unique
+// case-insensitive match, and enforces the per-resource size limit.
 func (files resources) read(name string) ([]byte, error) {
 	file := files.exact[name]
 	if file == nil {

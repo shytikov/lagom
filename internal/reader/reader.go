@@ -130,6 +130,8 @@ func New(book epub.Book, session sessions.State, speed int) Model {
 	}
 }
 
+// Init implements tea.Model. The reader has no command to run at startup;
+// its initial layout begins when Bubble Tea sends the terminal size.
 func (Model) Init() tea.Cmd {
 	return nil
 }
@@ -205,6 +207,8 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// mouseClick routes clicks to the topmost open panel before checking the
+// clickable book, chapter, and session labels in the main view.
 func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 	if !m.fits() || msg.Button != tea.MouseLeft {
 		return nil
@@ -251,6 +255,8 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 	return nil
 }
 
+// mouseWheel scrolls the topmost open panel, or the transcript when no
+// panel is open.
 func (m *Model) mouseWheel(msg tea.MouseWheelMsg) {
 	if m.confirmQuit || m.search.open || !m.fits() {
 		return
