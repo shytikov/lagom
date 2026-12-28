@@ -82,6 +82,7 @@ func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
 	wrapped := make([][]wrappedParagraph, len(sections))
 	for section, content := range sections {
 		offset := 0
+		headingIndex := 0
 		for block := range strings.SplitSeq(content.Text, "\n\n") {
 			left := strings.TrimLeftFunc(block, unicode.IsSpace)
 			paragraph := strings.TrimRightFunc(left, unicode.IsSpace)
@@ -90,9 +91,20 @@ func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
 			if paragraph == "" {
 				continue
 			}
+			end := start + len(paragraph)
+			for headingIndex < len(content.Headings) && content.Headings[headingIndex].Start < start {
+				headingIndex++
+			}
+			chapterStart := false
+			for headingIndex < len(content.Headings) && content.Headings[headingIndex].Start < end {
+				if content.Headings[headingIndex].Level == 1 {
+					chapterStart = true
+				}
+				headingIndex++
+			}
 			wrapped[section] = append(wrapped[section], wrappedParagraph{
 				start: start, text: paragraph, width: width, lines: wrapLines(paragraph, width),
-				chapterStart: startsChapter(content.Headings, start, start+len(paragraph)),
+				chapterStart: chapterStart,
 			})
 		}
 	}
@@ -156,15 +168,6 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 		flush()
 	}
 	return pages
-}
-
-func startsChapter(headings []epub.Heading, start, end int) bool {
-	for _, heading := range headings {
-		if heading.Level == 1 && heading.Start >= start && heading.Start < end {
-			return true
-		}
-	}
-	return false
 }
 
 // offsetLines shifts every line by offset, mutating the slice. Callers

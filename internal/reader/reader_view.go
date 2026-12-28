@@ -122,8 +122,8 @@ func (m Model) overlaySpeed(rows []string) []string {
 	marker := trackHeight - 1 - int(position+0.5)
 	barX := m.frameWidth() - 1
 	palette := m.palette()
+	glyph := palette.accent.Render("│")
 	for y := 0; y < trackHeight; y++ {
-		glyph := palette.accent.Render("│")
 		if y == marker {
 			label := fmt.Sprintf("%d tok/s", m.speed)
 			labelStart := max(0, barX-ansi.StringWidth(label)-1)
@@ -300,7 +300,8 @@ func progressBar(width, percent int, palette readerPalette) string {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return palette.accent.Render(strings.Repeat("─", position)) + palette.accent.Render("┬") + palette.accent.Render(strings.Repeat("─", width-position-1))
+	bar := strings.Repeat("─", position) + "┬" + strings.Repeat("─", width-position-1)
+	return palette.accent.Render(bar)
 }
 
 // footer shows the current chapter on the left and the most useful
