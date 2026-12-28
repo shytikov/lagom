@@ -65,24 +65,24 @@ func Open(filename string) (publication.Contents, error) {
 		return publication.Contents{}, err
 	}
 
-	packagePath, pkg, err := openPackage(files)
+	packagePath, pkg, err := files.openPackage()
 	if err != nil {
 		return publication.Contents{}, err
 	}
-	result := bookMetadata(filename, pkg)
-	manifest := manifestByID(pkg.Items)
+	result := pkg.contents(filename)
+	manifest := pkg.manifest()
 	var sectionPaths map[string]int
-	result.Sections, sectionPaths, err = readSections(files, packagePath, pkg, manifest)
+	result.Sections, sectionPaths, err = pkg.readSections(files, packagePath, manifest)
 	if err != nil {
 		return publication.Contents{}, err
 	}
-	result.StartSection = readingStart(files, packagePath, pkg, manifest, sectionPaths)
+	result.StartSection = pkg.readingStart(files, packagePath, manifest, sectionPaths)
 	return result, nil
 }
 
 // openPackage reads the first decodable package document named by the EPUB
 // container. It returns an error when the container has no usable rootfile.
-func openPackage(files resources) (string, packageDocument, error) {
+func (files resources) openPackage() (string, packageDocument, error) {
 	var container struct {
 		XMLName   xml.Name `xml:"container"`
 		Rootfiles []struct {
@@ -120,9 +120,9 @@ func openPackage(files resources) (string, packageDocument, error) {
 	return packagePath, pkg, nil
 }
 
-// bookMetadata cleans package metadata and uses the filename as the title
-// when the package has no non-empty title.
-func bookMetadata(filename string, pkg packageDocument) publication.Contents {
+// contents cleans package metadata and uses the filename when the package
+// has no non-empty title.
+func (pkg packageDocument) contents(filename string) publication.Contents {
 	result := publication.Contents{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
 	for _, title := range pkg.Titles {
 		if title = cleanLabel(title); title != "" {
@@ -144,10 +144,10 @@ func bookMetadata(filename string, pkg packageDocument) publication.Contents {
 	return result
 }
 
-// manifestByID indexes manifest items by their package-document IDs.
-func manifestByID(items []packageItem) map[string]packageItem {
-	manifest := make(map[string]packageItem, len(items))
-	for _, item := range items {
+// manifest indexes items by their package-document IDs.
+func (pkg packageDocument) manifest() map[string]packageItem {
+	manifest := make(map[string]packageItem, len(pkg.Items))
+	for _, item := range pkg.Items {
 		manifest[item.ID] = item
 	}
 	return manifest
@@ -156,7 +156,7 @@ func manifestByID(items []packageItem) map[string]packageItem {
 // readSections extracts readable linear spine items in reading order,
 // follows manifest fallbacks, and enforces the combined text size limit.
 // It also maps resource paths to their section indexes for navigation.
-func readSections(files resources, packagePath string, pkg packageDocument, manifest map[string]packageItem) ([]publication.Section, map[string]int, error) {
+func (pkg packageDocument) readSections(files resources, packagePath string, manifest map[string]packageItem) ([]publication.Section, map[string]int, error) {
 	totalTextSize := 0
 	sectionPaths := make(map[string]int)
 	var sections []publication.Section
@@ -168,7 +168,7 @@ func readSections(files resources, packagePath string, pkg packageDocument, mani
 		if !ok {
 			return nil, nil, fmt.Errorf("spine references missing manifest item %q", ref.ID)
 		}
-		item, ok = textResource(item, manifest)
+		item, ok = item.textResource(manifest)
 		if !ok {
 			continue
 		}
@@ -203,7 +203,7 @@ func readSections(files resources, packagePath string, pkg packageDocument, mani
 
 // textResource follows manifest fallback links until it finds an item with
 // a media type the reader can extract text from, or no usable item.
-func textResource(item packageItem, manifest map[string]packageItem) (packageItem, bool) {
+func (item packageItem) textResource(manifest map[string]packageItem) (packageItem, bool) {
 	seen := make(map[string]bool)
 	for {
 		switch item.MediaType {

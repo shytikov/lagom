@@ -14,12 +14,12 @@ type guideReference struct {
 
 // readingStart uses explicit body landmarks first. An EPUB 2 contents
 // marker can also identify front matter when the NCX lists the next section.
-func readingStart(files resources, packagePath string, pkg packageDocument, manifest map[string]packageItem, sections map[string]int) int {
+func (pkg packageDocument) readingStart(files resources, packagePath string, manifest map[string]packageItem, sections map[string]int) int {
 	for _, item := range pkg.Items {
 		if containsToken(item.Properties, "nav") {
 			name, err := resourcePath(packagePath, item.Href)
 			if err == nil {
-				if href := bodyLandmark(files, name); href != "" {
+				if href := files.bodyLandmark(name); href != "" {
 					if section, ok := startSection(name, href, sections); ok {
 						return section
 					}
@@ -44,7 +44,7 @@ func readingStart(files resources, packagePath string, pkg packageDocument, mani
 	}
 	for _, ref := range pkg.Guide {
 		if ref.Type == "toc" {
-			if section := sectionAfterContents(files, packagePath, ncxPath, ref.Href, sections); section > 0 {
+			if section := files.sectionAfterContents(packagePath, ncxPath, ref.Href, sections); section > 0 {
 				return section
 			}
 		}
@@ -86,7 +86,7 @@ func containsToken(value, token string) bool {
 
 // bodyLandmark returns the href of the EPUB navigation landmark for the
 // body text, when the navigation document provides one.
-func bodyLandmark(files resources, name string) string {
+func (files resources) bodyLandmark(name string) string {
 	data, err := files.read(name)
 	if err != nil {
 		return ""
@@ -120,7 +120,7 @@ func navAttr(node *html.Node, key string) string {
 
 // sectionAfterContents finds the readable section immediately after an
 // EPUB 2 contents section, leaving intervening unlisted front matter visible.
-func sectionAfterContents(files resources, packagePath, ncxPath, href string, sections map[string]int) int {
+func (files resources) sectionAfterContents(packagePath, ncxPath, href string, sections map[string]int) int {
 	tocPath, tocFragment, ok := navigationTarget(packagePath, href)
 	if !ok {
 		return 0
