@@ -34,6 +34,7 @@ type wrappedParagraph struct {
 	width          int
 	lines          []textLine
 	sentenceBreaks []int // Computed on first split and reused on height changes.
+	chapterStart   bool
 }
 
 // pageWordTarget is the word count that ends a page when a paragraph
@@ -91,6 +92,7 @@ func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
 			}
 			wrapped[section] = append(wrapped[section], wrappedParagraph{
 				start: start, text: paragraph, width: width, lines: wrapLines(paragraph, width),
+				chapterStart: startsChapter(content.Headings, start, start+len(paragraph)),
 			})
 		}
 	}
@@ -117,6 +119,9 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 
 		for i := range paragraphs {
 			paragraph := &paragraphs[i]
+			if paragraph.chapterStart {
+				flush()
+			}
 			lines := paragraph.lines
 			if len(lines) > height {
 				flush()
@@ -151,6 +156,15 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 		flush()
 	}
 	return pages
+}
+
+func startsChapter(headings []epub.Heading, start, end int) bool {
+	for _, heading := range headings {
+		if heading.Level == 1 && heading.Start >= start && heading.Start < end {
+			return true
+		}
+	}
+	return false
 }
 
 // offsetLines shifts every line by offset, mutating the slice. Callers

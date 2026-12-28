@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/shytikov/lagom/internal/epub"
 )
 
 func TestPagesKeepCompleteParagraphs(t *testing.T) {
@@ -20,6 +22,30 @@ func TestPagesKeepCompleteParagraphs(t *testing.T) {
 		if len(page.lines) > 4 {
 			t.Fatalf("page exceeds the line limit: %+v", page)
 		}
+	}
+}
+
+func TestChapterHeadingStartsAtTopOfPage(t *testing.T) {
+	opening := "Opening chapter has a few lines of text."
+	chapter := "Second chapter"
+	body := "This chapter starts on its own page."
+	text := strings.Join([]string{opening, chapter, body}, "\n\n")
+	headingStart := len(opening) + 2
+	section := epub.Section{
+		Text: text,
+		Headings: []epub.Heading{{
+			Start: headingStart,
+			End:   headingStart + len(chapter),
+			Level: 1,
+		}},
+	}
+
+	pages := paginate([]epub.Section{section}, 80, 12)
+	if len(pages) != 2 {
+		t.Fatalf("pages = %d, want one page per chapter, got %+v", len(pages), pages)
+	}
+	if got := pages[1].start(); got != headingStart {
+		t.Fatalf("second chapter starts at byte %d on its page, want %d", got, headingStart)
 	}
 }
 
