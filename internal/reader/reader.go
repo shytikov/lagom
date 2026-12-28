@@ -195,80 +195,86 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			r.appendSearch(msg.Content)
 		}
 	case tea.MouseClickMsg:
-		if !r.fits() || msg.Button != tea.MouseLeft {
-			return r, nil
-		}
-		if r.confirmQuit {
-			if r.quitClick(msg.X-paneMargin, msg.Y) {
-				return r, tea.Quit
-			}
-			return r, nil
-		}
-		if r.search.open {
-			box := r.searchBoxRect()
-			x := msg.X - paneMargin
-			if box.dismissesOnClick(x, msg.Y) {
-				r.closeSearch()
-			}
-			return r, nil
-		}
-		if r.sessionOffset >= 0 {
-			cmd := r.sessionClick(msg.X-paneMargin, msg.Y)
-			return r, cmd
-		}
-		if r.tocOffset >= 0 {
-			cmd := r.tocClick(msg.X-paneMargin, msg.Y)
-			return r, cmd
-		}
-		if r.helpOffset >= 0 {
-			r.helpClick(msg.X-paneMargin, msg.Y)
-			return r, nil
-		}
-		if r.infoOffset >= 0 {
-			_, viewport := r.bookInfoLayout()
-			if viewport.box.dismissesOnClick(msg.X-paneMargin, msg.Y) {
-				r.infoOffset = -1
-			}
-			return r, nil
-		}
-		if r.clickedBookTitle(msg.X, msg.Y) {
-			r.openBookInfo()
-		}
-		if r.clickedFooterChapter(msg.X, msg.Y) {
-			r.openTOC()
-		}
-		if r.clickedSessionLabel(msg.X, msg.Y) {
-			r.openSessions()
-		}
+		return r, r.mouseClick(msg)
 	case tea.MouseWheelMsg:
-		if r.confirmQuit || r.search.open || !r.fits() {
-			return r, nil
-		}
-		delta := 3
-		switch msg.Button {
-		case tea.MouseWheelUp:
-			delta = -3
-		case tea.MouseWheelDown:
-		default:
-			return r, nil
-		}
-		switch {
-		case r.sessionOffset >= 0:
-			r.scrollSessions(delta)
-		case r.infoOffset >= 0:
-			r.scrollBookInfo(delta)
-		case r.tocOffset >= 0:
-			r.scrollTOC(delta)
-		case r.helpOffset >= 0:
-			r.scrollHelp(delta)
-		default:
-			r.scrollHistory(delta)
-		}
+		r.mouseWheel(msg)
 	case tea.KeyPressMsg:
 		cmd := r.handleKey(msg)
 		return r, cmd
 	}
 	return r, nil
+}
+
+func (r *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
+	if !r.fits() || msg.Button != tea.MouseLeft {
+		return nil
+	}
+	x := msg.X - paneMargin
+	if r.confirmQuit {
+		if r.quitClick(x, msg.Y) {
+			return tea.Quit
+		}
+		return nil
+	}
+	if r.search.open {
+		if r.searchBoxRect().dismissesOnClick(x, msg.Y) {
+			r.closeSearch()
+		}
+		return nil
+	}
+	if r.sessionOffset >= 0 {
+		return r.sessionClick(x, msg.Y)
+	}
+	if r.tocOffset >= 0 {
+		return r.tocClick(x, msg.Y)
+	}
+	if r.helpOffset >= 0 {
+		r.helpClick(x, msg.Y)
+		return nil
+	}
+	if r.infoOffset >= 0 {
+		_, viewport := r.bookInfoLayout()
+		if viewport.box.dismissesOnClick(x, msg.Y) {
+			r.infoOffset = -1
+		}
+		return nil
+	}
+	if r.clickedBookTitle(msg.X, msg.Y) {
+		r.openBookInfo()
+	}
+	if r.clickedFooterChapter(msg.X, msg.Y) {
+		r.openTOC()
+	}
+	if r.clickedSessionLabel(msg.X, msg.Y) {
+		r.openSessions()
+	}
+	return nil
+}
+
+func (r *Model) mouseWheel(msg tea.MouseWheelMsg) {
+	if r.confirmQuit || r.search.open || !r.fits() {
+		return
+	}
+	delta := 3
+	switch msg.Button {
+	case tea.MouseWheelUp:
+		delta = -3
+	case tea.MouseWheelDown:
+	default:
+		return
+	}
+	switch {
+	case r.sessionOffset >= 0:
+		r.scrollSessions(delta)
+	case r.infoOffset >= 0:
+		r.scrollBookInfo(delta)
+	case r.tocOffset >= 0:
+		r.scrollTOC(delta)
+	case r.helpOffset >= 0:
+		r.scrollHelp(delta)
+	default:
+		r.scrollHistory(delta)
+	}
 }
 
 // applyResize resizes and restores the scroll positions of open panels.

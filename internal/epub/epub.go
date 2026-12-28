@@ -90,6 +90,22 @@ func Open(filename string) (Book, error) {
 		return Book{}, err
 	}
 
+	packagePath, pkg, err := openPackage(files)
+	if err != nil {
+		return Book{}, err
+	}
+	book := bookMetadata(filename, pkg)
+	manifest := manifestByID(pkg.Items)
+	var sectionPaths map[string]int
+	book.Sections, sectionPaths, err = readSections(files, packagePath, pkg, manifest)
+	if err != nil {
+		return Book{}, err
+	}
+	book.StartSection = readingStart(files, packagePath, pkg, manifest, sectionPaths)
+	return book, nil
+}
+
+func openPackage(files resources) (string, packageDocument, error) {
 	var container struct {
 		XMLName   xml.Name `xml:"container"`
 		Rootfiles []struct {
@@ -97,10 +113,10 @@ func Open(filename string) (Book, error) {
 		} `xml:"rootfiles>rootfile"`
 	}
 	if err := files.decode("META-INF/container.xml", &container); err != nil {
-		return Book{}, err
+		return "", packageDocument{}, err
 	}
 	if len(container.Rootfiles) == 0 {
-		return Book{}, errors.New("EPUB container has no package document")
+		return "", packageDocument{}, errors.New("EPUB container has no package document")
 	}
 
 	var packagePath string
@@ -120,15 +136,18 @@ func Open(filename string) (Book, error) {
 	}
 	if packagePath == "" {
 		if packageErr != nil {
-			return Book{}, packageErr
+			return "", packageDocument{}, packageErr
 		}
-		return Book{}, errors.New("EPUB container has no package document")
+		return "", packageDocument{}, errors.New("EPUB container has no package document")
 	}
+	return packagePath, pkg, nil
+}
 
-	result := Book{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
+func bookMetadata(filename string, pkg packageDocument) Book {
+	book := Book{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
 	for _, title := range pkg.Titles {
 		if title = cleanLabel(title); title != "" {
-			result.Title = title
+			book.Title = title
 			break
 		}
 	}
@@ -138,26 +157,33 @@ func Open(filename string) (Book, error) {
 			authors = append(authors, author)
 		}
 	}
-	result.Author = strings.Join(authors, ", ")
-	result.Metadata = Metadata{
+	book.Author = strings.Join(authors, ", ")
+	book.Metadata = Metadata{
 		Publisher: cleanLabel(pkg.Publisher), Date: cleanLabel(pkg.Date),
 		Language: cleanLabel(pkg.Language), Description: cleanLabel(pkg.Description),
 	}
+	return book
+}
 
-	manifest := make(map[string]packageItem, len(pkg.Items))
-	for _, item := range pkg.Items {
+func manifestByID(items []packageItem) map[string]packageItem {
+	manifest := make(map[string]packageItem, len(items))
+	for _, item := range items {
 		manifest[item.ID] = item
 	}
+	return manifest
+}
 
+func readSections(files resources, packagePath string, pkg packageDocument, manifest map[string]packageItem) ([]Section, map[string]int, error) {
 	totalTextSize := 0
 	sectionPaths := make(map[string]int)
+	var sections []Section
 	for _, ref := range pkg.Spine.Items {
 		if ref.Linear == "no" {
 			continue
 		}
 		item, ok := manifest[ref.ID]
 		if !ok {
-			return Book{}, fmt.Errorf("spine references missing manifest item %q", ref.ID)
+			return nil, nil, fmt.Errorf("spine references missing manifest item %q", ref.ID)
 		}
 		item, ok = textResource(item, manifest)
 		if !ok {
@@ -165,32 +191,31 @@ func Open(filename string) (Book, error) {
 		}
 		name, err := resourcePath(packagePath, item.Href)
 		if err != nil {
-			return Book{}, err
+			return nil, nil, err
 		}
 		source, err := files.read(name)
 		if err != nil {
-			return Book{}, err
+			return nil, nil, err
 		}
 		if len(source) > maxTotalTextSize-totalTextSize {
-			return Book{}, fmt.Errorf("EPUB text resources exceed %d MiB in total", maxTotalTextSize>>20)
+			return nil, nil, fmt.Errorf("EPUB text resources exceed %d MiB in total", maxTotalTextSize>>20)
 		}
 		totalTextSize += len(source)
 		content, err := documentSection(source)
 		if err != nil {
-			return Book{}, fmt.Errorf("read %q: %w", name, err)
+			return nil, nil, fmt.Errorf("read %q: %w", name, err)
 		}
 		if content.Text != "" {
 			if _, exists := sectionPaths[name]; !exists {
-				sectionPaths[name] = len(result.Sections)
+				sectionPaths[name] = len(sections)
 			}
-			result.Sections = append(result.Sections, content)
+			sections = append(sections, content)
 		}
 	}
-	if len(result.Sections) == 0 {
-		return Book{}, errors.New("EPUB has no readable text in its main reading order")
+	if len(sections) == 0 {
+		return nil, nil, errors.New("EPUB has no readable text in its main reading order")
 	}
-	result.StartSection = readingStart(files, packagePath, pkg, manifest, sectionPaths)
-	return result, nil
+	return sections, sectionPaths, nil
 }
 
 // textResource follows manifest fallback links until it finds an item with
