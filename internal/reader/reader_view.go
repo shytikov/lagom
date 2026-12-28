@@ -138,7 +138,7 @@ func (r Model) overlaySpeed(rows []string) []string {
 			labelStart := max(0, barX-ansi.StringWidth(label)-1)
 			left := ansi.Cut(rows[y], 0, labelStart)
 			left += strings.Repeat(" ", max(0, labelStart-ansi.StringWidth(left)))
-			rows[y] = left + palette.accent.Render(label+" ") + palette.dim.Render("·")
+			rows[y] = left + palette.accent.Render(label+" •")
 		} else {
 			left := ansi.Cut(rows[y], 0, barX)
 			left += strings.Repeat(" ", max(0, barX-ansi.StringWidth(left)))
@@ -303,7 +303,7 @@ func progressBar(width, percent int, palette readerPalette) string {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return palette.accent.Render(strings.Repeat("─", position)) + palette.dim.Render("·") + palette.accent.Render(strings.Repeat("─", width-position-1))
+	return palette.accent.Render(strings.Repeat("─", position)) + " " + palette.accent.Render(strings.Repeat("─", width-position-1))
 }
 
 // footer shows the current chapter on the left and the most useful
