@@ -221,7 +221,7 @@ func renderBookText(text string, offset int, headings []epub.Heading, titleStyle
 
 // appendArchivedTurn wraps a completed turn and records its first text row.
 func appendArchivedTurn(rows []string, turn *readingTurn, width int, palette readerPalette) []string {
-	text := strings.TrimRight(turn.text, "\n ")
+	text := turn.text
 	turn.firstRow = -1
 	if text != "" {
 		rows = append(rows, "")
