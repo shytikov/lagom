@@ -8,9 +8,11 @@ A terminal EPUB reader dressed like an agent chat. The book does the talking; th
 
 ## Why
 
-AI got us reading again, though mostly slop. The habit is back; now we just need to swap the slop for an `EPUB`. As a bonus, you can read a real book while everyone thinks you're talking to Claude.
+- **EPUB over SLOP.** AI got us reading again, mostly with slop. The habit is back; now it’s time to swap that slop for an EPUB. As a bonus, you can read a real book while everyone thinks you're talking to Claude.
 
-`lagom` is Swedish for “just the right amount,” a gentle nod to the Unix [`less`](https://man7.org/linux/man-pages/man1/less.1.html) and [`more`](https://man7.org/linux/man-pages/man1/more.1.html) pagers.
+- If you have ADHD, a static page can be hard to stick with. `lagom` reveals the text in short bursts, adding a little motion as you read.
+
+- `lagom` is Swedish for “just the right amount,” a gentle nod to the Unix [`less`](https://greenwoodsoftware.com/less/) and [`more`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/more.html) pagers.
 
 ## Install
 
