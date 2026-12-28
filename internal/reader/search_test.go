@@ -69,7 +69,7 @@ func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 		if r.pace.words != 0 {
 			t.Fatalf("search jumps should leave reading pace alone, got %+v", r.pace)
 		}
-		if text == "QUIET [x]" && !strings.Contains(r.View().Content, accent.Reverse(true).Render(text)) {
+		if text == "QUIET [x]" && !strings.Contains(r.View().Content, Model{}.palette().accent.Reverse(true).Render(text)) {
 			t.Fatal("the current match should be highlighted")
 		}
 	}

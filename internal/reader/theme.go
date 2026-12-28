@@ -4,6 +4,7 @@ import (
 	"image/color"
 
 	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/compat"
 )
 
 type readerPalette struct {
@@ -14,6 +15,17 @@ type readerPalette struct {
 	background color.Color
 }
 
+var defaultPalette = readerPalette{
+	accent: lipgloss.NewStyle().Foreground(
+		compat.AdaptiveColor{
+			Light: lipgloss.Color("#944820"),
+			Dark:  lipgloss.Color("#EAA478"),
+		},
+	),
+	dim:    lipgloss.NewStyle().Faint(true),
+	header: lipgloss.NewStyle().Bold(true),
+}
+
 var paperPalette = readerPalette{
 	accent:     lipgloss.NewStyle().Foreground(lipgloss.Color("#8F4A20")),
 	dim:        lipgloss.NewStyle().Foreground(lipgloss.Color("#71685D")),
@@ -22,13 +34,9 @@ var paperPalette = readerPalette{
 	background: lipgloss.Color("#F8F3E8"),
 }
 
-func (r Model) palette() readerPalette {
-	if r.paperMode {
+func (m Model) palette() readerPalette {
+	if m.paperMode {
 		return paperPalette
 	}
-	return readerPalette{
-		accent: accent,
-		dim:    dim,
-		header: header,
-	}
+	return defaultPalette
 }

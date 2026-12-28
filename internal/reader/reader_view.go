@@ -8,7 +8,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/compat"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/sessions"
@@ -25,16 +24,6 @@ const (
 
 var (
 	spinnerRunes = []rune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~░▒▓█▎▍▌▋▊▉▖▗▘▙▚▛▜▝▞▟▀▁▂▃▄▅▆▇")
-	accent       = lipgloss.NewStyle().Foreground(
-		compat.AdaptiveColor{
-			Light: lipgloss.Color("#944820"),
-			Dark:  lipgloss.Color("#EAA478"),
-		},
-	)
-	// dim is the terminal dim attribute, used for all secondary text:
-	// footers, help, progress bars, and the transcript behind a modal.
-	dim    = lipgloss.NewStyle().Faint(true)
-	header = lipgloss.NewStyle().Bold(true)
 )
 
 // fits reports whether the terminal is at least the minimum size for the

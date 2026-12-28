@@ -92,7 +92,7 @@ func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
 	}
 	muteRows(rows, Model{}.palette().dim)
 	for i, row := range rows {
-		want := dim.Italic(true).Render(plain[i])
+		want := Model{}.palette().dim.Italic(true).Render(plain[i])
 		if row != want {
 			t.Errorf("dimmed ETA row %d = %q, want italic dim %q", i, row, want)
 		}
