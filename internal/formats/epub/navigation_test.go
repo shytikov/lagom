@@ -6,7 +6,7 @@ import (
 )
 
 func TestAliceStartsAtChapterOne(t *testing.T) {
-	book, err := Open("../../alice-in-wonderland.epub")
+	book, err := Open("../../../alice-in-wonderland.epub")
 	if err != nil {
 		t.Fatal(err)
 	}

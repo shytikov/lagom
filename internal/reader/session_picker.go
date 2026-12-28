@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/formats/epub"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 

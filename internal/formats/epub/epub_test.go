@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 func TestOpenBookUsesSpineOrder(t *testing.T) {
@@ -62,11 +64,11 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Book{
+	want := publication.Contents{
 		Title: "A & B", Author: "Author Name",
-		Metadata: Metadata{Publisher: "Example Press", Date: "2025", Language: "en", Description: "A short description."},
-		Sections: []Section{
-			{Text: "First Section\n\nHello lagom & friends.\nNew line.", Headings: []Heading{{Start: 0, End: len("First Section"), Level: 1}}},
+		Metadata: publication.Metadata{Publisher: "Example Press", Date: "2025", Language: "en", Description: "A short description."},
+		Sections: []publication.Section{
+			{Text: "First Section\n\nHello lagom & friends.\nNew line.", Headings: []publication.Heading{{Start: 0, End: len("First Section"), Level: 1}}},
 			{Text: "Second section."},
 		},
 	}

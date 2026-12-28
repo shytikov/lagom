@@ -9,7 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/formats/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/reader"
 	"github.com/shytikov/lagom/internal/sessions"
 )
@@ -29,7 +30,7 @@ type cliOptions struct {
 }
 
 type preparedBook struct {
-	book    epub.Book
+	book    publication.Contents
 	session sessions.State
 	speed   int
 }
@@ -158,7 +159,7 @@ func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
 
 // runReader starts Bubble Tea, persists the final reading position, and
 // prints a resume hint after a clean exit.
-func runReader(book epub.Book, session sessions.State, speed int, stderr io.Writer) int {
+func runReader(book publication.Contents, session sessions.State, speed int, stderr io.Writer) int {
 	model := reader.New(book, session, speed)
 	final, runErr := tea.NewProgram(model).Run()
 	exitCode := 0

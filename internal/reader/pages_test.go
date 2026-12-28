@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 func TestPagesKeepCompleteParagraphs(t *testing.T) {
@@ -31,16 +31,16 @@ func TestChapterHeadingStartsAtTopOfPage(t *testing.T) {
 	body := "This chapter starts on its own page."
 	text := strings.Join([]string{opening, chapter, body}, "\n\n")
 	headingStart := len(opening) + 2
-	section := epub.Section{
+	section := publication.Section{
 		Text: text,
-		Headings: []epub.Heading{{
+		Headings: []publication.Heading{{
 			Start: headingStart,
 			End:   headingStart + len(chapter),
 			Level: 1,
 		}},
 	}
 
-	pages := paginate([]epub.Section{section}, 80, 12)
+	pages := paginate([]publication.Section{section}, 80, 12)
 	if len(pages) != 2 {
 		t.Fatalf("pages = %d, want one page per chapter, got %+v", len(pages), pages)
 	}

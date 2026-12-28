@@ -10,34 +10,9 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/shytikov/lagom/internal/publication"
 )
-
-// Book contains the publication metadata and sections in reading order.
-type Book struct {
-	Title        string
-	Author       string
-	Metadata     Metadata
-	Sections     []Section
-	StartSection int // Initial section for a fresh reading session.
-}
-
-// Metadata holds optional details from the EPUB package document.
-type Metadata struct {
-	Publisher, Date, Language, Description string
-}
-
-// A Section holds the normalized text and formatting used by the reader.
-type Section struct {
-	Text     string
-	Headings []Heading // Listed in document order.
-}
-
-// Heading spans use half-open UTF-8 byte offsets into the section text.
-type Heading struct {
-	Start int
-	End   int
-	Level int
-}
 
 // packageDocument is the subset of OPF XML that Open needs: metadata,
 // manifest, and spine. Other OPF elements are ignored by the decoder.
@@ -77,32 +52,32 @@ const (
 	maxTotalTextSize = 128 << 20
 )
 
-// Open loads the linear reading order declared by the EPUB package.
-func Open(filename string) (Book, error) {
+// Open parses the EPUB reading order into the format-neutral book model.
+func Open(filename string) (publication.Contents, error) {
 	archive, err := zip.OpenReader(filename)
 	if err != nil {
-		return Book{}, err
+		return publication.Contents{}, err
 	}
 	defer archive.Close()
 
 	files, err := indexResources(archive.File)
 	if err != nil {
-		return Book{}, err
+		return publication.Contents{}, err
 	}
 
 	packagePath, pkg, err := openPackage(files)
 	if err != nil {
-		return Book{}, err
+		return publication.Contents{}, err
 	}
-	book := bookMetadata(filename, pkg)
+	result := bookMetadata(filename, pkg)
 	manifest := manifestByID(pkg.Items)
 	var sectionPaths map[string]int
-	book.Sections, sectionPaths, err = readSections(files, packagePath, pkg, manifest)
+	result.Sections, sectionPaths, err = readSections(files, packagePath, pkg, manifest)
 	if err != nil {
-		return Book{}, err
+		return publication.Contents{}, err
 	}
-	book.StartSection = readingStart(files, packagePath, pkg, manifest, sectionPaths)
-	return book, nil
+	result.StartSection = readingStart(files, packagePath, pkg, manifest, sectionPaths)
+	return result, nil
 }
 
 // openPackage reads the first decodable package document named by the EPUB
@@ -147,11 +122,11 @@ func openPackage(files resources) (string, packageDocument, error) {
 
 // bookMetadata cleans package metadata and uses the filename as the title
 // when the package has no non-empty title.
-func bookMetadata(filename string, pkg packageDocument) Book {
-	book := Book{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
+func bookMetadata(filename string, pkg packageDocument) publication.Contents {
+	result := publication.Contents{Title: cleanLabel(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename)))}
 	for _, title := range pkg.Titles {
 		if title = cleanLabel(title); title != "" {
-			book.Title = title
+			result.Title = title
 			break
 		}
 	}
@@ -161,12 +136,12 @@ func bookMetadata(filename string, pkg packageDocument) Book {
 			authors = append(authors, author)
 		}
 	}
-	book.Author = strings.Join(authors, ", ")
-	book.Metadata = Metadata{
+	result.Author = strings.Join(authors, ", ")
+	result.Metadata = publication.Metadata{
 		Publisher: cleanLabel(pkg.Publisher), Date: cleanLabel(pkg.Date),
 		Language: cleanLabel(pkg.Language), Description: cleanLabel(pkg.Description),
 	}
-	return book
+	return result
 }
 
 // manifestByID indexes manifest items by their package-document IDs.
@@ -181,10 +156,10 @@ func manifestByID(items []packageItem) map[string]packageItem {
 // readSections extracts readable linear spine items in reading order,
 // follows manifest fallbacks, and enforces the combined text size limit.
 // It also maps resource paths to their section indexes for navigation.
-func readSections(files resources, packagePath string, pkg packageDocument, manifest map[string]packageItem) ([]Section, map[string]int, error) {
+func readSections(files resources, packagePath string, pkg packageDocument, manifest map[string]packageItem) ([]publication.Section, map[string]int, error) {
 	totalTextSize := 0
 	sectionPaths := make(map[string]int)
-	var sections []Section
+	var sections []publication.Section
 	for _, ref := range pkg.Spine.Items {
 		if ref.Linear == "no" {
 			continue

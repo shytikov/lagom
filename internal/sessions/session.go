@@ -63,7 +63,7 @@ func (s State) DisplayName() string {
 	return name
 }
 
-// Path returns the cache file for the EPUB at path, keyed by its contents.
+// Path returns the cache file for the book at path, keyed by its contents.
 func Path(path string) (string, error) {
 	file, err := os.Open(path)
 	if err != nil {

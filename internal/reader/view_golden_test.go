@@ -9,7 +9,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
@@ -17,9 +17,9 @@ func TestViewGoldens(t *testing.T) {
 	for _, size := range []struct{ width, height int }{{80, 20}, {40, 12}, {28, 10}} {
 		name := "view_" + strconv.Itoa(size.width) + "x" + strconv.Itoa(size.height) + ".golden"
 		t.Run(name, func(t *testing.T) {
-			book := epub.Book{
+			book := publication.Contents{
 				Title: "A Sample Book", Author: "Ada Reader",
-				Sections: []epub.Section{{Text: "The first paragraph has enough words to wrap across narrow terminals.\n\nA second paragraph keeps the transcript layout visible."}},
+				Sections: []publication.Section{{Text: "The first paragraph has enough words to wrap across narrow terminals.\n\nA second paragraph keeps the transcript layout visible."}},
 			}
 			model := New(book, sessions.State{}, DefaultSpeed)
 			if cmd := model.resize(size.width, size.height); cmd == nil {

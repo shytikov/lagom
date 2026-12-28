@@ -9,7 +9,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 // A textLine is a half-open UTF-8 byte range in its source string.
@@ -71,14 +71,14 @@ func (m *Model) paginate() []page {
 
 // paginate wraps and packs sections without the per-width wrap cache
 // used by Model.paginate; it exists for tests.
-func paginate(sections []epub.Section, width, height int) []page {
+func paginate(sections []publication.Section, width, height int) []page {
 	return paginateWrapped(wrapParagraphs(sections, width), height, nil)
 }
 
 // wrapParagraphs splits each section on blank lines into paragraphs and
 // wraps them at width. Offsets are computed against the raw section text
 // including the blank lines, so they line up with heading spans.
-func wrapParagraphs(sections []epub.Section, width int) [][]wrappedParagraph {
+func wrapParagraphs(sections []publication.Section, width int) [][]wrappedParagraph {
 	wrapped := make([][]wrappedParagraph, len(sections))
 	for section, content := range sections {
 		offset := 0

@@ -10,18 +10,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-func sessionBook() epub.Book {
+func sessionBook() publication.Contents {
 	paragraph := strings.TrimSpace(strings.Repeat("These words come from the book. ", 12))
-	return epub.Book{Title: "Example", Sections: plainSections(
+	return publication.Contents{Title: "Example", Sections: plainSections(
 		strings.Repeat(paragraph+"\n\n", 12), "Second chapter.")}
 }
 
 func TestSessionShortcutTogglesPicker(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("s"))
 	if model.(Model).sessionOffset < 0 {
@@ -175,7 +175,7 @@ func TestRestoreSessionRejectsBadSection(t *testing.T) {
 }
 
 func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
-	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
+	book := publication.Contents{Sections: plainSections("First page.", "Second page.")}
 	model := tea.Model(New(book, sessions.State{
 		Version: sessions.Version, Revealed: len("First"),
 	}, DefaultSpeed))
@@ -195,7 +195,7 @@ func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 
 func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
-	book := epub.Book{Sections: plainSections("First page.", "Second page.")}
+	book := publication.Contents{Sections: plainSections("First page.", "Second page.")}
 	model := tea.Model(New(book, sessions.State{CachePath: path}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 
@@ -230,7 +230,7 @@ func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 
 func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 	text := strings.Repeat("These are widely spaced words. ", 25)
-	book := epub.Book{Sections: plainSections(text)}
+	book := publication.Contents{Sections: plainSections(text)}
 	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 120, 35)
 	before := model.(Model).Session()
@@ -245,7 +245,7 @@ func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 }
 
 func TestReadingStartPreservesFrontMatterAndResume(t *testing.T) {
-	book := epub.Book{Sections: plainSections("Front matter.", "Chapter one."), StartSection: 1}
+	book := publication.Contents{Sections: plainSections("Front matter.", "Chapter one."), StartSection: 1}
 	for _, test := range []struct {
 		session sessions.State
 		want    int

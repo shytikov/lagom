@@ -7,12 +7,12 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestPaceIgnoresStreamingTime(t *testing.T) {
-	book := epub.Book{Sections: plainSections("One two three four.", "Five six seven eight nine ten.")}
+	book := publication.Contents{Sections: plainSections("One two three four.", "Five six seven eight nine ten.")}
 	model := New(book, sessions.State{}, DefaultSpeed)
 	model.resize(80, 20)
 	start := time.Date(2026, 12, 20, 12, 30, 0, 0, time.Local)
@@ -28,7 +28,7 @@ func TestPaceIgnoresStreamingTime(t *testing.T) {
 
 func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	para := strings.TrimSpace(strings.Repeat("word ", 100))
-	book := epub.Book{Sections: plainSections(para+"\n\n"+para+"\n\n"+para, strings.Repeat("word ", 100))}
+	book := publication.Contents{Sections: plainSections(para+"\n\n"+para+"\n\n"+para, strings.Repeat("word ", 100))}
 	model := New(book, sessions.State{}, DefaultSpeed)
 	model.resize(80, 20)
 	if len(model.pages) != 4 {

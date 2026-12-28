@@ -7,12 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestSearchDialogUsesCompactModalLayout(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 24)
 	model, _ = model.Update(textKey("/"))
 	r := model.(Model)
@@ -32,7 +32,7 @@ func TestSearchDialogUsesCompactModalLayout(t *testing.T) {
 }
 
 func TestCtrlFOpensBookSearch(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
 	if !model.(Model).search.open {
@@ -42,7 +42,7 @@ func TestCtrlFOpensBookSearch(t *testing.T) {
 
 func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 	sections := plainSections("Before QUIET [x], then quiet [x].", "Another Quiet\n[x] here.")
-	model := tea.Model(New(epub.Book{Sections: sections}, sessions.State{}, DefaultSpeed))
+	model := tea.Model(New(publication.Contents{Sections: sections}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
 	model, _ = model.Update(textKey("q"))
@@ -83,7 +83,7 @@ func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 }
 
 func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("Page one.", "Page two.")}, sessions.State{}, InstantSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections("Page one.", "Page two.")}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)
 	model, _ = model.Update(textKey("/"))
 	model, _ = model.Update(tea.PasteMsg{Content: strings.Repeat("界", 40)})
@@ -119,7 +119,7 @@ func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
 
 func TestSearchKeepsMatchInViewAfterReflow(t *testing.T) {
 	text := strings.Repeat("Ordinary words fill this passage. ", 20) + "Find this sentence. " + strings.Repeat("More words follow. ", 20)
-	model := tea.Model(New(epub.Book{Sections: plainSections(text)}, sessions.State{}, InstantSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections(text)}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
 	model, _ = model.Update(tea.PasteMsg{Content: "find this"})
@@ -137,7 +137,7 @@ func TestSearchKeepsMatchInViewAfterReflow(t *testing.T) {
 }
 
 func TestShrinkWithSearchOpenAllowsQuit(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("A passage.")}, sessions.State{}, DefaultSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections("A passage.")}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
 	model = applyWindowSize(model, minWidth-1, minHeight)

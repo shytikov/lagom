@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 // readingTurn holds the passage archived when leaving a page, plus its
@@ -16,7 +16,7 @@ type readingTurn struct {
 	text      string
 	start     int // The offset of text in its section, shared with the heading spans.
 	section   int
-	headings  []epub.Heading
+	headings  []publication.Heading
 	elapsed   time.Duration
 	finishIn  time.Duration
 	firstRow  int // First text row in historyLines, or -1 for an empty turn.

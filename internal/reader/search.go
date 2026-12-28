@@ -12,7 +12,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 const maxSearchBytes = 1024
@@ -159,7 +159,7 @@ func (m *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 }
 
 // scanBook starts at the given offset and wraps at the ends of the book.
-func scanBook(ctx context.Context, sections []epub.Section, pattern *regexp.Regexp, section, offset int, backward bool) (searchMatch, bool) {
+func scanBook(ctx context.Context, sections []publication.Section, pattern *regexp.Regexp, section, offset int, backward bool) (searchMatch, bool) {
 	if len(sections) == 0 {
 		return searchMatch{}, false
 	}

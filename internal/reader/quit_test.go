@@ -7,12 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestQuitConfirmationDialog(t *testing.T) {
-	model := tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
+	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, cmd := model.Update(textKey("q"))
 	if cmd != nil {
@@ -39,7 +39,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("a second q should confirm quitting")
 	}
 	// Ctrl+C quits immediately without opening the dialog.
-	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
+	model = tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	model, cmd = model.Update(ctrlC)
@@ -54,7 +54,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 		t.Fatal("clicking Stay should cancel the quit dialog")
 	}
 	// Reopen and confirm by clicking Quit.
-	model = tea.Model(New(epub.Book{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
+	model = tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("q"))
 	box = model.(Model).quitBoxRect()
@@ -65,7 +65,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 }
 
 func TestQuitDialogTabAndEnter(t *testing.T) {
-	r := New(epub.Book{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed)
+	r := New(publication.Contents{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed)
 	r.applyResize(80, 24)
 	tab := tea.KeyPressMsg{Code: tea.KeyTab}
 	enter := tea.KeyPressMsg{Code: tea.KeyEnter}
@@ -95,7 +95,7 @@ func TestQuitDialogTabAndEnter(t *testing.T) {
 }
 
 func TestQuitDialogFitsAndBlocksWheelAtMinimumSize(t *testing.T) {
-	model := tea.Model(New(epub.Book{Sections: plainSections("First page.", "Second page.")}, sessions.State{}, InstantSpeed))
+	model := tea.Model(New(publication.Contents{Sections: plainSections("First page.", "Second page.")}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)
 	model, _ = model.Update(textKey("q"))
 	model, cmd := model.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})

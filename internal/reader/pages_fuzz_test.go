@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 func FuzzPaginate(f *testing.F) {
@@ -17,7 +17,7 @@ func FuzzPaginate(f *testing.F) {
 		width = int(uint(width)%160) + 1
 		height = int(uint(height)%60) + 1
 		end := 0
-		for _, page := range paginate([]epub.Section{{Text: text}}, width, height) {
+		for _, page := range paginate([]publication.Section{{Text: text}}, width, height) {
 			if len(page.lines) == 0 || len(page.lines) > height {
 				t.Fatalf("page has %d lines for height %d", len(page.lines), height)
 			}

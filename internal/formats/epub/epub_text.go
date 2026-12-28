@@ -4,16 +4,17 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/shytikov/lagom/internal/publication"
 	"golang.org/x/net/html"
 )
 
 // documentSection extracts text and heading ranges together, so
 // formatting survives reflow.
-func documentSection(data []byte) (Section, error) {
+func documentSection(data []byte) (publication.Section, error) {
 	source, _ := xmlSource(data)
 	document, err := html.Parse(source)
 	if err != nil {
-		return Section{}, err
+		return publication.Section{}, err
 	}
 	var body textBody
 	body.walk(document, false)
@@ -23,7 +24,7 @@ func documentSection(data []byte) (Section, error) {
 		body.headings[i].Start -= lo
 		body.headings[i].End -= lo
 	}
-	return Section{Text: raw[lo:hi], Headings: body.headings}, nil
+	return publication.Section{Text: raw[lo:hi], Headings: body.headings}, nil
 }
 
 // trimmedBounds returns the subrange of s with surrounding whitespace removed.
@@ -36,7 +37,7 @@ func trimmedBounds(s string) (lo, hi int) {
 // Pending separators are written when the next visible character arrives.
 type textBody struct {
 	text     strings.Builder
-	headings []Heading
+	headings []publication.Heading
 	breaks   int
 	space    bool
 }
@@ -134,7 +135,7 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 		end := body.text.Len()
 		lo, hi := trimmedBounds(body.text.String()[start:end])
 		if lo < hi {
-			body.headings = append(body.headings, Heading{Start: start + lo, End: start + hi, Level: level})
+			body.headings = append(body.headings, publication.Heading{Start: start + lo, End: start + hi, Level: level})
 		}
 	}
 	if breaks > 0 {

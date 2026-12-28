@@ -7,14 +7,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestBookTitleClickOpensBookInfo(t *testing.T) {
-	book := epub.Book{
+	book := publication.Contents{
 		Title: "Example", Author: "A. Writer",
-		Metadata: epub.Metadata{Description: "A short description."},
+		Metadata: publication.Metadata{Description: "A short description."},
 		Sections: plainSections("A passage."),
 	}
 	r := New(book, sessions.State{}, DefaultSpeed)

@@ -8,14 +8,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
 // Model is the Bubble Tea model for one reading session. It repaginates
 // the book on resize and rewraps archived text to the new width.
 type Model struct {
-	book epub.Book
+	book publication.Contents
 
 	width, height int
 	pages         []page
@@ -82,7 +82,7 @@ type resizeDebounceMsg struct {
 }
 
 type sessionOpenedMsg struct {
-	book    epub.Book
+	book    publication.Contents
 	session sessions.State
 	err     error
 }
@@ -99,7 +99,7 @@ const maxCachedWidths = 3
 // New starts with the session's saved position or the first page when
 // the terminal reports its size. A speed outside MinSpeed through
 // MaxSpeed selects instant mode.
-func New(book epub.Book, session sessions.State, speed int) Model {
+func New(book publication.Contents, session sessions.State, speed int) Model {
 	if speed < MinSpeed || speed > MaxSpeed {
 		speed = InstantSpeed
 	}

@@ -7,12 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
 func TestTableOfContentsJumpsToChapter(t *testing.T) {
-	book := epub.Book{Title: "Example", Sections: plainSections(
+	book := publication.Contents{Title: "Example", Sections: plainSections(
 		"First section.", "Second section.", "Third section.")}
 	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -64,8 +64,8 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 }
 
 func TestTableOfContentsUsesHeadings(t *testing.T) {
-	book := epub.Book{Sections: []epub.Section{
-		{Text: "Opening Chapter", Headings: []epub.Heading{{Start: 0, End: len("Opening Chapter"), Level: 1}}},
+	book := publication.Contents{Sections: []publication.Section{
+		{Text: "Opening Chapter", Headings: []publication.Heading{{Start: 0, End: len("Opening Chapter"), Level: 1}}},
 		{Text: "Body text."},
 	}}
 	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))
@@ -78,7 +78,7 @@ func TestTableOfContentsUsesHeadings(t *testing.T) {
 }
 
 func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
-	book := epub.Book{Sections: plainSections("First.", "Second.", "Third.", "Fourth.")}
+	book := publication.Contents{Sections: plainSections("First.", "Second.", "Third.", "Fourth.")}
 	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, minWidth, minHeight)
 	model, _ = model.Update(textKey("g"))
@@ -103,7 +103,7 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 
 func TestMultilineHeadingKeepsChapterLabelOnOneRow(t *testing.T) {
 	text := "First line\nSecond line"
-	book := epub.Book{Sections: []epub.Section{{Text: text, Headings: []epub.Heading{{Start: 0, End: len(text), Level: 1}}}}}
+	book := publication.Contents{Sections: []publication.Section{{Text: text, Headings: []publication.Heading{{Start: 0, End: len(text), Level: 1}}}}}
 	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("t"))
@@ -114,7 +114,7 @@ func TestMultilineHeadingKeepsChapterLabelOnOneRow(t *testing.T) {
 }
 
 func TestFooterChapterClick(t *testing.T) {
-	r := New(epub.Book{Sections: plainSections("First section.")}, sessions.State{}, DefaultSpeed)
+	r := New(publication.Contents{Sections: plainSections("First section.")}, sessions.State{}, DefaultSpeed)
 	r.applyResize(80, 24)
 	start := paneMargin + len(footerIndent)
 	end := start + ansi.StringWidth(r.chapterLabel())
@@ -127,7 +127,7 @@ func TestFooterChapterClick(t *testing.T) {
 }
 
 func TestSessionLabelClick(t *testing.T) {
-	r := New(epub.Book{Sections: plainSections("First.", "Second.")}, sessions.State{ID: "deadbeef"}, DefaultSpeed)
+	r := New(publication.Contents{Sections: plainSections("First.", "Second.")}, sessions.State{ID: "deadbeef"}, DefaultSpeed)
 	r.applyResize(80, 24)
 	r.jumpToPage(1, true)
 	label := r.sessionLabel()
@@ -146,7 +146,7 @@ func TestSessionLabelClick(t *testing.T) {
 }
 
 func TestTOCEnterOpensSelectedChapter(t *testing.T) {
-	r := New(epub.Book{Sections: plainSections("First.", "Second.", "Third.")}, sessions.State{}, InstantSpeed)
+	r := New(publication.Contents{Sections: plainSections("First.", "Second.", "Third.")}, sessions.State{}, InstantSpeed)
 	r.applyResize(80, 24)
 	r.jumpToPage(1, true)
 	r.openTOC()

@@ -9,7 +9,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/epub"
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 const receiptPrefix = "  ⎿ "
@@ -194,7 +194,7 @@ func turnPrefix(i int, palette readerPalette) string {
 
 // renderBookText styles heading portions of text, whose byte offsets are
 // relative to the section start given by offset.
-func renderBookText(text string, offset int, headings []epub.Heading, titleStyle lipgloss.Style) string {
+func renderBookText(text string, offset int, headings []publication.Heading, titleStyle lipgloss.Style) string {
 	// Heading spans use section offsets; a line may contain only part of one.
 	index := sort.Search(len(headings), func(i int) bool { return headings[i].End > offset })
 	end := offset + len(text)
