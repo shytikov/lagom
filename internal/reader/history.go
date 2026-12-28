@@ -22,6 +22,11 @@ type readingTurn struct {
 	firstRow  int // First text row in historyLines, or -1 for an empty turn.
 }
 
+// end returns the exclusive section offset after this turn's text.
+func (turn readingTurn) end() int {
+	return turn.start + len(turn.text)
+}
+
 // visibleSpan returns the union of the text seen in this turn and the
 // text revealed so far, so a resize cannot lose text that scrolled off.
 func (m Model) visibleSpan() textLine {
@@ -73,7 +78,7 @@ func (m *Model) reviewAdjacentPage(delta int) tea.Cmd {
 	for i := len(m.history) - 1; i >= 0; i-- {
 		turn := m.history[i]
 		if turn.firstRow >= 0 && turn.section == page.section &&
-			turn.start <= start && turn.start+len(turn.text) >= end {
+			turn.start <= start && turn.end() >= end {
 			m.historyTop = turn.firstRow
 			return nil
 		}

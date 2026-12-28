@@ -51,7 +51,7 @@ func (m Model) projectedFinish(turn readingTurn) time.Duration {
 		return 0
 	}
 	section := m.book.Sections[turn.section].Text
-	end := min(len(section), turn.start+len(turn.text))
+	end := min(len(section), turn.end())
 	read := m.sectionWords[turn.section] + m.wordCountAt(turn.section, end)
 	remaining := m.sectionWords[len(m.book.Sections)] - read
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))

@@ -48,11 +48,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	prepared, code := prepareBook(*options, stderr)
+	prepared, code := options.prepareBook(stderr)
 	if code != 0 {
 		return code
 	}
-	return runReader(prepared.book, prepared.session, prepared.speed, stderr)
+	return prepared.run(stderr)
 }
 
 // parseOptions validates flags and resolves the source path, including the
@@ -111,7 +111,7 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 
 // prepareBook resolves or creates a session, opens its EPUB, and applies
 // explicit speed flags ahead of saved playback settings.
-func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
+func (options cliOptions) prepareBook(stderr io.Writer) (preparedBook, int) {
 	source, session := options.source, sessions.State{}
 	if options.resume {
 		saved, err := sessions.Resolve(options.sessionID)
@@ -157,10 +157,10 @@ func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
 	return preparedBook{book: book, session: session, speed: speed}, 0
 }
 
-// runReader starts Bubble Tea, persists the final reading position, and
+// run starts Bubble Tea, persists the final reading position, and
 // prints a resume hint after a clean exit.
-func runReader(book publication.Contents, session sessions.State, speed int, stderr io.Writer) int {
-	model := reader.New(book, session, speed)
+func (prepared preparedBook) run(stderr io.Writer) int {
+	model := reader.New(prepared.book, prepared.session, prepared.speed)
 	final, runErr := tea.NewProgram(model).Run()
 	exitCode := 0
 	if runErr != nil {
@@ -176,7 +176,7 @@ func runReader(book publication.Contents, session sessions.State, speed int, std
 		if saved && runErr == nil {
 			// Use the final model's session: switching sessions via
 			// the picker changes which book was saved.
-			fmt.Fprintln(stderr, resumeHint(finalModel.Session().CachePath))
+			fmt.Fprintln(stderr, resumeHint(finalModel.Session().SessionID()))
 		}
 	}
 	return exitCode
@@ -194,9 +194,9 @@ func listSavedSessions(stdout io.Writer) {
 	}
 }
 
-// resumeHint prints the command needed to reopen the current session.
-func resumeHint(sessionPath string) string {
-	if id := sessions.ID(sessionPath); id != "" {
+// resumeHint prints the command needed to reopen a session by ID.
+func resumeHint(id string) string {
+	if id != "" {
 		return "To resume this session:\nlagom -session " + id
 	}
 	return ""

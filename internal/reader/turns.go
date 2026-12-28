@@ -88,7 +88,7 @@ func (m *Model) rewindTranscript(target int) tea.Cmd {
 	if target < 0 {
 		return nil
 	}
-	m.cancelSearch()
+	m.search.stop()
 	m.history = nil
 	m.historyTop = -1
 	m.restoredAt = time.Time{}
@@ -103,7 +103,7 @@ func (m *Model) rewindTranscript(target int) tea.Cmd {
 // completed forward turn updates the reading pace and its book ETA.
 // Search jumps and skips can opt out through skipPace.
 func (m *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
-	m.cancelSearch()
+	m.search.stop()
 	turn := m.currentTurn()
 	// Measure time from full reveal when that timestamp is available.
 	from := turn.startedAt

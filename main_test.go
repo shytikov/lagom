@@ -14,14 +14,11 @@ import (
 
 func TestResumeHintMatchesPiStyle(t *testing.T) {
 	want := "To resume this session:\nlagom -session 12121212"
-	if got := resumeHint("/cache/lagom/sessions/12121212abcdef.json"); got != want {
+	if got := resumeHint("12121212"); got != want {
 		t.Fatalf("resumeHint = %q, want %q", got, want)
 	}
 	if got := resumeHint(""); got != "" {
-		t.Fatalf("resumeHint without a session path = %q, want empty", got)
-	}
-	if got := resumeHint("/cache/lagom/sessions/session.json"); got != "" {
-		t.Fatalf("resumeHint without a usable ID = %q, want empty", got)
+		t.Fatalf("resumeHint without an ID = %q, want empty", got)
 	}
 }
 
