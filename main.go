@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/shytikov/lagom/internal/formats/epub"
+	"github.com/shytikov/lagom/internal/books"
 	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/reader"
 	"github.com/shytikov/lagom/internal/sessions"
@@ -130,7 +130,7 @@ func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
 		session = sessions.ForBook(bookPath)
 	}
 
-	book, err := epub.Open(source)
+	book, err := books.Open(source)
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
 		return preparedBook{}, 1

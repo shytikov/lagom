@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/shytikov/lagom/internal/formats/epub"
+	"github.com/shytikov/lagom/internal/books"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
@@ -85,7 +85,7 @@ func (m *Model) openSession(index int) tea.Cmd {
 	}
 	entry := m.sessionEntries[index]
 	return func() tea.Msg {
-		book, err := epub.Open(entry.state.BookPath)
+		book, err := books.Open(entry.state.BookPath)
 		return sessionOpenedMsg{book: book, session: entry.state, err: err}
 	}
 }
