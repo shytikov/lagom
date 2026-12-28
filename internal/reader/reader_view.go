@@ -33,8 +33,8 @@ var (
 	)
 	// dim is the terminal dim attribute, used for all secondary text:
 	// footers, help, progress bars, and the transcript behind a modal.
-	dim   = lipgloss.NewStyle().Faint(true)
-	title = lipgloss.NewStyle().Bold(true)
+	dim    = lipgloss.NewStyle().Faint(true)
+	header = lipgloss.NewStyle().Bold(true)
 )
 
 // fits reports whether the terminal is at least the minimum size for the
@@ -151,21 +151,27 @@ func (r Model) overlaySpeed(rows []string) []string {
 // promptRow keeps the book under a fixed prompt and puts the current
 // reading state on the right, where it stays visible as the title clips.
 func (r Model) promptRow(width int) string {
-	label, status := r.promptLabels(width)
+	palette := r.palette()
+	label, status := r.promptLabels(width, palette)
 	gap := width - responseIndent - ansi.StringWidth(label) - ansi.StringWidth(status)
 	if status == "" {
 		gap = 0
 	}
-	palette := r.palette()
-	return palette.accent.Render("❯ ") + palette.title.Render(label) + strings.Repeat(" ", gap) + status
+	return palette.accent.Render("❯ ") + palette.header.Render(label) + strings.Repeat(" ", gap) + status
 }
 
-func (r Model) promptLabels(width int) (label, status string) {
-	bookInfo := strings.Join(nonEmpty(r.book.Title, r.book.Author), " · ")
+func (r Model) promptLabels(width int, palette readerPalette) (label, status string) {
+	bookInfo := r.book.Title
+	if r.book.Author != "" {
+		if bookInfo != "" {
+			bookInfo += " • "
+		}
+		bookInfo += r.book.Author
+	}
 	if bookInfo == "" {
 		bookInfo = "Untitled book"
 	}
-	dimStyle := r.palette().dim
+	dimStyle := palette.dim.Italic(true)
 	switch {
 	case r.streaming:
 		status = dimStyle.Render(r.streamingSessionLabel())
@@ -282,17 +288,6 @@ func renderRows(rows []string) string {
 		}
 	}
 	return strings.Join(rows, "\n")
-}
-
-// nonEmpty returns the values that still contain text after trimming.
-func nonEmpty(values ...string) []string {
-	var kept []string
-	for _, value := range values {
-		if value = strings.TrimSpace(value); value != "" {
-			kept = append(kept, value)
-		}
-	}
-	return kept
 }
 
 // progressBar shows completed progress with a heavy line, remaining

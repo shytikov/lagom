@@ -60,11 +60,11 @@ func (r Model) openingRows() []string {
 	palette := r.palette()
 	var rows []string
 	if r.book.Title != "" {
-		rows = append(rows, palette.accent.Render("◆ ")+palette.title.Render(ansi.Truncate(r.book.Title, r.frameWidth()-responseIndent, "…")))
+		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(ansi.Truncate(r.book.Title, r.frameWidth()-responseIndent, "…")))
 	}
 	if r.book.Author != "" {
 		author := ansi.Truncate(r.book.Author, r.frameWidth()-responseIndent, "…")
-		rows = append(rows, strings.Repeat(" ", responseIndent)+palette.dim.Italic(true).Render(author))
+		rows = append(rows, palette.accent.Render("• ")+palette.header.Render(author))
 	}
 	rows = append(rows, "")
 	if !r.restoredAt.IsZero() {
@@ -171,11 +171,11 @@ func (r Model) buildLiveTurnRows() []string {
 		match := r.search.match
 		var content string
 		if from, to := max(line.start, match.start), min(end, match.end); match.section == current.section && from < to {
-			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, palette.title) +
+			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, palette.header) +
 				palette.accent.Reverse(true).Render(section.Text[from:to]) +
-				renderBookText(section.Text[to:end], to, section.Headings, palette.title)
+				renderBookText(section.Text[to:end], to, section.Headings, palette.header)
 		} else {
-			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, palette.title)
+			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, palette.header)
 		}
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		if r.streaming && lastVisible {
@@ -228,7 +228,7 @@ func appendArchivedTurn(rows []string, turn *readingTurn, width int, palette rea
 		turn.firstRow = len(rows)
 		linePrefix := turnPrefix(0, palette)
 		for line := range wrappedLines(text, width-responseIndent) {
-			rows = append(rows, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.title))
+			rows = append(rows, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
 			linePrefix = turnPrefix(1, palette)
 		}
 	}

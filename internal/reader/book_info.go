@@ -17,7 +17,7 @@ func (r Model) clickedBookTitle(x, y int) bool {
 	if y != r.height-composerRows+1 || r.book.Title == "" {
 		return false
 	}
-	label, _ := r.promptLabels(r.frameWidth())
+	label, _ := r.promptLabels(r.frameWidth(), r.palette())
 	start := paneMargin + responseIndent
 	return x >= start && x < start+ansi.StringWidth(label)
 }

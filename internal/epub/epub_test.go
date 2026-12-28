@@ -22,7 +22,7 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 		{"meta-inf/Container.XML", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="Book/PACKAGE.OPF"/></rootfiles></container>`},
 		{"Book/package.opf", `<package xmlns="http://www.idpf.org/2007/opf">
 			<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-				<dc:title>A &amp; B</dc:title><dc:creator>Author Name</dc:creator>
+				<dc:title>  A &amp; B  </dc:title><dc:creator>  Author Name  </dc:creator>
 				<dc:publisher>Example Press</dc:publisher><dc:date>2025</dc:date>
 				<dc:language>en</dc:language><dc:description>A short
 				 description.</dc:description>

@@ -81,7 +81,7 @@ func scrollModalOffset(offset, delta, bottom int) int {
 // boxHeader renders a box title with a close button (✕) right-aligned
 // within inner.
 func boxHeader(titleText string, inner int, palette readerPalette) string {
-	header := palette.title.Render(titleText)
+	header := palette.header.Render(titleText)
 	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + palette.accent.Render("✕")
 }
 

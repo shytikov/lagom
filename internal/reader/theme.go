@@ -9,7 +9,7 @@ import (
 type readerPalette struct {
 	accent     lipgloss.Style
 	dim        lipgloss.Style
-	title      lipgloss.Style
+	header     lipgloss.Style
 	foreground color.Color
 	background color.Color
 }
@@ -17,7 +17,7 @@ type readerPalette struct {
 var paperPalette = readerPalette{
 	accent:     lipgloss.NewStyle().Foreground(lipgloss.Color("#8F4A20")),
 	dim:        lipgloss.NewStyle().Foreground(lipgloss.Color("#71685D")),
-	title:      lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#29251F")),
+	header:     lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#29251F")),
 	foreground: lipgloss.Color("#29251F"),
 	background: lipgloss.Color("#F8F3E8"),
 }
@@ -29,6 +29,6 @@ func (r Model) palette() readerPalette {
 	return readerPalette{
 		accent: accent,
 		dim:    dim,
-		title:  title,
+		header: header,
 	}
 }

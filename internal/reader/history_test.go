@@ -32,7 +32,7 @@ func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 	update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	r = update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	view := ansi.Strip(r.View().Content)
-	if !strings.Contains(view, "Second section.") || !strings.Contains(view, "Third section.") || !strings.Contains(view, "Example title · Example author") {
+	if !strings.Contains(view, "Second section.") || !strings.Contains(view, "Third section.") || !strings.Contains(view, "Example title • Example author") {
 		t.Fatalf("earlier responses and the composer should be visible with the current page, got %q", view)
 	}
 	update(tea.WindowSizeMsg{Width: 80, Height: 10})
