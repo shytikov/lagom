@@ -62,7 +62,7 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 
 func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain"}
-	muteRows(rows)
+	muteRows(rows, Model{}.palette().dim)
 	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
 		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
 	}
@@ -75,7 +75,7 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 }
 
 func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
-	rows := appendTurnETA(nil, readingTurn{finishIn: 90 * time.Minute}, 17)
+	rows := appendTurnETA(nil, readingTurn{finishIn: 90 * time.Minute}, 17, Model{}.palette())
 	if len(rows) < 2 {
 		t.Fatalf("test requires a wrapped ETA, got %q", rows)
 	}
@@ -83,7 +83,7 @@ func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
 	for i, row := range rows {
 		plain[i] = ansi.Strip(row)
 	}
-	muteRows(rows)
+	muteRows(rows, Model{}.palette().dim)
 	for i, row := range rows {
 		want := dim.Italic(true).Render(plain[i])
 		if row != want {

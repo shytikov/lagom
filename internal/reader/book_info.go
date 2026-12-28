@@ -23,6 +23,7 @@ func (r Model) clickedBookTitle(x, y int) bool {
 }
 
 func (r Model) bookInfoLayout() ([]string, modalViewport) {
+	palette := r.palette()
 	width := modalInnerWidth(r.modalBoxWidth())
 	metadata := r.book.Metadata
 	fields := []struct{ label, value string }{
@@ -46,7 +47,7 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 	}
 	appendDimText := func(text string) {
 		for line := range wrappedLines(text, width) {
-			rows = append(rows, dim.Render(text[line.start:line.end]))
+			rows = append(rows, palette.dim.Render(text[line.start:line.end]))
 		}
 	}
 	for _, field := range fields {
@@ -62,9 +63,9 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 		lineNumber := 0
 		for line := range wrappedLines(field.value, width-indent) {
 			if lineNumber == 0 {
-				rows = append(rows, prefix+dim.Render(field.value[line.start:line.end]))
+				rows = append(rows, prefix+palette.dim.Render(field.value[line.start:line.end]))
 			} else {
-				rows = append(rows, strings.Repeat(" ", indent)+dim.Render(field.value[line.start:line.end]))
+				rows = append(rows, strings.Repeat(" ", indent)+palette.dim.Render(field.value[line.start:line.end]))
 			}
 			lineNumber++
 		}
@@ -84,5 +85,5 @@ func (r *Model) scrollBookInfo(delta int) {
 func (r Model) overlayBookInfo(rows []string) []string {
 	body, viewport := r.bookInfoLayout()
 	start, end := viewport.window(r.infoOffset)
-	return viewport.overlay(rows, "Book info", body[start:end])
+	return viewport.overlay(rows, "Book info", body[start:end], r.palette())
 }

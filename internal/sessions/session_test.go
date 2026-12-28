@@ -11,7 +11,7 @@ import (
 func TestSaveLoadSessionFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "session.json")
 	session := State{Version: Version, ID: "12121212", BookPath: "/books/one.epub",
-		Section: 1, Anchor: 42, Revealed: 99, Speed: 75,
+		Section: 1, Anchor: 42, Revealed: 99, Speed: 75, PaperMode: true,
 		PaceWords: 120, PaceElapsed: 30 * time.Second, CachePath: path}
 	if err := Save(path, session); err != nil {
 		t.Fatalf("Save: %v", err)

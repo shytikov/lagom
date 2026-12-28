@@ -54,6 +54,7 @@ For navigation, the Vim-style keys **h**, **j**, **k**, and **l** act like **←
 | **t** | Open or close the table of contents |
 | **s** | Open or close the saved sessions list |
 | **i** | Open or close book information |
+| **p** | Toggle paper mode; the choice is saved with the current book |
 | **/**, **Ctrl+F** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |

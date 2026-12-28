@@ -9,10 +9,14 @@ import (
 
 // modalBoxWidth caps a floating window at 58 cells, or the frame width
 // on narrow terminals.
-func (r Model) modalBoxWidth() int { return min(r.frameWidth(), 58) }
+func (r Model) modalBoxWidth() int {
+	return min(r.frameWidth(), 58)
+}
 
 // modalInnerWidth is the content width inside a box's border and padding.
-func modalInnerWidth(width int) int { return max(8, width-4) }
+func modalInnerWidth(width int) int {
+	return max(8, width-4)
+}
 
 // modalBodyRow follows the top border, title, and divider.
 const modalBodyRow = 3
@@ -44,9 +48,9 @@ func (v modalViewport) window(offset int) (start, end int) {
 	return start, min(v.rows, start+v.visible)
 }
 
-func (v modalViewport) overlay(rows []string, name string, body []string) []string {
-	header := boxHeader(name, modalInnerWidth(v.box.width))
-	return overlayBox(rows, renderModalBox(append([]string{header}, body...)), v.box)
+func (v modalViewport) overlay(rows []string, name string, body []string, palette readerPalette) []string {
+	header := boxHeader(name, modalInnerWidth(v.box.width), palette)
+	return overlayBox(rows, renderModalBox(append([]string{header}, body...), palette), v.box)
 }
 
 // rect is a box in frame coordinates (terminal column minus the side
@@ -76,29 +80,29 @@ func scrollModalOffset(offset, delta, bottom int) int {
 
 // boxHeader renders a box title with a close button (✕) right-aligned
 // within inner.
-func boxHeader(titleText string, inner int) string {
-	header := title.Render(titleText)
-	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + accent.Render("✕")
+func boxHeader(titleText string, inner int, palette readerPalette) string {
+	header := palette.title.Render(titleText)
+	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + palette.accent.Render("✕")
 }
 
 // renderModalBox draws body lines in a rounded, bordered box with one
 // cell of horizontal padding.
-func renderModalBox(body []string) []string {
+func renderModalBox(body []string, palette readerPalette) []string {
 	inner := 0
 	for _, row := range body {
 		inner = max(inner, ansi.StringWidth(row))
 	}
 	rule := strings.Repeat("─", inner+2)
-	side := dim.Render("│")
-	lines := []string{dim.Render("╭" + rule + "╮")}
+	side := palette.dim.Render("│")
+	lines := []string{palette.dim.Render("╭" + rule + "╮")}
 	for i, row := range body {
 		padding := strings.Repeat(" ", inner-ansi.StringWidth(row)+1)
 		lines = append(lines, side+" "+row+padding+side)
 		if i == 0 {
-			lines = append(lines, dim.Render("├"+rule+"┤"))
+			lines = append(lines, palette.dim.Render("├"+rule+"┤"))
 		}
 	}
-	return append(lines, dim.Render("╰"+rule+"╯"))
+	return append(lines, palette.dim.Render("╰"+rule+"╯"))
 }
 
 // overlayBox replaces the cells under each box row. If a box edge

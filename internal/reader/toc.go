@@ -99,6 +99,7 @@ func (r *Model) tocClick(x, y int) tea.Cmd {
 
 // overlayTOC renders visible chapters and highlights the current chapter.
 func (r Model) overlayTOC(rows []string) []string {
+	palette := r.palette()
 	viewport := r.tocViewport()
 	start, end := viewport.window(r.tocOffset)
 	inner := modalInnerWidth(viewport.box.width)
@@ -106,10 +107,10 @@ func (r Model) overlayTOC(rows []string) []string {
 	for i, entry := range r.tocEntries[start:end] {
 		label := ansi.Truncate(entry.label, inner-2, "…")
 		if start+i == r.tocSelected {
-			body = append(body, accent.Render("❯ "+label))
+			body = append(body, palette.accent.Render("❯ "+label))
 		} else {
 			body = append(body, "  "+label)
 		}
 	}
-	return viewport.overlay(rows, "Table of contents", body)
+	return viewport.overlay(rows, "Table of contents", body, palette)
 }

@@ -82,14 +82,14 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	if !r.streaming || r.revealed != 0 {
 		t.Fatal("first page should be ready to stream")
 	}
-	if view := ansi.Strip(r.View().Content); !strings.Contains(view, "Reading…") || strings.Contains(view, "These words") {
-		t.Fatal("the response should show a waiting indicator before revealing book text")
+	if view := ansi.Strip(r.View().Content); strings.Contains(view, "Reading…") || strings.Contains(view, "These words") {
+		t.Fatal("the response should not show a placeholder or unrevealed book text")
 	}
 	r = update(streamTickMsg(r.streamID))
 	if r.revealed <= r.pages[0].start() || r.revealed >= r.pages[0].end() {
 		t.Fatal("first tick should reveal part of the page")
 	}
-	if view := ansi.Strip(r.View().Content); !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") || strings.Contains(view, "Reading…") {
+	if !strings.Contains(strings.Join(r.liveTurnRows(), ""), "█") {
 		t.Fatal("the streaming marker should follow the text as soon as the response begins")
 	}
 	r = update(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -259,7 +259,9 @@ func TestPromptShowsSessionLabelWhileStreaming(t *testing.T) {
 
 type midpointRandom struct{}
 
-func (midpointRandom) IntN(n int) int { return n / 2 }
+func (midpointRandom) IntN(n int) int {
+	return n / 2
+}
 
 func TestStreamBurstAdaptsToScriptAndKeepsGraphemesWhole(t *testing.T) {
 	for _, sample := range []struct {
@@ -449,7 +451,7 @@ func TestProgressBarMarksPositionWithMarker(t *testing.T) {
 	}{
 		{10, 0, 0}, {10, 50, 5}, {10, 100, 9}, {10, -5, 0}, {10, 250, 9}, {0, 50, -1},
 	} {
-		got := ansi.Strip(progressBar(step.width, step.percent))
+		got := ansi.Strip(progressBar(step.width, step.percent, Model{}.palette()))
 		if step.width == 0 {
 			if got != "" {
 				t.Fatalf("progressBar(0, %d) = %q, want empty", step.percent, got)

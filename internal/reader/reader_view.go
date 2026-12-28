@@ -23,12 +23,14 @@ const (
 	responseIndent = 2
 )
 
-var spinnerRunes = []rune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~░▒▓█▎▍▌▋▊▉▖▗▘▙▚▛▜▝▞▟▀▁▂▃▄▅▆▇")
-
 var (
-	streamSpinner = [...]string{"◐", "◓", "◑", "◒"}
-	copper        = compat.AdaptiveColor{Light: lipgloss.Color("#944820"), Dark: lipgloss.Color("#EAA478")}
-	accent        = lipgloss.NewStyle().Foreground(copper)
+	spinnerRunes = []rune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~░▒▓█▎▍▌▋▊▉▖▗▘▙▚▛▜▝▞▟▀▁▂▃▄▅▆▇")
+	accent       = lipgloss.NewStyle().Foreground(
+		compat.AdaptiveColor{
+			Light: lipgloss.Color("#944820"),
+			Dark:  lipgloss.Color("#EAA478"),
+		},
+	)
 	// dim is the terminal dim attribute, used for all secondary text:
 	// footers, help, progress bars, and the transcript behind a modal.
 	dim   = lipgloss.NewStyle().Faint(true)
@@ -37,14 +39,20 @@ var (
 
 // fits reports whether the terminal is at least the minimum size for the
 // transcript and composer to be rendered.
-func (r Model) fits() bool { return r.width >= minWidth && r.height >= minHeight }
+func (r Model) fits() bool {
+	return r.width >= minWidth && r.height >= minHeight
+}
 
 // frameWidth is the content width after the side margins.
-func (r Model) frameWidth() int { return r.width - 2*paneMargin }
+func (r Model) frameWidth() int {
+	return r.width - 2*paneMargin
+}
 
 // responseWidth is the text width inside the frame, minus the turn
 // indent and a cell reserved for the streaming cursor.
-func (r Model) responseWidth() int { return r.frameWidth() - responseIndent - 1 }
+func (r Model) responseWidth() int {
+	return r.frameWidth() - responseIndent - 1
+}
 
 // transcriptHeight is the number of rows available for the transcript
 // above the composer.
@@ -79,13 +87,13 @@ func (r Model) View() tea.View {
 	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.sessionOffset >= 0 || r.search.open || r.confirmQuit || r.speedOverlay {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
-		muteRows(rows)
+		muteRows(rows, r.palette().dim)
 	}
 
 	rows = append(rows,
-		progressBar(width, r.readingPercent()),
+		progressBar(width, r.readingPercent(), r.palette()),
 		r.promptRow(width),
-		progressBar(width, r.chapterPercent()),
+		progressBar(width, r.chapterPercent(), r.palette()),
 		r.footer(width),
 	)
 	if r.speedOverlay {
@@ -122,13 +130,14 @@ func (r Model) overlaySpeed(rows []string) []string {
 	marker := trackHeight - 1 - int(position+0.5)
 	barX := r.frameWidth() - 1
 	for y := 0; y < trackHeight; y++ {
-		glyph := accent.Render("│")
+		palette := r.palette()
+		glyph := palette.accent.Render("│")
 		if y == marker {
 			label := fmt.Sprintf("%d tok/s", r.speed)
 			labelStart := max(0, barX-ansi.StringWidth(label)-1)
 			left := ansi.Cut(rows[y], 0, labelStart)
 			left += strings.Repeat(" ", max(0, labelStart-ansi.StringWidth(left)))
-			rows[y] = left + accent.Render(label+" ") + dim.Render("·")
+			rows[y] = left + palette.accent.Render(label+" ") + palette.dim.Render("·")
 		} else {
 			left := ansi.Cut(rows[y], 0, barX)
 			left += strings.Repeat(" ", max(0, barX-ansi.StringWidth(left)))
@@ -146,7 +155,8 @@ func (r Model) promptRow(width int) string {
 	if status == "" {
 		gap = 0
 	}
-	return accent.Render("❯ ") + title.Render(label) + strings.Repeat(" ", gap) + status
+	palette := r.palette()
+	return palette.accent.Render("❯ ") + palette.title.Render(label) + strings.Repeat(" ", gap) + status
 }
 
 func (r Model) promptLabels(width int) (label, status string) {
@@ -156,9 +166,9 @@ func (r Model) promptLabels(width int) (label, status string) {
 	}
 	switch {
 	case r.streaming:
-		status = dim.Render(r.streamingSessionLabel())
+		status = r.palette().dim.Render(r.streamingSessionLabel())
 	default:
-		status = dim.Render(r.sessionLabel())
+		status = r.palette().dim.Render(r.sessionLabel())
 	}
 	available := width - responseIndent
 	if status != "" {
@@ -216,24 +226,25 @@ func (r Model) clickedSessionLabel(x, y int) bool {
 	return x >= end-ansi.StringWidth(r.sessionLabel()) && x < end
 }
 
-func (r Model) spinner() string {
-	return streamSpinner[r.workFrame%len(streamSpinner)]
-}
-
-func renderCursor() string {
-	return accent.Render("█")
+func renderCursor(palette readerPalette) string {
+	return palette.accent.Render("█")
 }
 
 func (r Model) teaView(content string) tea.View {
 	view := tea.NewView(content)
 	view.AltScreen = true
 	view.MouseMode = tea.MouseModeCellMotion
+	if r.paperMode {
+		palette := r.palette()
+		view.ForegroundColor = palette.foreground
+		view.BackgroundColor = palette.background
+	}
 	return view
 }
 
 // muteRows strips existing styling from each row and re-renders it
 // dimmed, so the transcript recedes behind a modal window.
-func muteRows(rows []string) {
+func muteRows(rows []string, dimStyle lipgloss.Style) {
 	etaContinuation := false
 	indent := strings.Repeat(" ", ansi.StringWidth(receiptPrefix))
 	for i, row := range rows {
@@ -252,9 +263,9 @@ func muteRows(rows []string) {
 		} else {
 			etaContinuation = false
 		}
-		style := dim
+		style := dimStyle
 		if italic {
-			style = dim.Italic(true)
+			style = dimStyle.Italic(true)
 		}
 		rows[i] = style.Render(plain)
 	}
@@ -284,12 +295,12 @@ func nonEmpty(values ...string) []string {
 
 // progressBar shows completed progress with a heavy line, remaining
 // progress with a light line, and the current position with a centered dot.
-func progressBar(width, percent int) string {
+func progressBar(width, percent int, palette readerPalette) string {
 	if width <= 0 {
 		return ""
 	}
 	position := min(width-1, max(0, percent*width/100))
-	return accent.Render(strings.Repeat("─", position)) + dim.Render("·") + accent.Render(strings.Repeat("─", width-position-1))
+	return palette.accent.Render(strings.Repeat("─", position)) + palette.dim.Render("·") + palette.accent.Render(strings.Repeat("─", width-position-1))
 }
 
 // footer shows the current chapter on the left and the most useful
@@ -302,7 +313,7 @@ func (r Model) footer(width int) string {
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
-	return dim.Render(status) + strings.Repeat(" ", gap) + dim.Render(controls)
+	return r.palette().dim.Render(status) + strings.Repeat(" ", gap) + r.palette().dim.Render(controls)
 }
 
 const footerIndent = "  "

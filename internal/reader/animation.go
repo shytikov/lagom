@@ -60,7 +60,6 @@ func (r *Model) startStream(revealImmediately bool) tea.Cmd {
 	r.resetSeen()
 	r.revealed = r.seen.start
 	r.streamID++
-	r.workFrame = 0
 	r.labelFrame = 0
 	r.streamTokens = 1
 	r.streamJitter = 0

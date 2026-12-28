@@ -268,7 +268,8 @@ func (r Model) overlaySearch(rows []string) []string {
 			break
 		}
 	}
-	status := accent.Render("[Enter] Find") + " · Esc"
+	palette := r.palette()
+	status := palette.accent.Render("[Enter] Find") + " · Esc"
 	switch {
 	case r.search.cancel != nil:
 		status = "Searching…"
@@ -276,10 +277,10 @@ func (r Model) overlaySearch(rows []string) []string {
 		status = "No matches"
 	}
 	body := []string{
-		boxHeader("Search book", inner),
-		accent.Render("❯ ") + query + renderCursor(),
+		boxHeader("Search book", inner, palette),
+		palette.accent.Render("❯ ") + query + renderCursor(palette),
 		"",
 		status,
 	}
-	return overlayBox(rows, renderModalBox(body), box)
+	return overlayBox(rows, renderModalBox(body, palette), box)
 }

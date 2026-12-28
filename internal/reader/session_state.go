@@ -6,14 +6,14 @@ import (
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-// Session snapshots the book identity, speed, and pace. Once pages have
+// Session snapshots the book identity, speed, theme, and pace. Once pages have
 // been laid out, it also records the current section and byte offsets.
 func (r Model) Session() sessions.State {
 	session := sessions.State{
 		Version: sessions.Version, ID: sessions.ID(r.session.CachePath), BookPath: r.session.BookPath,
 		BookTitle: r.book.Title, BookAuthor: r.book.Author,
 		CachePath: r.session.CachePath,
-		Speed:     r.speed,
+		Speed:     r.speed, PaperMode: r.paperMode,
 		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
 	}
 	if _, ok := r.currentSection(); !ok {

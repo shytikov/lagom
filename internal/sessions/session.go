@@ -21,7 +21,7 @@ const Version = 2
 // shown to the user as the session ID.
 const sessionIDLength = 8
 
-// State records the reading position and playback settings for one book.
+// State records the reading position, playback settings, and appearance for one book.
 // Section-relative byte offsets survive changes in terminal size. A fresh
 // session has Version 0, and archived turns exist only during the current run.
 //
@@ -40,6 +40,7 @@ type State struct {
 	Anchor      int           `json:"anchor"`
 	Revealed    int           `json:"revealed"`
 	Speed       int           `json:"speed"`
+	PaperMode   bool          `json:"paperMode"`
 	PaceWords   int           `json:"paceWords"`
 	PaceElapsed time.Duration `json:"paceElapsed"`
 	SavedAt     time.Time     `json:"savedAt"`

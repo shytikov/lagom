@@ -19,6 +19,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"t", "Open or close table of contents"},
 	{"s", "Open or close saved sessions"},
 	{"i", "Open or close book information"},
+	{"p", "Toggle paper mode"},
 	{"/ or Ctrl+F", "Search the book"},
 	{"n / N", "Next / previous search match"},
 	{"Esc", "Close dialog or return to the live turn"},
@@ -30,7 +31,7 @@ var shortcutLabels = []struct{ keys, action string }{
 
 // helpRows formats the shortcuts for width. Wide panes use a fixed-width
 // key column. Narrow panes wrap each shortcut and its description together.
-func helpRows(width int) []string {
+func helpRows(width int, palette readerPalette) []string {
 	var rows []string
 	for _, shortcut := range shortcutLabels {
 		if width >= 45 {
@@ -40,13 +41,13 @@ func helpRows(width int) []string {
 				if i > 0 {
 					key = strings.Repeat(" ", keyWidth)
 				}
-				rows = append(rows, key+dim.Render(shortcut.action[line.start:line.end]))
+				rows = append(rows, key+palette.dim.Render(shortcut.action[line.start:line.end]))
 			}
 			continue
 		}
 		label := shortcut.keys + "  " + shortcut.action
 		for _, line := range wrapLines(label, width) {
-			rows = append(rows, dim.Render(label[line.start:line.end]))
+			rows = append(rows, palette.dim.Render(label[line.start:line.end]))
 		}
 	}
 	return rows
@@ -57,7 +58,7 @@ func helpRows(width int) []string {
 func (r *Model) prepareHelpRows() []string {
 	width := modalInnerWidth(r.modalBoxWidth())
 	if r.helpRowsCache == nil || r.helpRowsWidth != width {
-		r.helpRowsCache = helpRows(width)
+		r.helpRowsCache = helpRows(width, r.palette())
 		r.helpRowsWidth = width
 	}
 	return r.helpRowsCache
@@ -103,5 +104,5 @@ func (r Model) overlayHelp(rows []string) []string {
 	lines := r.cachedHelpRows()
 	viewport := r.scrollableModal(len(lines))
 	start, end := viewport.window(r.helpOffset)
-	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end])
+	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end], r.palette())
 }

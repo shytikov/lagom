@@ -20,6 +20,18 @@ func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		r.quitSelected = true
 		return nil
 	}
+	if msg.String() == "p" {
+		r.paperMode = !r.paperMode
+		if r.width > 0 && r.height > 0 {
+			r.layoutHistory()
+		}
+		if r.liveCache != nil {
+			r.liveCache.valid = false
+		}
+		r.helpRowsCache = nil
+		r.PersistSession()
+		return nil
+	}
 	if r.infoOffset >= 0 {
 		if msg.String() == "i" {
 			r.infoOffset = -1

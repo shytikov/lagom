@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/epub"
@@ -56,24 +57,25 @@ func (r *Model) anchorStreamView() {
 
 // openingRows renders the book header and any notice about a restored session.
 func (r Model) openingRows() []string {
+	palette := r.palette()
 	var rows []string
 	if r.book.Title != "" {
-		rows = append(rows, accent.Render("◆ ")+title.Render(ansi.Truncate(r.book.Title, r.frameWidth()-responseIndent, "…")))
+		rows = append(rows, palette.accent.Render("◆ ")+palette.title.Render(ansi.Truncate(r.book.Title, r.frameWidth()-responseIndent, "…")))
 	}
 	if r.book.Author != "" {
 		author := ansi.Truncate(r.book.Author, r.frameWidth()-responseIndent, "…")
-		rows = append(rows, strings.Repeat(" ", responseIndent)+dim.Italic(true).Render(author))
+		rows = append(rows, strings.Repeat(" ", responseIndent)+palette.dim.Italic(true).Render(author))
 	}
 	rows = append(rows, "")
 	if !r.restoredAt.IsZero() {
-		rows = append(rows, restoreReceipt(r.session.SavedAt, r.restoredAt, r.frameWidth()))
+		rows = append(rows, restoreReceipt(r.session.SavedAt, r.restoredAt, r.frameWidth(), palette))
 	}
 	return rows
 }
 
 // restoreReceipt uses one row so the notice fits above a full page.
-func restoreReceipt(savedAt, restoredAt time.Time, width int) string {
-	style := dim.Italic(true)
+func restoreReceipt(savedAt, restoredAt time.Time, width int, palette readerPalette) string {
+	style := palette.dim.Italic(true)
 	if savedAt.IsZero() {
 		return style.Render(receiptPrefix + "session restored")
 	}
@@ -117,7 +119,6 @@ type liveTurnState struct {
 	pageAnchor    int
 	revealed      int
 	streaming     bool
-	workFrame     int
 	searchMatch   searchMatch
 }
 
@@ -139,7 +140,7 @@ func (r Model) liveTurnRows() []string {
 	state := liveTurnState{
 		width: r.width, height: r.height, current: r.current,
 		pageAnchor: r.pageAnchor, revealed: r.revealed, streaming: r.streaming,
-		workFrame: r.workFrame, searchMatch: r.search.match,
+		searchMatch: r.search.match,
 	}
 	if r.liveCache != nil && r.liveCache.valid && r.liveCache.state == state {
 		return r.liveCache.rows
@@ -157,6 +158,7 @@ func (r Model) liveTurnRows() []string {
 // the first line beyond the revealed offset and appending the streaming
 // cursor to the last visible line.
 func (r Model) buildLiveTurnRows() []string {
+	palette := r.palette()
 	rows := []string{""}
 
 	current := r.pages[r.current]
@@ -165,40 +167,36 @@ func (r Model) buildLiveTurnRows() []string {
 		if r.revealed < line.start {
 			break
 		}
-		if i == 0 && r.streaming && r.revealed == current.start() {
-			rows = append(rows, accent.Render(r.spinner()+" ")+dim.Italic(true).Render("Reading…"))
-			continue
-		}
 		end := min(line.end, r.revealed)
 		match := r.search.match
 		var content string
 		if from, to := max(line.start, match.start), min(end, match.end); match.section == current.section && from < to {
-			content = renderBookText(section.Text[line.start:from], line.start, section.Headings) +
-				accent.Reverse(true).Render(section.Text[from:to]) +
-				renderBookText(section.Text[to:end], to, section.Headings)
+			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, palette.title) +
+				palette.accent.Reverse(true).Render(section.Text[from:to]) +
+				renderBookText(section.Text[to:end], to, section.Headings, palette.title)
 		} else {
-			content = renderBookText(section.Text[line.start:end], line.start, section.Headings)
+			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, palette.title)
 		}
 		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
 		if r.streaming && lastVisible {
-			content += renderCursor()
+			content += renderCursor(palette)
 		}
-		rows = append(rows, turnPrefix(i)+content)
+		rows = append(rows, turnPrefix(i, palette)+content)
 	}
 	return rows
 }
 
 // turnPrefix marks the first row of a turn and indents continuations.
-func turnPrefix(i int) string {
+func turnPrefix(i int, palette readerPalette) string {
 	if i == 0 {
-		return accent.Render("●") + " "
+		return palette.accent.Render("●") + " "
 	}
 	return strings.Repeat(" ", responseIndent)
 }
 
 // renderBookText styles heading portions of text, whose byte offsets are
 // relative to the section start given by offset.
-func renderBookText(text string, offset int, headings []epub.Heading) string {
+func renderBookText(text string, offset int, headings []epub.Heading, titleStyle lipgloss.Style) string {
 	// Heading spans use section offsets; a line may contain only part of one.
 	index := sort.Search(len(headings), func(i int) bool { return headings[i].End > offset })
 	end := offset + len(text)
@@ -214,7 +212,7 @@ func renderBookText(text string, offset int, headings []epub.Heading) string {
 		from := max(0, heading.Start-offset)
 		to := min(len(text), heading.End-offset)
 		result.WriteString(text[cursor:from])
-		result.WriteString(title.Render(text[from:to]))
+		result.WriteString(titleStyle.Render(text[from:to]))
 		cursor = to
 	}
 	result.WriteString(text[cursor:])
@@ -222,16 +220,16 @@ func renderBookText(text string, offset int, headings []epub.Heading) string {
 }
 
 // appendArchivedTurn wraps a completed turn and records its first text row.
-func appendArchivedTurn(rows []string, turn *readingTurn, width int) []string {
+func appendArchivedTurn(rows []string, turn *readingTurn, width int, palette readerPalette) []string {
 	text := strings.TrimRight(turn.text, "\n ")
 	turn.firstRow = -1
 	if text != "" {
 		rows = append(rows, "")
 		turn.firstRow = len(rows)
-		prefix := turnPrefix(0)
+		linePrefix := turnPrefix(0, palette)
 		for line := range wrappedLines(text, width-responseIndent) {
-			rows = append(rows, prefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings))
-			prefix = turnPrefix(1)
+			rows = append(rows, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.title))
+			linePrefix = turnPrefix(1, palette)
 		}
 	}
 	return append(rows, "")
@@ -239,7 +237,7 @@ func appendArchivedTurn(rows []string, turn *readingTurn, width int) []string {
 
 // appendTurnETA appends the "finish in ~…" receipt for a turn when
 // an ETA was projected. Turns without one get no receipt.
-func appendTurnETA(rows []string, turn readingTurn, width int) []string {
+func appendTurnETA(rows []string, turn readingTurn, width int, palette readerPalette) []string {
 	if turn.finishIn <= 0 {
 		return rows
 	}
@@ -248,7 +246,7 @@ func appendTurnETA(rows []string, turn readingTurn, width int) []string {
 	prefix := receiptPrefix
 	padding := strings.Repeat(" ", indent)
 	for line := range wrappedLines(summary, width-indent) {
-		rows = append(rows, dim.Italic(true).Render(prefix+summary[line.start:line.end]))
+		rows = append(rows, palette.dim.Italic(true).Render(prefix+summary[line.start:line.end]))
 		prefix = padding
 	}
 	return rows

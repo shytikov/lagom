@@ -39,13 +39,14 @@ func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	model, _ = model.Update(textKey("p"))
 	r := model.(Model)
-	if r.current != 2 {
-		t.Fatalf("expected to be on page 2, got %d", r.current)
+	if r.current != 2 || !r.paperMode {
+		t.Fatalf("expected page 2 in paper mode, got page %d with paper mode %t", r.current, r.paperMode)
 	}
 	r.finishStream()
 	session := r.Session()
-	if session.Version != sessions.Version || session.Section != 0 || session.Anchor != r.pages[2].start() {
+	if session.Version != sessions.Version || session.Section != 0 || session.Anchor != r.pages[2].start() || !session.PaperMode {
 		t.Fatalf("snapshot should record page 2's anchor, got %+v", session)
 	}
 
@@ -56,8 +57,8 @@ func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 		page.start() > session.Anchor || page.end() < session.Anchor {
 		t.Fatalf("replayed page should contain the saved position, got page %d at offset %d", got.current, got.pageAnchor)
 	}
-	if cmd == nil || !got.streaming || got.revealed != page.start() || got.speed != session.Speed {
-		t.Fatalf("restored page should stream from its first line at %d tok/s, got offset %d and speed %d", session.Speed, got.revealed, got.speed)
+	if cmd == nil || !got.streaming || got.revealed != page.start() || got.speed != session.Speed || !got.paperMode {
+		t.Fatalf("restored page should stream from its first line at %d tok/s in paper mode, got offset %d, speed %d, paper mode %t", session.Speed, got.revealed, got.speed, got.paperMode)
 	}
 }
 
@@ -104,11 +105,11 @@ func TestRestoreReceiptUsesLocalCalendarDays(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			savedAt := restoredAt.Add(-test.age).UTC()
-			got := ansi.Strip(restoreReceipt(savedAt, restoredAt, 80))
+			got := ansi.Strip(restoreReceipt(savedAt, restoredAt, 80, Model{}.palette()))
 			if want := receiptPrefix + "session restored from " + test.want; got != want {
 				t.Fatalf("restore receipt = %q, want %q", got, want)
 			}
-			narrow := ansi.Strip(restoreReceipt(savedAt, restoredAt, minWidth-2*paneMargin))
+			narrow := ansi.Strip(restoreReceipt(savedAt, restoredAt, minWidth-2*paneMargin, Model{}.palette()))
 			if ansi.StringWidth(narrow) > minWidth-2*paneMargin {
 				t.Fatalf("restore receipt exceeds the narrow frame: %q", narrow)
 			}

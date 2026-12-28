@@ -58,8 +58,9 @@ func (r *Model) layoutHistory() {
 // archiveTurnRows appends the turn and records where its text starts.
 func (r *Model) archiveTurnRows(turn *readingTurn) {
 	width := r.frameWidth()
-	r.historyLines = appendArchivedTurn(r.historyLines, turn, width)
-	r.historyLines = appendTurnETA(r.historyLines, *turn, width)
+	palette := r.palette()
+	r.historyLines = appendArchivedTurn(r.historyLines, turn, width, palette)
+	r.historyLines = appendTurnETA(r.historyLines, *turn, width, palette)
 }
 
 // reviewAdjacentPage scrolls to the most recent archived copy of the

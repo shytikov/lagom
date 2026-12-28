@@ -34,7 +34,6 @@ type Model struct {
 	revealed        int // Byte offset in the current section.
 	streaming       bool
 	streamID        int // Identifies the response each pending tick belongs to.
-	workFrame       int
 	labelFrame      int
 	streamStartedAt time.Time
 	streamDuration  time.Duration
@@ -64,6 +63,7 @@ type Model struct {
 	sessionError    string
 	speedOverlay    bool
 	speedOverlayID  uint64
+	paperMode       bool
 	helpRowsWidth   int
 	helpRowsCache   []string
 	confirmQuit     bool // Quit confirmation dialog is open.
@@ -122,6 +122,7 @@ func New(book epub.Book, session sessions.State, speed int) Model {
 		helpOffset:    -1,
 		tocOffset:     -1,
 		sessionOffset: -1,
+		paperMode:     session.PaperMode,
 		session:       session,
 		sectionStarts: sectionStarts,
 		sectionWords:  sectionWords,
@@ -129,7 +130,9 @@ func New(book epub.Book, session sessions.State, speed int) Model {
 	}
 }
 
-func (Model) Init() tea.Cmd { return nil }
+func (Model) Init() tea.Cmd {
+	return nil
+}
 
 // Update dispatches messages. Resize events after the first pagination
 // are debounced: each WindowSizeMsg bumps resizeID and schedules a tick,
@@ -162,6 +165,9 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return r, tick(80*time.Millisecond, resizeDebounceMsg{id: r.resizeID, size: msg})
 		}
 		cmd := r.applyResize(msg.Width, msg.Height)
+		if r.paperMode {
+			r.PersistSession()
+		}
 		return r, cmd
 	case resizeDebounceMsg:
 		if msg.id == r.resizeID {
@@ -170,7 +176,6 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case streamTickMsg:
 		if int(msg) == r.streamID && r.streaming {
-			r.workFrame++
 			cmd := r.advanceStream()
 			return r, cmd
 		}
