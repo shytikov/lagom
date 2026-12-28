@@ -12,7 +12,7 @@ import (
 	"github.com/shytikov/lagom/internal/epub"
 )
 
-const receiptPrefix = "  ⎿  "
+const receiptPrefix = "  ⎿ "
 
 // appendTranscript splices the cached history rows and the live turn
 // rows and shows the window selected by transcriptWindow.

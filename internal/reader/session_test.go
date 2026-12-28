@@ -74,7 +74,7 @@ func TestRestoredSessionShowsSavedTime(t *testing.T) {
 	if r := model.(Model); r.streaming || r.revealed != r.pages[r.current].end() {
 		t.Fatal("restoring in instant mode should reveal the whole saved page immediately")
 	}
-	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "⎿  session restored from 2020-12-25 16:45") {
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "⎿ session restored from 2020-12-25 16:45") {
 		t.Fatalf("restored session should show the original save time, got %q", view)
 	}
 
