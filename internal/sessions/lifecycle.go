@@ -46,7 +46,7 @@ func ForBook(bookPath string) State {
 
 // CreateOnOpen creates a fresh session or fills missing book metadata on an
 // existing one without changing its saved reading position.
-func (session State) CreateOnOpen(speed int, title, author string) (State, error) {
+func (session State) CreateOnOpen(speed int, bookLabel string) (State, error) {
 	if session.CachePath == "" {
 		return session, nil
 	}
@@ -58,10 +58,10 @@ func (session State) CreateOnOpen(speed int, title, author string) (State, error
 		session.Speed = speed
 		session.SavedAt = time.Now()
 	}
-	if !fresh && session.BookTitle == title && session.BookAuthor == author {
+	if !fresh && session.BookLabel == bookLabel {
 		return session, nil
 	}
-	session.BookTitle, session.BookAuthor = title, author
+	session.BookLabel = bookLabel
 	if err := Save(session.CachePath, session); err != nil {
 		return session, err
 	}

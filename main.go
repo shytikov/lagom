@@ -149,7 +149,7 @@ func (options cliOptions) prepareBook(stderr io.Writer) (preparedBook, int) {
 	if speed < reader.MinSpeed || speed > reader.MaxSpeed {
 		speed = reader.InstantSpeed
 	}
-	session, err = session.CreateOnOpen(speed, book.Title, book.Author)
+	session, err = session.CreateOnOpen(speed, book.Label())
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
 		return preparedBook{}, 1

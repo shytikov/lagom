@@ -11,7 +11,7 @@ import (
 func (m Model) Session() sessions.State {
 	session := sessions.State{
 		Version: sessions.Version, ID: m.session.SessionID(), BookPath: m.session.BookPath,
-		BookTitle: m.book.Title, BookAuthor: m.book.Author,
+		BookLabel: m.book.Label(),
 		CachePath: m.session.CachePath,
 		Speed:     m.speed, PaperMode: m.paperMode,
 		PaceWords: m.pace.words, PaceElapsed: m.pace.elapsed, SavedAt: time.Now(),

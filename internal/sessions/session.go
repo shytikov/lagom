@@ -36,8 +36,7 @@ type State struct {
 	Version     int           `json:"version"`
 	ID          string        `json:"id"`
 	BookPath    string        `json:"bookPath"`
-	BookTitle   string        `json:"bookTitle"`
-	BookAuthor  string        `json:"bookAuthor"`
+	BookLabel   string        `json:"bookLabel"`
 	Section     int           `json:"section"`
 	Anchor      int           `json:"anchor"`
 	Revealed    int           `json:"revealed"`
@@ -57,17 +56,16 @@ func (s State) SessionID() string {
 	return ID(s.CachePath)
 }
 
-// DisplayName returns the saved book title and author, falling back to the
-// source filename when no title is available.
+// DisplayName returns the saved book label, falling back to the source filename.
 func (s State) DisplayName() string {
-	name := s.BookTitle
-	if name == "" {
-		name = filepath.Base(s.BookPath)
-		if name == "." || name == "" {
-			name = "Unknown book"
-		}
+	if s.BookLabel != "" {
+		return s.BookLabel
 	}
-	return (publication.Contents{Title: name, Author: s.BookAuthor}).Label()
+	name := filepath.Base(s.BookPath)
+	if name == "." || name == "" {
+		name = "Unknown book"
+	}
+	return (publication.Contents{Title: name}).Label()
 }
 
 // Path returns the cache file for the book at path, keyed by its contents.
@@ -276,9 +274,19 @@ func Load(path string) (State, bool) {
 	if err != nil {
 		return State{}, false
 	}
-	var session State
-	if err := json.Unmarshal(data, &session); err != nil || session.Version != Version {
+	var stored struct {
+		State
+		BookTitle  string `json:"bookTitle"`
+		BookAuthor string `json:"bookAuthor"`
+	}
+	if err := json.Unmarshal(data, &stored); err != nil || stored.Version != Version {
 		return State{}, false
+	}
+	session := stored.State
+	if session.BookLabel == "" && (stored.BookTitle != "" || stored.BookAuthor != "") {
+		session.BookLabel = (publication.Contents{
+			Title: stored.BookTitle, Author: stored.BookAuthor,
+		}).Label()
 	}
 	session.CachePath = path
 	return session, true
