@@ -46,7 +46,9 @@ func randomizedStreamInterval(tokens, speed, jitterChange int, rng randomSource)
 
 type midpointStreamRandom struct{}
 
-func (midpointStreamRandom) IntN(n int) int { return n / 2 }
+func (midpointStreamRandom) IntN(n int) int {
+	return n / 2
+}
 
 // estimatedStreamDuration approximates a page's stream time from its
 // simulated token count and rate, including the initial response delay.

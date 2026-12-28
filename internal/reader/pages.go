@@ -42,8 +42,13 @@ const pageWordTarget = 155
 
 // start and end are the byte offsets of the first and last line's text
 // within the page's section.
-func (page page) start() int { return page.lines[0].start }
-func (page page) end() int   { return page.lines[len(page.lines)-1].end }
+func (page page) start() int {
+	return page.lines[0].start
+}
+
+func (page page) end() int {
+	return page.lines[len(page.lines)-1].end
+}
 
 // paginate reuses paragraph wrapping for a known width and packs pages
 // for the current height. Long paragraphs may need wrapping at sentence breaks.
