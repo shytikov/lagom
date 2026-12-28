@@ -8,56 +8,56 @@ import (
 )
 
 // confirmQuitKey handles focus and activation in the quit dialog.
-func (r *Model) confirmQuitKey(msg tea.KeyPressMsg) tea.Cmd {
+func (m *Model) confirmQuitKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isQuitKey(msg) {
 		return tea.Quit
 	}
 	switch msg.Code {
 	case tea.KeyTab:
-		if r.fits() {
-			r.quitSelected = !r.quitSelected
+		if m.fits() {
+			m.quitSelected = !m.quitSelected
 		}
 	case tea.KeyEnter:
-		if r.fits() && r.quitSelected {
+		if m.fits() && m.quitSelected {
 			return tea.Quit
 		}
-		r.confirmQuit = false
+		m.confirmQuit = false
 	case tea.KeyEscape:
-		r.confirmQuit = false
+		m.confirmQuit = false
 	}
 	return nil
 }
 
 // quitBoxWidth fits the longer dialog line, including border and padding,
 // or the frame width on narrow terminals.
-func (r Model) quitBoxWidth() int {
+func (m Model) quitBoxWidth() int {
 	contentWidth := max(
 		ansi.StringWidth("Stop reading and exit?"),
 		ansi.StringWidth("[q] Quit")+6+ansi.StringWidth("[Esc] Stay"),
 	)
-	return min(r.frameWidth(), contentWidth+4)
+	return min(m.frameWidth(), contentWidth+4)
 }
 
 // quitBoxRect is the dialog position and size in frame coordinates.
-func (r Model) quitBoxRect() rect {
-	return r.modalRect(r.quitBoxWidth(), min(modalBodyRow+4, r.transcriptHeight()+composerGap))
+func (m Model) quitBoxRect() rect {
+	return m.modalRect(m.quitBoxWidth(), min(modalBodyRow+4, m.transcriptHeight()+composerGap))
 }
 
 // quitBox renders the confirmation window: a rounded, bordered box with
 // a title, a close button (✕), the question, and Quit / Stay buttons.
-func (r Model) quitBox() []string {
-	palette := r.palette()
-	inner := modalInnerWidth(r.quitBoxWidth())
+func (m Model) quitBox() []string {
+	palette := m.palette()
+	inner := modalInnerWidth(m.quitBoxWidth())
 	gap := min(6, inner-len("[q] Quit")-len("[Esc] Stay"))
 	body := []string{
 		boxHeader("Quit", inner, palette),
 		ansi.Truncate("Stop reading and exit?", inner, "…"),
 	}
-	if r.quitBoxRect().height == modalBodyRow+4 {
+	if m.quitBoxRect().height == modalBodyRow+4 {
 		body = append(body, "")
 	}
 	quit, stay := "[q] Quit", "[Esc] Stay"
-	if r.quitSelected {
+	if m.quitSelected {
 		quit = palette.accent.Render(quit)
 	} else {
 		stay = palette.accent.Render(stay)
@@ -67,17 +67,17 @@ func (r Model) quitBox() []string {
 }
 
 // overlayQuit splices the confirmation dialog over the transcript rows.
-func (r Model) overlayQuit(rows []string) []string {
-	return overlayBox(rows, r.quitBox(), r.quitBoxRect())
+func (m Model) overlayQuit(rows []string) []string {
+	return overlayBox(rows, m.quitBox(), m.quitBoxRect())
 }
 
 // quitClick reports whether the click confirms quitting. Only the
 // Quit button confirms; any other click dismisses the dialog.
-func (r *Model) quitClick(x, y int) bool {
-	box := r.quitBoxRect()
+func (m *Model) quitClick(x, y int) bool {
+	box := m.quitBoxRect()
 	if y == box.y+box.height-2 && x >= box.x+2 && x < box.x+2+len("[q] Quit") {
 		return true
 	}
-	r.confirmQuit = false
+	m.confirmQuit = false
 	return false
 }

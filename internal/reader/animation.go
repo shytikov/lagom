@@ -52,89 +52,89 @@ type randomSource interface {
 // startStream begins revealing the current page: it resets the revealed
 // offset to the page start and schedules the first tick after a short
 // delay. In instant mode the whole page is revealed at once instead.
-func (r *Model) startStream(revealImmediately bool) tea.Cmd {
-	if r.current < 0 || r.current >= len(r.pages) {
-		r.streaming = false
+func (m *Model) startStream(revealImmediately bool) tea.Cmd {
+	if m.current < 0 || m.current >= len(m.pages) {
+		m.streaming = false
 		return nil
 	}
-	r.resetSeen()
-	r.revealed = r.seen.start
-	r.streamID++
-	r.labelFrame = 0
-	r.streamTokens = 1
-	r.streamJitter = 0
-	if revealImmediately || r.speed == InstantSpeed {
-		r.finishStream()
-		r.anchorStreamView()
+	m.resetSeen()
+	m.revealed = m.seen.start
+	m.streamID++
+	m.labelFrame = 0
+	m.streamTokens = 1
+	m.streamJitter = 0
+	if revealImmediately || m.speed == InstantSpeed {
+		m.finishStream()
+		m.anchorStreamView()
 		return nil
 	}
-	r.revealedAt = time.Time{}
-	r.streaming = true
-	r.streamStartedAt = time.Now()
-	r.planStreamBurst()
-	current := r.pages[r.current]
-	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
-	r.streamDuration = estimatedStreamDuration(text, r.speed, r.burstTokens)
-	r.anchorStreamView()
-	return tea.Batch(r.streamTick(responseDelay), r.labelTick(labelSpinDelay))
+	m.revealedAt = time.Time{}
+	m.streaming = true
+	m.streamStartedAt = time.Now()
+	m.planStreamBurst()
+	current := m.pages[m.current]
+	text := m.book.Sections[current.section].Text[m.revealed:current.end()]
+	m.streamDuration = estimatedStreamDuration(text, m.speed, m.burstTokens)
+	m.anchorStreamView()
+	return tea.Batch(m.streamTick(responseDelay), m.labelTick(labelSpinDelay))
 }
 
 // streamTick schedules a tick for the current stream ID. The ID is
 // captured now so a later stream does not adopt this tick.
-func (r *Model) streamTick(delay time.Duration) tea.Cmd {
-	return tick(delay, streamTickMsg(r.streamID))
+func (m *Model) streamTick(delay time.Duration) tea.Cmd {
+	return tick(delay, streamTickMsg(m.streamID))
 }
 
-func (r *Model) labelTick(delay time.Duration) tea.Cmd {
-	return tick(delay, labelTickMsg(r.streamID))
+func (m *Model) labelTick(delay time.Duration) tea.Cmd {
+	return tick(delay, labelTickMsg(m.streamID))
 }
 
 // advanceStream reveals the bytes planned by the previous planStreamBurst
 // and schedules the next burst. Finishing the page ends the stream.
-func (r *Model) advanceStream() tea.Cmd {
-	current := r.pages[r.current]
-	r.revealed += r.burstBytes
-	if r.revealed >= current.end() {
-		r.finishStream()
+func (m *Model) advanceStream() tea.Cmd {
+	current := m.pages[m.current]
+	m.revealed += m.burstBytes
+	if m.revealed >= current.end() {
+		m.finishStream()
 		return nil
 	}
-	nextJitter := r.rng.IntN(2*maxStreamJitter+1) - maxStreamJitter
-	delay := randomizedStreamInterval(r.burstTokens, r.speed, nextJitter-r.streamJitter, r.rng)
-	r.streamJitter = nextJitter
-	r.streamTokens = nextStreamTokens(r.speed, r.rng)
-	r.planStreamBurst()
-	return r.streamTick(delay)
+	nextJitter := m.rng.IntN(2*maxStreamJitter+1) - maxStreamJitter
+	delay := randomizedStreamInterval(m.burstTokens, m.speed, nextJitter-m.streamJitter, m.rng)
+	m.streamJitter = nextJitter
+	m.streamTokens = nextStreamTokens(m.speed, m.rng)
+	m.planStreamBurst()
+	return m.streamTick(delay)
 }
 
 // planStreamBurst computes the next burst (bytes and token count) from
 // the text between the revealed offset and the page end.
-func (r *Model) planStreamBurst() {
-	if r.current < 0 || r.current >= len(r.pages) {
-		r.burstBytes, r.burstTokens = 0, 0
+func (m *Model) planStreamBurst() {
+	if m.current < 0 || m.current >= len(m.pages) {
+		m.burstBytes, m.burstTokens = 0, 0
 		return
 	}
-	current := r.pages[r.current]
-	text := r.book.Sections[current.section].Text[r.revealed:current.end()]
-	r.burstBytes, r.burstTokens = streamBurst(text, r.streamTokens, r.rng)
+	current := m.pages[m.current]
+	text := m.book.Sections[current.section].Text[m.revealed:current.end()]
+	m.burstBytes, m.burstTokens = streamBurst(text, m.streamTokens, m.rng)
 }
 
 // finishStream reveals the whole current page and stops ticking,
 // stamping revealedAt so pace measures reading, not streaming.
-func (r *Model) finishStream() {
-	if r.current >= 0 && r.current < len(r.pages) {
-		r.revealed = r.pages[r.current].end()
-		r.revealedAt = time.Now()
+func (m *Model) finishStream() {
+	if m.current >= 0 && m.current < len(m.pages) {
+		m.revealed = m.pages[m.current].end()
+		m.revealedAt = time.Now()
 	}
-	r.streaming = false
+	m.streaming = false
 }
 
 // changeSpeed moves to the next preset in the given direction, clamping
 // at the ends. It attempts to save the new rate for the next launch.
-func (r *Model) changeSpeed(direction int) tea.Cmd {
-	if r.speed == InstantSpeed {
+func (m *Model) changeSpeed(direction int) tea.Cmd {
+	if m.speed == InstantSpeed {
 		return nil
 	}
-	index, exact := slices.BinarySearch(streamSpeeds[:], r.speed)
+	index, exact := slices.BinarySearch(streamSpeeds[:], m.speed)
 	if exact {
 		index += direction
 	} else if direction < 0 {
@@ -142,16 +142,16 @@ func (r *Model) changeSpeed(direction int) tea.Cmd {
 		index--
 	}
 	speed := streamSpeeds[min(len(streamSpeeds)-1, max(0, index))]
-	return r.setSpeed(speed)
+	return m.setSpeed(speed)
 }
 
 // setSpeed selects a streaming rate, persists it, and shows the speed overlay.
-func (r *Model) setSpeed(speed int) tea.Cmd {
-	if r.speed != speed {
-		r.speed = speed
-		r.PersistSession()
+func (m *Model) setSpeed(speed int) tea.Cmd {
+	if m.speed != speed {
+		m.speed = speed
+		m.PersistSession()
 	}
-	r.speedOverlay = true
-	r.speedOverlayID++
-	return tick(speedOverlayTTL, speedOverlayMsg(r.speedOverlayID))
+	m.speedOverlay = true
+	m.speedOverlayID++
+	return tick(speedOverlayTTL, speedOverlayMsg(m.speedOverlayID))
 }

@@ -139,17 +139,17 @@ func (Model) Init() tea.Cmd {
 // and only the tick matching the latest ID applies the pending size, so
 // rapid drags do not reflow repeatedly. The first size applies at once
 // because pagination does not exist yet.
-func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case sessionOpenedMsg:
 		if msg.err != nil {
-			r.sessionError = msg.err.Error()
-			return r, nil
+			m.sessionError = msg.err.Error()
+			return m, nil
 		}
 		if msg.session.BookPath != "" {
 			if currentPath, err := sessions.Path(msg.session.BookPath); err != nil || currentPath != msg.session.CachePath {
-				r.sessionError = "book has changed since this session was saved"
-				return r, nil
+				m.sessionError = "book has changed since this session was saved"
+				return m, nil
 			}
 		}
 		sessions.RememberBook(msg.session.BookPath)
@@ -157,102 +157,102 @@ func (r Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// out-of-range value to instant mode, preserving a saved
 		// instant (0) speed instead of falling back to the current one.
 		next := New(msg.book, msg.session, msg.session.Speed)
-		cmd := next.applyResize(r.width, r.height)
+		cmd := next.applyResize(m.width, m.height)
 		return next, cmd
 	case tea.WindowSizeMsg:
-		if len(r.pages) > 0 {
-			r.resizeID++
-			return r, tick(80*time.Millisecond, resizeDebounceMsg{id: r.resizeID, size: msg})
+		if len(m.pages) > 0 {
+			m.resizeID++
+			return m, tick(80*time.Millisecond, resizeDebounceMsg{id: m.resizeID, size: msg})
 		}
-		cmd := r.applyResize(msg.Width, msg.Height)
-		if r.paperMode {
-			r.PersistSession()
+		cmd := m.applyResize(msg.Width, msg.Height)
+		if m.paperMode {
+			m.PersistSession()
 		}
-		return r, cmd
+		return m, cmd
 	case resizeDebounceMsg:
-		if msg.id == r.resizeID {
-			cmd := r.applyResize(msg.size.Width, msg.size.Height)
-			return r, cmd
+		if msg.id == m.resizeID {
+			cmd := m.applyResize(msg.size.Width, msg.size.Height)
+			return m, cmd
 		}
 	case streamTickMsg:
-		if int(msg) == r.streamID && r.streaming {
-			cmd := r.advanceStream()
-			return r, cmd
+		if int(msg) == m.streamID && m.streaming {
+			cmd := m.advanceStream()
+			return m, cmd
 		}
 	case labelTickMsg:
-		if int(msg) == r.streamID && r.streaming {
-			r.labelFrame++
-			return r, r.labelTick(labelSpinDelay)
+		if int(msg) == m.streamID && m.streaming {
+			m.labelFrame++
+			return m, m.labelTick(labelSpinDelay)
 		}
 	case speedOverlayMsg:
-		if uint64(msg) == r.speedOverlayID && r.speedOverlay {
-			r.speedOverlay = false
+		if uint64(msg) == m.speedOverlayID && m.speedOverlay {
+			m.speedOverlay = false
 		}
 	case searchResultMsg:
-		r.applySearchResult(msg)
+		m.applySearchResult(msg)
 	case tea.PasteMsg:
-		if r.search.open {
-			r.appendSearch(msg.Content)
+		if m.search.open {
+			m.appendSearch(msg.Content)
 		}
 	case tea.MouseClickMsg:
-		return r, r.mouseClick(msg)
+		return m, m.mouseClick(msg)
 	case tea.MouseWheelMsg:
-		r.mouseWheel(msg)
+		m.mouseWheel(msg)
 	case tea.KeyPressMsg:
-		cmd := r.handleKey(msg)
-		return r, cmd
+		cmd := m.handleKey(msg)
+		return m, cmd
 	}
-	return r, nil
+	return m, nil
 }
 
-func (r *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
-	if !r.fits() || msg.Button != tea.MouseLeft {
+func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
+	if !m.fits() || msg.Button != tea.MouseLeft {
 		return nil
 	}
 	x := msg.X - paneMargin
-	if r.confirmQuit {
-		if r.quitClick(x, msg.Y) {
+	if m.confirmQuit {
+		if m.quitClick(x, msg.Y) {
 			return tea.Quit
 		}
 		return nil
 	}
-	if r.search.open {
-		if r.searchBoxRect().dismissesOnClick(x, msg.Y) {
-			r.closeSearch()
+	if m.search.open {
+		if m.searchBoxRect().dismissesOnClick(x, msg.Y) {
+			m.closeSearch()
 		}
 		return nil
 	}
-	if r.sessionOffset >= 0 {
-		return r.sessionClick(x, msg.Y)
+	if m.sessionOffset >= 0 {
+		return m.sessionClick(x, msg.Y)
 	}
-	if r.tocOffset >= 0 {
-		return r.tocClick(x, msg.Y)
+	if m.tocOffset >= 0 {
+		return m.tocClick(x, msg.Y)
 	}
-	if r.helpOffset >= 0 {
-		r.helpClick(x, msg.Y)
+	if m.helpOffset >= 0 {
+		m.helpClick(x, msg.Y)
 		return nil
 	}
-	if r.infoOffset >= 0 {
-		_, viewport := r.bookInfoLayout()
+	if m.infoOffset >= 0 {
+		_, viewport := m.bookInfoLayout()
 		if viewport.box.dismissesOnClick(x, msg.Y) {
-			r.infoOffset = -1
+			m.infoOffset = -1
 		}
 		return nil
 	}
-	if r.clickedBookTitle(msg.X, msg.Y) {
-		r.openBookInfo()
+	if m.clickedBookTitle(msg.X, msg.Y) {
+		m.openBookInfo()
 	}
-	if r.clickedFooterChapter(msg.X, msg.Y) {
-		r.openTOC()
+	if m.clickedFooterChapter(msg.X, msg.Y) {
+		m.openTOC()
 	}
-	if r.clickedSessionLabel(msg.X, msg.Y) {
-		r.openSessions()
+	if m.clickedSessionLabel(msg.X, msg.Y) {
+		m.openSessions()
 	}
 	return nil
 }
 
-func (r *Model) mouseWheel(msg tea.MouseWheelMsg) {
-	if r.confirmQuit || r.search.open || !r.fits() {
+func (m *Model) mouseWheel(msg tea.MouseWheelMsg) {
+	if m.confirmQuit || m.search.open || !m.fits() {
 		return
 	}
 	delta := 3
@@ -264,62 +264,62 @@ func (r *Model) mouseWheel(msg tea.MouseWheelMsg) {
 		return
 	}
 	switch {
-	case r.sessionOffset >= 0:
-		r.scrollSessions(delta)
-	case r.infoOffset >= 0:
-		r.scrollBookInfo(delta)
-	case r.tocOffset >= 0:
-		r.scrollTOC(delta)
-	case r.helpOffset >= 0:
-		r.scrollHelp(delta)
+	case m.sessionOffset >= 0:
+		m.scrollSessions(delta)
+	case m.infoOffset >= 0:
+		m.scrollBookInfo(delta)
+	case m.tocOffset >= 0:
+		m.scrollTOC(delta)
+	case m.helpOffset >= 0:
+		m.scrollHelp(delta)
 	default:
-		r.scrollHistory(delta)
+		m.scrollHistory(delta)
 	}
 }
 
 // applyResize resizes and restores the scroll positions of open panels.
 // It rewraps history when the width changes or the terminal becomes
 // large enough to render the reader again.
-func (r *Model) applyResize(width, height int) tea.Cmd {
-	oldWidth := r.width
-	wasFit := r.fits()
-	cmd := r.resize(width, height)
-	if !r.fits() {
+func (m *Model) applyResize(width, height int) tea.Cmd {
+	oldWidth := m.width
+	wasFit := m.fits()
+	cmd := m.resize(width, height)
+	if !m.fits() {
 		// The compact view only exposes quit controls.
-		r.closeSearch()
-		r.infoOffset = -1
-		r.sessionOffset = -1
+		m.closeSearch()
+		m.infoOffset = -1
+		m.sessionOffset = -1
 	}
-	if r.fits() && (!wasFit || oldWidth != r.width) {
+	if m.fits() && (!wasFit || oldWidth != m.width) {
 		// Keep a turn selected by the arrow keys aligned after rewrapping.
 		pinned := -1
-		if r.historyTop >= 0 {
-			for i, turn := range r.history {
-				if turn.firstRow == r.historyTop {
+		if m.historyTop >= 0 {
+			for i, turn := range m.history {
+				if turn.firstRow == m.historyTop {
 					pinned = i
 					break
 				}
 			}
 		}
-		r.layoutHistory()
+		m.layoutHistory()
 		if pinned >= 0 {
-			r.historyTop = r.history[pinned].firstRow
+			m.historyTop = m.history[pinned].firstRow
 		}
-		if r.streamTopValid {
-			r.anchorStreamView()
+		if m.streamTopValid {
+			m.anchorStreamView()
 		}
 	}
-	if r.fits() && r.historyTop >= 0 {
-		r.historyTop, _ = r.historyWindow(len(r.historyLines) + len(r.liveTurnRows()))
+	if m.fits() && m.historyTop >= 0 {
+		m.historyTop, _ = m.historyWindow(len(m.historyLines) + len(m.liveTurnRows()))
 	}
-	if r.infoOffset >= 0 {
-		r.scrollBookInfo(0)
+	if m.infoOffset >= 0 {
+		m.scrollBookInfo(0)
 	}
-	if r.helpOffset >= 0 {
-		r.scrollHelp(0)
+	if m.helpOffset >= 0 {
+		m.scrollHelp(0)
 	}
-	if r.tocOffset >= 0 {
-		r.keepTOCSelectionVisible()
+	if m.tocOffset >= 0 {
+		m.keepTOCSelectionVisible()
 	}
 	return cmd
 }

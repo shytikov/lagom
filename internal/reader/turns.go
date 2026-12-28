@@ -8,123 +8,123 @@ import (
 
 // resize repaginates at the new size and keeps the page containing the
 // reading anchor. The seen span preserves revealed text across reflows.
-func (r *Model) resize(width, height int) tea.Cmd {
-	oldWidth := r.width
-	wasFit := r.fits()
-	oldHeight := r.height
-	r.width, r.height = width, height
-	if !r.fits() {
+func (m *Model) resize(width, height int) tea.Cmd {
+	oldWidth := m.width
+	wasFit := m.fits()
+	oldHeight := m.height
+	m.width, m.height = width, height
+	if !m.fits() {
 		return nil
 	}
-	if len(r.pages) == 0 {
-		r.pages = r.paginate()
-		r.layoutTOC()
-		r.turnAt = time.Now()
-		if len(r.pages) == 0 {
+	if len(m.pages) == 0 {
+		m.pages = m.paginate()
+		m.layoutTOC()
+		m.turnAt = time.Now()
+		if len(m.pages) == 0 {
 			return nil
 		}
-		r.current = r.pageContaining(r.book.StartSection, 0)
-		r.pageAnchor = r.pages[r.current].start()
-		r.restoreSession()
-		return r.startStream(false)
+		m.current = m.pageContaining(m.book.StartSection, 0)
+		m.pageAnchor = m.pages[m.current].start()
+		m.restoreSession()
+		return m.startStream(false)
 	}
 	if wasFit && oldWidth == width && oldHeight == height {
 		return nil
 	}
 
-	previous := r.pages[r.current]
-	incomplete := r.revealed < previous.end()
-	r.seen = r.visibleSpan()
-	r.pages = r.paginate()
-	r.layoutTOC()
+	previous := m.pages[m.current]
+	incomplete := m.revealed < previous.end()
+	m.seen = m.visibleSpan()
+	m.pages = m.paginate()
+	m.layoutTOC()
 	// Use the existing anchor so repeated resizes preserve the original position.
-	r.current = r.pageContaining(previous.section, r.pageAnchor)
-	current := r.pages[r.current]
-	r.revealed = min(max(r.seen.end, current.start()), current.end())
+	m.current = m.pageContaining(previous.section, m.pageAnchor)
+	current := m.pages[m.current]
+	m.revealed = min(max(m.seen.end, current.start()), current.end())
 	switch {
-	case r.streaming && r.revealed < current.end():
-		r.planStreamBurst()
-	case r.streaming || (!incomplete && r.revealed < current.end()):
-		r.finishStream()
+	case m.streaming && m.revealed < current.end():
+		m.planStreamBurst()
+	case m.streaming || (!incomplete && m.revealed < current.end()):
+		m.finishStream()
 	}
-	r.anchorStreamView()
+	m.anchorStreamView()
 	return nil
 }
 
 // stagePage turns to the next or previous page by delta.
-func (r *Model) stagePage(delta int) tea.Cmd {
-	return r.jumpToPage(r.current+delta, false)
+func (m *Model) stagePage(delta int) tea.Cmd {
+	return m.jumpToPage(m.current+delta, false)
 }
 
 // jumpToPage archives the current page and reveals the target at the chosen pace.
-func (r *Model) jumpToPage(target int, revealImmediately bool) tea.Cmd {
-	if !r.fits() || target < 0 || target >= len(r.pages) || target == r.current {
+func (m *Model) jumpToPage(target int, revealImmediately bool) tea.Cmd {
+	if !m.fits() || target < 0 || target >= len(m.pages) || target == m.current {
 		return nil
 	}
-	incomplete := r.revealed < r.pages[r.current].end()
-	if r.streaming {
-		r.finishStream()
+	incomplete := m.revealed < m.pages[m.current].end()
+	if m.streaming {
+		m.finishStream()
 	}
-	r.turnPage(target, time.Now(), incomplete)
-	cmd := r.startStream(revealImmediately)
-	r.PersistSession()
+	m.turnPage(target, time.Now(), incomplete)
+	cmd := m.startStream(revealImmediately)
+	m.PersistSession()
 	return cmd
 }
 
 // restreamCurrentTurn starts the live turn again from its first line.
-func (r *Model) restreamCurrentTurn() tea.Cmd {
-	if !r.fits() || r.current < 0 || r.current >= len(r.pages) {
+func (m *Model) restreamCurrentTurn() tea.Cmd {
+	if !m.fits() || m.current < 0 || m.current >= len(m.pages) {
 		return nil
 	}
-	r.historyTop = -1
-	r.selectPage(r.current, time.Now())
-	cmd := r.startStream(false)
-	r.PersistSession()
+	m.historyTop = -1
+	m.selectPage(m.current, time.Now())
+	cmd := m.startStream(false)
+	m.PersistSession()
 	return cmd
 }
 
 // rewindTranscript starts a new transcript so later passages stay in book order.
-func (r *Model) rewindTranscript(target int) tea.Cmd {
+func (m *Model) rewindTranscript(target int) tea.Cmd {
 	if target < 0 {
 		return nil
 	}
-	r.cancelSearch()
-	r.history = nil
-	r.historyTop = -1
-	r.restoredAt = time.Time{}
-	r.layoutHistory()
-	r.selectPage(target, time.Now())
-	cmd := r.startStream(false)
-	r.PersistSession()
+	m.cancelSearch()
+	m.history = nil
+	m.historyTop = -1
+	m.restoredAt = time.Time{}
+	m.layoutHistory()
+	m.selectPage(target, time.Now())
+	cmd := m.startStream(false)
+	m.PersistSession()
 	return cmd
 }
 
 // turnPage archives the current turn and selects the target page. A
 // completed forward turn updates the reading pace and its book ETA.
 // Search jumps and skips can opt out through skipPace.
-func (r *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
-	r.cancelSearch()
-	turn := r.currentTurn()
+func (m *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
+	m.cancelSearch()
+	turn := m.currentTurn()
 	// Measure time from full reveal when that timestamp is available.
 	from := turn.startedAt
-	if !r.revealedAt.IsZero() {
-		from = r.revealedAt
+	if !m.revealedAt.IsZero() {
+		from = m.revealedAt
 	}
 	turn.elapsed = submittedAt.Sub(from)
-	if target > r.current && !skipPace {
+	if target > m.current && !skipPace {
 		// Update the cumulative weighted pace before snapshotting this turn's ETA.
-		r.pace.record(turn.text, turn.elapsed)
-		turn.finishIn = r.projectedFinish(turn)
+		m.pace.record(turn.text, turn.elapsed)
+		turn.finishIn = m.projectedFinish(turn)
 	}
-	r.archiveTurnRows(&turn)
-	r.history = append(r.history, turn)
-	r.selectPage(target, submittedAt)
+	m.archiveTurnRows(&turn)
+	m.history = append(m.history, turn)
+	m.selectPage(target, submittedAt)
 }
 
-func (r *Model) selectPage(target int, startedAt time.Time) {
-	r.current = target
-	r.turnAt = startedAt
-	r.pageAnchor = r.pages[r.current].start()
-	r.resetSeen()
-	r.streamTopValid = false
+func (m *Model) selectPage(target int, startedAt time.Time) {
+	m.current = target
+	m.turnAt = startedAt
+	m.pageAnchor = m.pages[m.current].start()
+	m.resetSeen()
+	m.streamTopValid = false
 }

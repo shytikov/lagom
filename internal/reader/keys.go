@@ -5,136 +5,136 @@ import tea "charm.land/bubbletea/v2"
 // handleKey gives open quit and search dialogs first access to keys.
 // Other global shortcuts run before navigation in the help, contents,
 // history, or live reading view.
-func (r *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
+func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isInterruptKey(msg) {
 		return tea.Quit
 	}
-	if r.confirmQuit {
-		return r.confirmQuitKey(msg)
+	if m.confirmQuit {
+		return m.confirmQuitKey(msg)
 	}
-	if r.search.open {
-		return r.searchKey(msg)
+	if m.search.open {
+		return m.searchKey(msg)
 	}
 	if isQuitKey(msg) {
-		r.confirmQuit = true
-		r.quitSelected = true
+		m.confirmQuit = true
+		m.quitSelected = true
 		return nil
 	}
 	if msg.String() == "p" {
-		r.paperMode = !r.paperMode
-		if r.width > 0 && r.height > 0 {
-			r.layoutHistory()
+		m.paperMode = !m.paperMode
+		if m.width > 0 && m.height > 0 {
+			m.layoutHistory()
 		}
-		if r.liveCache != nil {
-			r.liveCache.valid = false
+		if m.liveCache != nil {
+			m.liveCache.valid = false
 		}
-		r.helpRowsCache = nil
-		r.PersistSession()
+		m.helpRowsCache = nil
+		m.PersistSession()
 		return nil
 	}
-	if r.infoOffset >= 0 {
+	if m.infoOffset >= 0 {
 		if msg.String() == "i" {
-			r.infoOffset = -1
+			m.infoOffset = -1
 			return nil
 		}
-		_, viewport := r.bookInfoLayout()
-		return viewport.handleKey(msg, &r.infoOffset, viewport.lastOffset(), nil)
+		_, viewport := m.bookInfoLayout()
+		return viewport.handleKey(msg, &m.infoOffset, viewport.lastOffset(), nil)
 	}
-	if !r.fits() {
+	if !m.fits() {
 		return nil
 	}
-	if r.sessionOffset >= 0 {
+	if m.sessionOffset >= 0 {
 		if msg.String() == "s" {
-			r.sessionOffset = -1
+			m.sessionOffset = -1
 			return nil
 		}
-		return r.sessionsKey(msg)
+		return m.sessionsKey(msg)
 	}
 	key := msg.String()
 	switch key {
 	case "/", "ctrl+f":
-		r.openSearch()
+		m.openSearch()
 		return nil
 	case "t":
-		if r.tocOffset >= 0 {
-			r.tocOffset = -1
+		if m.tocOffset >= 0 {
+			m.tocOffset = -1
 		} else {
-			r.openTOC()
+			m.openTOC()
 		}
 		return nil
 	case "s":
-		r.openSessions()
+		m.openSessions()
 		return nil
 	case "i":
-		r.openBookInfo()
+		m.openBookInfo()
 		return nil
 	case "?":
-		if r.helpOffset >= 0 {
-			r.helpOffset = -1
+		if m.helpOffset >= 0 {
+			m.helpOffset = -1
 		} else {
-			r.helpOffset = 0
-			r.tocOffset = -1
-			r.prepareHelpRows()
+			m.helpOffset = 0
+			m.tocOffset = -1
+			m.prepareHelpRows()
 		}
 		return nil
 	}
-	if r.tocOffset >= 0 {
-		return r.tocKey(msg)
+	if m.tocOffset >= 0 {
+		return m.tocKey(msg)
 	}
-	if r.helpOffset >= 0 {
-		return r.helpKey(msg)
+	if m.helpOffset >= 0 {
+		return m.helpKey(msg)
 	}
 	if key == "r" {
-		return r.restreamCurrentTurn()
+		return m.restreamCurrentTurn()
 	}
 	switch key {
 	case "n":
-		return r.findMatch(r.search.pattern, false, true)
+		return m.findMatch(m.search.pattern, false, true)
 	case "N":
-		return r.findMatch(r.search.pattern, true, true)
+		return m.findMatch(m.search.pattern, true, true)
 	}
 	if top, ok := historyJump(msg); ok {
-		r.historyTop = top
+		m.historyTop = top
 		return nil
 	}
-	if r.historyTop >= 0 {
-		return r.historyKey(msg)
+	if m.historyTop >= 0 {
+		return m.historyKey(msg)
 	}
 	if key == "ctrl+h" {
-		return r.jumpToPage(r.current-1, true)
+		return m.jumpToPage(m.current-1, true)
 	}
 	switch key {
 	case "h", "k":
-		return r.reviewAdjacentPage(-1)
+		return m.reviewAdjacentPage(-1)
 	case "j", "l":
-		return r.reviewAdjacentPage(1)
+		return m.reviewAdjacentPage(1)
 	}
 	switch msg.Code {
 	case tea.KeyDown, tea.KeyRight, tea.KeySpace, tea.KeyPgDown:
-		return r.reviewAdjacentPage(1)
+		return m.reviewAdjacentPage(1)
 	case tea.KeyUp, tea.KeyLeft, tea.KeyPgUp, tea.KeyBackspace:
-		return r.reviewAdjacentPage(-1)
+		return m.reviewAdjacentPage(-1)
 	case tea.KeyHome:
-		r.historyTop = 0
+		m.historyTop = 0
 	case tea.KeyEnter:
-		if len(r.pages) == 0 {
+		if len(m.pages) == 0 {
 			return nil
 		}
-		if r.revealed < r.pages[r.current].end() || r.streaming {
-			r.finishStream()
-			r.PersistSession()
+		if m.revealed < m.pages[m.current].end() || m.streaming {
+			m.finishStream()
+			m.PersistSession()
 			return nil
 		}
-		return r.jumpToPage(r.current+1, true)
+		return m.jumpToPage(m.current+1, true)
 	default:
 		for _, key := range msg.Text {
 			switch key {
 			case '-':
-				return r.changeSpeed(-1)
+				return m.changeSpeed(-1)
 			case '+':
-				return r.changeSpeed(1)
+				return m.changeSpeed(1)
 			case '=':
-				return r.setSpeed(DefaultSpeed)
+				return m.setSpeed(DefaultSpeed)
 			}
 		}
 	}

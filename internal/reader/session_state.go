@@ -8,49 +8,49 @@ import (
 
 // Session snapshots the book identity, speed, theme, and pace. Once pages have
 // been laid out, it also records the current section and byte offsets.
-func (r Model) Session() sessions.State {
+func (m Model) Session() sessions.State {
 	session := sessions.State{
-		Version: sessions.Version, ID: sessions.ID(r.session.CachePath), BookPath: r.session.BookPath,
-		BookTitle: r.book.Title, BookAuthor: r.book.Author,
-		CachePath: r.session.CachePath,
-		Speed:     r.speed, PaperMode: r.paperMode,
-		PaceWords: r.pace.words, PaceElapsed: r.pace.elapsed, SavedAt: time.Now(),
+		Version: sessions.Version, ID: sessions.ID(m.session.CachePath), BookPath: m.session.BookPath,
+		BookTitle: m.book.Title, BookAuthor: m.book.Author,
+		CachePath: m.session.CachePath,
+		Speed:     m.speed, PaperMode: m.paperMode,
+		PaceWords: m.pace.words, PaceElapsed: m.pace.elapsed, SavedAt: time.Now(),
 	}
-	if _, ok := r.currentSection(); !ok {
+	if _, ok := m.currentSection(); !ok {
 		return session
 	}
-	current := r.pages[r.current]
+	current := m.pages[m.current]
 	session.Section = current.section
-	session.Anchor = r.pageAnchor
-	session.Revealed = r.visibleSpan().end
+	session.Anchor = m.pageAnchor
+	session.Revealed = m.visibleSpan().end
 	return session
 }
 
 // PersistSession reports whether it saved the reading position. It returns
 // false and a nil error when pagination or a cache path is unavailable.
-func (r Model) PersistSession() (bool, error) {
-	_, ready := r.currentSection()
-	if !ready || r.session.CachePath == "" {
+func (m Model) PersistSession() (bool, error) {
+	_, ready := m.currentSection()
+	if !ready || m.session.CachePath == "" {
 		return false, nil
 	}
-	err := sessions.Save(r.session.CachePath, r.Session())
+	err := sessions.Save(m.session.CachePath, m.Session())
 	return err == nil, err
 }
 
 // restoreSession selects the saved page and restores the reading pace.
 // The caller starts revealing that page from its first line.
-func (r *Model) restoreSession() {
-	session := r.session
-	if session.Version != sessions.Version || session.Section < 0 || session.Section >= len(r.book.Sections) {
+func (m *Model) restoreSession() {
+	session := m.session
+	if session.Version != sessions.Version || session.Section < 0 || session.Section >= len(m.book.Sections) {
 		return
 	}
-	index := r.pageContaining(session.Section, session.Anchor)
-	if r.pages[index].section != session.Section {
+	index := m.pageContaining(session.Section, session.Anchor)
+	if m.pages[index].section != session.Section {
 		return
 	}
-	r.current = index
-	text := r.book.Sections[session.Section].Text
-	r.pageAnchor = min(max(0, session.Anchor), len(text))
-	r.pace = readingPace{words: max(0, session.PaceWords), elapsed: max(0, session.PaceElapsed)}
-	r.restoredAt = r.turnAt
+	m.current = index
+	text := m.book.Sections[session.Section].Text
+	m.pageAnchor = min(max(0, session.Anchor), len(text))
+	m.pace = readingPace{words: max(0, session.PaceWords), elapsed: max(0, session.PaceElapsed)}
+	m.restoredAt = m.turnAt
 }

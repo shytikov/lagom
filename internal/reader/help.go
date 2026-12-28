@@ -55,54 +55,54 @@ func helpRows(width int, palette readerPalette) []string {
 
 // prepareHelpRows returns the help rows for the current box inner width,
 // rebuilding the cache when the width changes.
-func (r *Model) prepareHelpRows() []string {
-	width := modalInnerWidth(r.modalBoxWidth())
-	if r.helpRowsCache == nil || r.helpRowsWidth != width {
-		r.helpRowsCache = helpRows(width, r.palette())
-		r.helpRowsWidth = width
+func (m *Model) prepareHelpRows() []string {
+	width := modalInnerWidth(m.modalBoxWidth())
+	if m.helpRowsCache == nil || m.helpRowsWidth != width {
+		m.helpRowsCache = helpRows(width, m.palette())
+		m.helpRowsWidth = width
 	}
-	return r.helpRowsCache
+	return m.helpRowsCache
 }
 
 // cachedHelpRows uses a value receiver so a cache miss during View
 // prepares rows on a copy without changing the model.
-func (r Model) cachedHelpRows() []string {
-	return r.prepareHelpRows()
+func (m Model) cachedHelpRows() []string {
+	return m.prepareHelpRows()
 }
 
-func (r Model) helpBoxRect() rect {
-	return r.scrollableModal(len(r.cachedHelpRows())).box
+func (m Model) helpBoxRect() rect {
+	return m.scrollableModal(len(m.cachedHelpRows())).box
 }
 
 // scrollHelp moves the help viewport by delta rows, clamped to the
 // scrollable range.
-func (r *Model) scrollHelp(delta int) {
-	if !r.fits() {
+func (m *Model) scrollHelp(delta int) {
+	if !m.fits() {
 		return
 	}
-	viewport := r.scrollableModal(len(r.prepareHelpRows()))
-	r.helpOffset = scrollModalOffset(r.helpOffset, delta, viewport.lastOffset())
+	viewport := m.scrollableModal(len(m.prepareHelpRows()))
+	m.helpOffset = scrollModalOffset(m.helpOffset, delta, viewport.lastOffset())
 }
 
 // helpKey scrolls or closes the shortcuts panel.
-func (r *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
-	viewport := r.scrollableModal(len(r.prepareHelpRows()))
-	return viewport.handleKey(msg, &r.helpOffset, viewport.lastOffset(), nil)
+func (m *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
+	viewport := m.scrollableModal(len(m.prepareHelpRows()))
+	return viewport.handleKey(msg, &m.helpOffset, viewport.lastOffset(), nil)
 }
 
 // helpClick closes the help window when the click lands on the close
 // button or outside the box; clicks inside the box leave it open. x, y
 // are frame coordinates (terminal column minus the side margin).
-func (r *Model) helpClick(x, y int) {
-	box := r.helpBoxRect()
+func (m *Model) helpClick(x, y int) {
+	box := m.helpBoxRect()
 	if box.dismissesOnClick(x, y) {
-		r.helpOffset = -1
+		m.helpOffset = -1
 	}
 }
 
-func (r Model) overlayHelp(rows []string) []string {
-	lines := r.cachedHelpRows()
-	viewport := r.scrollableModal(len(lines))
-	start, end := viewport.window(r.helpOffset)
-	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end], r.palette())
+func (m Model) overlayHelp(rows []string) []string {
+	lines := m.cachedHelpRows()
+	viewport := m.scrollableModal(len(lines))
+	start, end := viewport.window(m.helpOffset)
+	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end], m.palette())
 }

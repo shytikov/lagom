@@ -16,15 +16,15 @@ const receiptPrefix = "  ⎿ "
 
 // appendTranscript splices the cached history rows and the live turn
 // rows and shows the window selected by transcriptWindow.
-func (r Model) appendTranscript(rows []string) []string {
-	live := r.liveTurnRows()
-	total := len(r.historyLines) + len(live)
-	start, visibleHeight := r.transcriptWindow(total)
+func (m Model) appendTranscript(rows []string) []string {
+	live := m.liveTurnRows()
+	total := len(m.historyLines) + len(live)
+	start, visibleHeight := m.transcriptWindow(total)
 	for index := start; index < min(total, start+visibleHeight); index++ {
-		if index < len(r.historyLines) {
-			rows = append(rows, r.historyLines[index])
+		if index < len(m.historyLines) {
+			rows = append(rows, m.historyLines[index])
 		} else {
-			rows = append(rows, live[index-len(r.historyLines)])
+			rows = append(rows, live[index-len(m.historyLines)])
 		}
 	}
 	return rows
@@ -32,11 +32,11 @@ func (r Model) appendTranscript(rows []string) []string {
 
 // transcriptWindow returns the first row to show and how many rows fit,
 // keeping the stream anchor when following the live turn.
-func (r Model) transcriptWindow(total int) (start, visibleHeight int) {
-	visibleHeight = r.transcriptHeight()
-	start, _ = r.historyWindow(total)
-	if r.historyTop < 0 && r.streamTopValid {
-		start = min(r.streamTop, max(0, total-1))
+func (m Model) transcriptWindow(total int) (start, visibleHeight int) {
+	visibleHeight = m.transcriptHeight()
+	start, _ = m.historyWindow(total)
+	if m.historyTop < 0 && m.streamTopValid {
+		start = min(m.streamTop, max(0, total-1))
 	}
 	return start, visibleHeight
 }
@@ -44,36 +44,36 @@ func (r Model) transcriptWindow(total int) (start, visibleHeight int) {
 // anchorStreamView pins the viewport so the live turn stays visible as
 // it grows, accounting for rows the page will still add when fully
 // revealed. Called whenever the live turn or page changes.
-func (r *Model) anchorStreamView() {
-	if r.current < 0 || r.current >= len(r.pages) {
-		r.streamTopValid = false
+func (m *Model) anchorStreamView() {
+	if m.current < 0 || m.current >= len(m.pages) {
+		m.streamTopValid = false
 		return
 	}
 	// The live turn occupies one separator row plus one row per page line.
-	total := len(r.historyLines) + 1 + len(r.pages[r.current].lines)
-	r.streamTop = max(0, total-r.transcriptHeight())
-	r.streamTopValid = true
+	total := len(m.historyLines) + 1 + len(m.pages[m.current].lines)
+	m.streamTop = max(0, total-m.transcriptHeight())
+	m.streamTopValid = true
 }
 
 // openingRows renders the book header and any notice about a restored session.
-func (r Model) openingRows() []string {
-	palette := r.palette()
+func (m Model) openingRows() []string {
+	palette := m.palette()
 	var rows []string
-	if r.book.Title != "" || r.book.Author != "" {
-		label := ansi.Truncate(r.bookDisplayLabel(), r.frameWidth()-responseIndent, "…")
+	if m.book.Title != "" || m.book.Author != "" {
+		label := ansi.Truncate(m.bookDisplayLabel(), m.frameWidth()-responseIndent, "…")
 		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(label))
 	}
-	if !r.restoredAt.IsZero() {
-		rows = append(rows, r.restoreReceipt())
+	if !m.restoredAt.IsZero() {
+		rows = append(rows, m.restoreReceipt())
 	}
 	return rows
 }
 
 // restoreReceipt uses one row so the notice fits above a full page.
-func (r Model) restoreReceipt() string {
-	savedAt, restoredAt := r.session.SavedAt, r.restoredAt
-	width := r.frameWidth()
-	style := r.palette().dim.Italic(true)
+func (m Model) restoreReceipt() string {
+	savedAt, restoredAt := m.session.SavedAt, m.restoredAt
+	width := m.frameWidth()
+	style := m.palette().dim.Italic(true)
 	if savedAt.IsZero() {
 		return style.Render(receiptPrefix + "session restored")
 	}
@@ -131,23 +131,23 @@ type liveTurnCache struct {
 
 // liveTurnRows returns the rendered rows for the current page, clipped
 // at the revealed byte offset and cached by liveTurnState.
-func (r Model) liveTurnRows() []string {
-	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+func (m Model) liveTurnRows() []string {
+	if m.current < 0 || m.current >= len(m.pages) || len(m.book.Sections) == 0 {
 		return nil
 	}
 	state := liveTurnState{
-		width: r.width, height: r.height, current: r.current,
-		pageAnchor: r.pageAnchor, revealed: r.revealed, streaming: r.streaming,
-		searchMatch: r.search.match,
+		width: m.width, height: m.height, current: m.current,
+		pageAnchor: m.pageAnchor, revealed: m.revealed, streaming: m.streaming,
+		searchMatch: m.search.match,
 	}
-	if r.liveCache != nil && r.liveCache.valid && r.liveCache.state == state {
-		return r.liveCache.rows
+	if m.liveCache != nil && m.liveCache.valid && m.liveCache.state == state {
+		return m.liveCache.rows
 	}
-	rows := r.buildLiveTurnRows()
-	if r.liveCache != nil {
-		r.liveCache.state = state
-		r.liveCache.rows = rows
-		r.liveCache.valid = true
+	rows := m.buildLiveTurnRows()
+	if m.liveCache != nil {
+		m.liveCache.state = state
+		m.liveCache.rows = rows
+		m.liveCache.valid = true
 	}
 	return rows
 }
@@ -155,18 +155,18 @@ func (r Model) liveTurnRows() []string {
 // buildLiveTurnRows renders the current page line by line, stopping at
 // the first line beyond the revealed offset and appending the streaming
 // cursor to the last visible line.
-func (r Model) buildLiveTurnRows() []string {
-	palette := r.palette()
+func (m Model) buildLiveTurnRows() []string {
+	palette := m.palette()
 	rows := []string{""}
 
-	current := r.pages[r.current]
-	section := r.book.Sections[current.section]
+	current := m.pages[m.current]
+	section := m.book.Sections[current.section]
 	for i, line := range current.lines {
-		if r.revealed < line.start {
+		if m.revealed < line.start {
 			break
 		}
-		end := min(line.end, r.revealed)
-		match := r.search.match
+		end := min(line.end, m.revealed)
+		match := m.search.match
 		var content string
 		if from, to := max(line.start, match.start), min(end, match.end); match.section == current.section && from < to {
 			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, palette.header) +
@@ -175,8 +175,8 @@ func (r Model) buildLiveTurnRows() []string {
 		} else {
 			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, palette.header)
 		}
-		lastVisible := i+1 == len(current.lines) || r.revealed < current.lines[i+1].start
-		if r.streaming && lastVisible {
+		lastVisible := i+1 == len(current.lines) || m.revealed < current.lines[i+1].start
+		if m.streaming && lastVisible {
 			content += renderCursor(palette)
 		}
 		rows = append(rows, turnPrefix(i, palette)+content)
@@ -218,25 +218,25 @@ func renderBookText(text string, offset int, headings []epub.Heading, titleStyle
 }
 
 // appendArchivedTurn wraps a completed turn and records its first text row.
-func (r *Model) appendArchivedTurn(turn *readingTurn) {
+func (m *Model) appendArchivedTurn(turn *readingTurn) {
 	text := turn.text
 	turn.firstRow = -1
 	if text != "" {
-		r.historyLines = append(r.historyLines, "")
-		turn.firstRow = len(r.historyLines)
-		width := r.frameWidth()
-		palette := r.palette()
+		m.historyLines = append(m.historyLines, "")
+		turn.firstRow = len(m.historyLines)
+		width := m.frameWidth()
+		palette := m.palette()
 		linePrefix := turnPrefix(0, palette)
 		for line := range wrappedLines(text, width-responseIndent) {
-			r.historyLines = append(r.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
+			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
 			linePrefix = turnPrefix(1, palette)
 		}
 	}
-	r.historyLines = append(r.historyLines, "")
+	m.historyLines = append(m.historyLines, "")
 }
 
 // appendTurnETA appends a "finish in ~…" receipt when the turn has an ETA.
-func (r *Model) appendTurnETA(turn *readingTurn) {
+func (m *Model) appendTurnETA(turn *readingTurn) {
 	if turn.finishIn <= 0 {
 		return
 	}
@@ -244,9 +244,9 @@ func (r *Model) appendTurnETA(turn *readingTurn) {
 	indent := ansi.StringWidth(receiptPrefix)
 	prefix := receiptPrefix
 	padding := strings.Repeat(" ", indent)
-	style := r.palette().dim.Italic(true)
-	for line := range wrappedLines(summary, r.frameWidth()-indent) {
-		r.historyLines = append(r.historyLines, style.Render(prefix+summary[line.start:line.end]))
+	style := m.palette().dim.Italic(true)
+	for line := range wrappedLines(summary, m.frameWidth()-indent) {
+		m.historyLines = append(m.historyLines, style.Render(prefix+summary[line.start:line.end]))
 		prefix = padding
 	}
 }

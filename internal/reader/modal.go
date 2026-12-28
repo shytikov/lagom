@@ -9,8 +9,8 @@ import (
 
 // modalBoxWidth caps a floating window at 58 cells, or the frame width
 // on narrow terminals.
-func (r Model) modalBoxWidth() int {
-	return min(r.frameWidth(), 58)
+func (m Model) modalBoxWidth() int {
+	return min(m.frameWidth(), 58)
 }
 
 // modalInnerWidth is the content width inside a box's border and padding.
@@ -28,12 +28,12 @@ type modalViewport struct {
 	visible int
 }
 
-func (r Model) scrollableModal(rows int) modalViewport {
+func (m Model) scrollableModal(rows int) modalViewport {
 	const bordersAndHeader = modalBodyRow + 1
 	// Use the spacer above the composer when the divider would displace a body row.
-	height := min(r.transcriptHeight()+composerGap, rows+bordersAndHeader)
+	height := min(m.transcriptHeight()+composerGap, rows+bordersAndHeader)
 	return modalViewport{
-		box:     r.modalRect(r.modalBoxWidth(), height),
+		box:     m.modalRect(m.modalBoxWidth(), height),
 		rows:    rows,
 		visible: max(1, height-bordersAndHeader),
 	}
@@ -64,10 +64,10 @@ type rect struct {
 // modalRect centers a box of the given size over the transcript area,
 // in frame coordinates. It is pure so mouse clicks can hit-test the
 // same rectangle View renders.
-func (r Model) modalRect(width, height int) rect {
+func (m Model) modalRect(width, height int) rect {
 	return rect{
-		x:     (r.frameWidth() - width) / 2,
-		y:     max(0, (r.transcriptHeight()-height)/2),
+		x:     (m.frameWidth() - width) / 2,
+		y:     max(0, (m.transcriptHeight()-height)/2),
 		width: width, height: height,
 	}
 }

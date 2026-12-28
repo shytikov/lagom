@@ -8,14 +8,14 @@ import (
 // pageContaining finds the last page in section starting at or before
 // anchor, or that section's first page when anchor precedes it. A section
 // with no pages can yield a neighboring section's page.
-func (r Model) pageContaining(section, anchor int) int {
-	next := sort.Search(len(r.pages), func(i int) bool {
-		candidate := r.pages[i]
+func (m Model) pageContaining(section, anchor int) int {
+	next := sort.Search(len(m.pages), func(i int) bool {
+		candidate := m.pages[i]
 		return candidate.section > section ||
 			(candidate.section == section && candidate.start() > anchor)
 	})
-	if next < len(r.pages) && r.pages[next].section == section &&
-		(next == 0 || r.pages[next-1].section != section) {
+	if next < len(m.pages) && m.pages[next].section == section &&
+		(next == 0 || m.pages[next-1].section != section) {
 		return next
 	}
 	return max(0, next-1)
@@ -23,12 +23,12 @@ func (r Model) pageContaining(section, anchor int) int {
 
 // currentSection returns the section index of the current page, or
 // false before pagination or when the page's section is out of range.
-func (r Model) currentSection() (int, bool) {
-	if r.current < 0 || r.current >= len(r.pages) || len(r.book.Sections) == 0 {
+func (m Model) currentSection() (int, bool) {
+	if m.current < 0 || m.current >= len(m.pages) || len(m.book.Sections) == 0 {
 		return 0, false
 	}
-	section := r.pages[r.current].section
-	if section < 0 || section >= len(r.book.Sections) {
+	section := m.pages[m.current].section
+	if section < 0 || section >= len(m.book.Sections) {
 		return 0, false
 	}
 	return section, true
@@ -45,51 +45,51 @@ func percentOf(read, total int) int {
 
 // projectedFinish estimates the time left in the book from the cumulative
 // reading pace and the end of the completed turn.
-func (r Model) projectedFinish(turn readingTurn) time.Duration {
-	wpm := r.pace.wordsPerMinute()
-	if wpm == 0 || turn.section < 0 || turn.section >= len(r.book.Sections) {
+func (m Model) projectedFinish(turn readingTurn) time.Duration {
+	wpm := m.pace.wordsPerMinute()
+	if wpm == 0 || turn.section < 0 || turn.section >= len(m.book.Sections) {
 		return 0
 	}
-	section := r.book.Sections[turn.section].Text
+	section := m.book.Sections[turn.section].Text
 	end := min(len(section), turn.start+len(turn.text))
-	read := r.sectionWords[turn.section] + r.wordCountAt(turn.section, end)
-	remaining := r.sectionWords[len(r.book.Sections)] - read
+	read := m.sectionWords[turn.section] + m.wordCountAt(turn.section, end)
+	remaining := m.sectionWords[len(m.book.Sections)] - read
 	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
 }
 
 // wordCountAt counts words whose end offset is at or before end.
-func (r Model) wordCountAt(section, end int) int {
-	ends := r.wordEnds[section]
+func (m Model) wordCountAt(section, end int) int {
+	ends := m.wordEnds[section]
 	return sort.Search(len(ends), func(i int) bool { return ends[i] > end })
 }
 
 // resetSeen starts the seen span at the first line of the current page.
-func (r *Model) resetSeen() {
-	start := r.pages[r.current].start()
-	r.seen = textLine{start: start, end: start}
+func (m *Model) resetSeen() {
+	start := m.pages[m.current].start()
+	m.seen = textLine{start: start, end: start}
 }
 
 // wordCountRange counts words with end offsets in (start, end].
-func (r Model) wordCountRange(section, start, end int) int {
-	return r.wordCountAt(section, end) - r.wordCountAt(section, start)
+func (m Model) wordCountRange(section, start, end int) int {
+	return m.wordCountAt(section, end) - m.wordCountAt(section, start)
 }
 
 // chapterPercent is the percentage of the current section (chapter)
 // revealed so far. It returns 0 before pagination.
-func (r Model) chapterPercent() int {
-	section, ok := r.currentSection()
+func (m Model) chapterPercent() int {
+	section, ok := m.currentSection()
 	if !ok {
 		return 0
 	}
-	return percentOf(r.visibleSpan().end, len(r.book.Sections[section].Text))
+	return percentOf(m.visibleSpan().end, len(m.book.Sections[section].Text))
 }
 
 // readingPercent is the percentage of book text revealed so far, using
 // the book-wide byte offset so it is stable across resizes.
-func (r Model) readingPercent() int {
-	section, ok := r.currentSection()
+func (m Model) readingPercent() int {
+	section, ok := m.currentSection()
 	if !ok {
 		return 0
 	}
-	return percentOf(r.sectionStarts[section]+r.visibleSpan().end, r.sectionStarts[len(r.book.Sections)])
+	return percentOf(m.sectionStarts[section]+m.visibleSpan().end, m.sectionStarts[len(m.book.Sections)])
 }

@@ -40,72 +40,72 @@ type searchResultMsg struct {
 	found   bool
 }
 
-func (r *Model) openSearch() {
-	r.cancelSearch()
-	r.search.open = true
-	r.search.draft = ""
-	r.search.noMatch = false
-	r.helpOffset, r.tocOffset, r.sessionOffset = -1, -1, -1
+func (m *Model) openSearch() {
+	m.cancelSearch()
+	m.search.open = true
+	m.search.draft = ""
+	m.search.noMatch = false
+	m.helpOffset, m.tocOffset, m.sessionOffset = -1, -1, -1
 }
 
-func (r *Model) closeSearch() {
-	r.cancelSearch()
-	r.search.open = false
+func (m *Model) closeSearch() {
+	m.cancelSearch()
+	m.search.open = false
 }
 
-func (r *Model) cancelSearch() {
-	if r.search.cancel != nil {
-		r.search.cancel()
-		r.search.id++
-		r.search.cancel = nil
+func (m *Model) cancelSearch() {
+	if m.search.cancel != nil {
+		m.search.cancel()
+		m.search.id++
+		m.search.cancel = nil
 	}
 }
 
-func (r *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
+func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch msg.String() {
 	case "esc":
-		r.closeSearch()
+		m.closeSearch()
 	case "enter":
-		if r.search.cancel != nil {
+		if m.search.cancel != nil {
 			return nil
 		}
-		words := strings.Fields(r.search.draft)
-		if len(words) == 0 || len(r.pages) == 0 {
+		words := strings.Fields(m.search.draft)
+		if len(words) == 0 || len(m.pages) == 0 {
 			return nil
 		}
 		for i, word := range words {
 			words[i] = regexp.QuoteMeta(word)
 		}
 		pattern := regexp.MustCompile(`(?i)` + strings.Join(words, `[\s\p{Z}]+`))
-		return r.findMatch(pattern, false, false)
+		return m.findMatch(pattern, false, false)
 	case "backspace", "ctrl+h":
 		start := 0
-		for graphemes := uniseg.NewGraphemes(r.search.draft); graphemes.Next(); {
+		for graphemes := uniseg.NewGraphemes(m.search.draft); graphemes.Next(); {
 			start, _ = graphemes.Positions()
 		}
-		r.editSearch(r.search.draft[:start])
+		m.editSearch(m.search.draft[:start])
 	case "space":
-		r.appendSearch(" ")
+		m.appendSearch(" ")
 	default:
 		if msg.Mod&(tea.ModCtrl|tea.ModAlt) == 0 {
-			r.appendSearch(msg.Text)
+			m.appendSearch(msg.Text)
 		}
 	}
 	return nil
 }
 
-func (r *Model) editSearch(text string) {
-	r.cancelSearch()
-	r.search.draft = text
-	r.search.noMatch = false
+func (m *Model) editSearch(text string) {
+	m.cancelSearch()
+	m.search.draft = text
+	m.search.noMatch = false
 }
 
-func (r *Model) appendSearch(text string) {
+func (m *Model) appendSearch(text string) {
 	if text == "" {
 		return
 	}
 	var added strings.Builder
-	available := maxSearchBytes - len(r.search.draft)
+	available := maxSearchBytes - len(m.search.draft)
 	for _, char := range text {
 		if unicode.IsSpace(char) {
 			char = ' '
@@ -121,21 +121,21 @@ func (r *Model) appendSearch(text string) {
 		available -= size
 	}
 	if added.Len() > 0 {
-		r.editSearch(r.search.draft + added.String())
+		m.editSearch(m.search.draft + added.String())
 	}
 }
 
 // findMatch captures offsets in the book so the result remains valid after reflow.
-func (r *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd {
-	if pattern == nil || r.search.cancel != nil || !r.fits() || len(r.pages) == 0 {
+func (m *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd {
+	if pattern == nil || m.search.cancel != nil || !m.fits() || len(m.pages) == 0 {
 		return nil
 	}
-	page := r.pages[r.current]
+	page := m.pages[m.current]
 	offset := page.start()
 	if backward {
 		offset = page.end()
 	}
-	match := r.search.match
+	match := m.search.match
 	if repeat && match.section == page.section && match.start >= page.start() && match.start < page.end() {
 		offset = match.end
 		if backward {
@@ -143,10 +143,10 @@ func (r *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 		}
 	}
 
-	r.search.id++
+	m.search.id++
 	ctx, cancel := context.WithCancel(context.Background())
-	r.search.cancel, r.search.noMatch = cancel, false
-	id, sections, section := r.search.id, r.book.Sections, page.section
+	m.search.cancel, m.search.noMatch = cancel, false
+	id, sections, section := m.search.id, m.book.Sections, page.section
 	return func() tea.Msg {
 		match, found := scanBook(ctx, sections, pattern, section, offset, backward)
 		return searchResultMsg{id: id, pattern: pattern, match: match, found: found}
@@ -221,45 +221,45 @@ func lastMatch(ctx context.Context, pattern *regexp.Regexp, text string) []int {
 	return last
 }
 
-func (r *Model) applySearchResult(result searchResultMsg) {
-	if r.search.cancel == nil || result.id != r.search.id {
+func (m *Model) applySearchResult(result searchResultMsg) {
+	if m.search.cancel == nil || result.id != m.search.id {
 		return
 	}
-	r.search.cancel()
-	r.search.cancel = nil
+	m.search.cancel()
+	m.search.cancel = nil
 	if !result.found {
-		r.search.noMatch = true
+		m.search.noMatch = true
 		return
 	}
 	match := result.match
-	r.search.pattern, r.search.match = result.pattern, match
-	r.search.open = false
-	r.historyTop = -1
-	target := r.pageContaining(match.section, match.start)
-	if target != r.current {
-		r.finishStream()
-		r.turnPage(target, time.Now(), true)
-		r.startStream(true)
-	} else if r.streaming || r.revealed < r.pages[r.current].end() {
-		r.finishStream()
-		r.anchorStreamView()
+	m.search.pattern, m.search.match = result.pattern, match
+	m.search.open = false
+	m.historyTop = -1
+	target := m.pageContaining(match.section, match.start)
+	if target != m.current {
+		m.finishStream()
+		m.turnPage(target, time.Now(), true)
+		m.startStream(true)
+	} else if m.streaming || m.revealed < m.pages[m.current].end() {
+		m.finishStream()
+		m.anchorStreamView()
 	}
-	r.pageAnchor = match.start
-	r.PersistSession()
+	m.pageAnchor = match.start
+	m.PersistSession()
 }
 
-func (r Model) searchBoxRect() rect {
+func (m Model) searchBoxRect() rect {
 	const searchFieldWidth = 32
 	inner := max(searchFieldWidth, ansi.StringWidth("Search book"), ansi.StringWidth("[Enter] Find · Esc"))
-	width := min(r.modalBoxWidth(), inner+4)
-	height := min(modalBodyRow+4, r.transcriptHeight()+composerGap)
-	return r.modalRect(width, height)
+	width := min(m.modalBoxWidth(), inner+4)
+	height := min(modalBodyRow+4, m.transcriptHeight()+composerGap)
+	return m.modalRect(width, height)
 }
 
-func (r Model) overlaySearch(rows []string) []string {
-	box := r.searchBoxRect()
+func (m Model) overlaySearch(rows []string) []string {
+	box := m.searchBoxRect()
 	inner := modalInnerWidth(box.width)
-	query := r.search.draft
+	query := m.search.draft
 	// Keep the end of the field visible while typing.
 	for cut := max(0, ansi.StringWidth(query)-(inner-3)); cut > 0; cut++ {
 		tail := ansi.TruncateLeft(query, cut, "")
@@ -268,12 +268,12 @@ func (r Model) overlaySearch(rows []string) []string {
 			break
 		}
 	}
-	palette := r.palette()
+	palette := m.palette()
 	status := palette.accent.Render("[Enter] Find") + " · Esc"
 	switch {
-	case r.search.cancel != nil:
+	case m.search.cancel != nil:
 		status = "Searching…"
-	case r.search.noMatch:
+	case m.search.noMatch:
 		status = "No matches"
 	}
 	body := []string{

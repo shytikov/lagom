@@ -15,30 +15,30 @@ type sessionEntry struct {
 	label string
 }
 
-func (r *Model) openSessions() {
-	r.PersistSession()
-	r.helpOffset = -1
-	r.tocOffset = -1
-	r.sessionError = ""
-	r.sessionEntries = nil
-	r.sessionSelected = 0
-	currentID := r.session.ID
+func (m *Model) openSessions() {
+	m.PersistSession()
+	m.helpOffset = -1
+	m.tocOffset = -1
+	m.sessionError = ""
+	m.sessionEntries = nil
+	m.sessionSelected = 0
+	currentID := m.session.ID
 	if currentID == "" {
-		currentID = sessions.ID(r.session.CachePath)
+		currentID = sessions.ID(m.session.CachePath)
 	}
 	for _, session := range sessions.List() {
 		label := fmt.Sprintf("%s · %s", session.ID, session.DisplayName())
-		r.sessionEntries = append(r.sessionEntries, sessionEntry{state: session, label: label})
+		m.sessionEntries = append(m.sessionEntries, sessionEntry{state: session, label: label})
 		if session.ID == currentID {
-			r.sessionSelected = len(r.sessionEntries) - 1
+			m.sessionSelected = len(m.sessionEntries) - 1
 		}
 	}
-	r.sessionOffset = 0
-	r.keepSessionSelectionVisible()
+	m.sessionOffset = 0
+	m.keepSessionSelectionVisible()
 }
 
-func (r Model) sessionViewport() modalViewport {
-	return r.scrollableModal(len(r.sessionEntries) + boolInt(r.sessionError != ""))
+func (m Model) sessionViewport() modalViewport {
+	return m.scrollableModal(len(m.sessionEntries) + boolInt(m.sessionError != ""))
 }
 
 func boolInt(value bool) int {
@@ -48,80 +48,80 @@ func boolInt(value bool) int {
 	return 0
 }
 
-func (r *Model) keepSessionSelectionVisible() {
-	v := r.sessionViewport()
-	r.sessionOffset = min(v.lastOffset(), r.sessionSelected, max(r.sessionOffset, r.sessionSelected-v.visible+1))
+func (m *Model) keepSessionSelectionVisible() {
+	v := m.sessionViewport()
+	m.sessionOffset = min(v.lastOffset(), m.sessionSelected, max(m.sessionOffset, m.sessionSelected-v.visible+1))
 }
 
-func (r *Model) scrollSessions(delta int) {
-	v := r.sessionViewport()
-	r.sessionOffset = scrollModalOffset(r.sessionOffset, delta, v.lastOffset())
-	if len(r.sessionEntries) > 0 {
-		r.sessionSelected = min(max(r.sessionOffset, r.sessionSelected), len(r.sessionEntries)-1, r.sessionOffset+v.visible-1)
+func (m *Model) scrollSessions(delta int) {
+	v := m.sessionViewport()
+	m.sessionOffset = scrollModalOffset(m.sessionOffset, delta, v.lastOffset())
+	if len(m.sessionEntries) > 0 {
+		m.sessionSelected = min(max(m.sessionOffset, m.sessionSelected), len(m.sessionEntries)-1, m.sessionOffset+v.visible-1)
 	}
 }
 
-func (r *Model) sessionsKey(msg tea.KeyPressMsg) tea.Cmd {
-	v := r.sessionViewport()
-	bottom := max(0, len(r.sessionEntries)-1)
-	cmd := v.handleKey(msg, &r.sessionSelected, bottom, func() tea.Cmd {
-		return r.openSession(r.sessionSelected)
+func (m *Model) sessionsKey(msg tea.KeyPressMsg) tea.Cmd {
+	v := m.sessionViewport()
+	bottom := max(0, len(m.sessionEntries)-1)
+	cmd := v.handleKey(msg, &m.sessionSelected, bottom, func() tea.Cmd {
+		return m.openSession(m.sessionSelected)
 	})
-	if r.sessionSelected < 0 {
-		r.sessionOffset = -1
-	} else if r.sessionOffset >= 0 {
-		r.keepSessionSelectionVisible()
+	if m.sessionSelected < 0 {
+		m.sessionOffset = -1
+	} else if m.sessionOffset >= 0 {
+		m.keepSessionSelectionVisible()
 	}
 	return cmd
 }
 
-func (r *Model) openSession(index int) tea.Cmd {
-	if index < 0 || index >= len(r.sessionEntries) {
+func (m *Model) openSession(index int) tea.Cmd {
+	if index < 0 || index >= len(m.sessionEntries) {
 		return nil
 	}
-	entry := r.sessionEntries[index]
+	entry := m.sessionEntries[index]
 	return func() tea.Msg {
 		book, err := epub.Open(entry.state.BookPath)
 		return sessionOpenedMsg{book: book, session: entry.state, err: err}
 	}
 }
 
-func (r *Model) sessionClick(x, y int) tea.Cmd {
-	v := r.sessionViewport()
+func (m *Model) sessionClick(x, y int) tea.Cmd {
+	v := m.sessionViewport()
 	box := v.box
 	if box.dismissesOnClick(x, y) {
-		r.sessionOffset = -1
-		r.sessionError = ""
+		m.sessionOffset = -1
+		m.sessionError = ""
 		return nil
 	}
 	row := y - box.y - modalBodyRow
 	if row < 0 || row >= v.visible || x == box.x || x == box.x+box.width-1 {
 		return nil
 	}
-	index := r.sessionOffset + row
-	if index >= len(r.sessionEntries) {
+	index := m.sessionOffset + row
+	if index >= len(m.sessionEntries) {
 		return nil
 	}
-	r.sessionSelected = index
-	return r.openSession(index)
+	m.sessionSelected = index
+	return m.openSession(index)
 }
 
-func (r Model) overlaySessions(rows []string) []string {
-	palette := r.palette()
-	v := r.sessionViewport()
-	start, end := v.window(r.sessionOffset)
+func (m Model) overlaySessions(rows []string) []string {
+	palette := m.palette()
+	v := m.sessionViewport()
+	start, end := v.window(m.sessionOffset)
 	inner := modalInnerWidth(v.box.width)
 	body := make([]string, 0, end-start+1)
-	for i, entry := range r.sessionEntries[start:min(end, len(r.sessionEntries))] {
+	for i, entry := range m.sessionEntries[start:min(end, len(m.sessionEntries))] {
 		label := ansi.Truncate(entry.label, inner-2, "…")
-		if start+i == r.sessionSelected {
+		if start+i == m.sessionSelected {
 			body = append(body, palette.accent.Render("❯ "+label))
 		} else {
 			body = append(body, "  "+label)
 		}
 	}
-	if r.sessionError != "" {
-		body = append(body, palette.dim.Render(ansi.Truncate("Could not open session: "+r.sessionError, inner, "…")))
+	if m.sessionError != "" {
+		body = append(body, palette.dim.Render(ansi.Truncate("Could not open session: "+m.sessionError, inner, "…")))
 	}
 	if len(body) == 0 {
 		body = append(body, palette.dim.Render("No saved sessions"))

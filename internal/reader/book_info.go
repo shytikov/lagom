@@ -6,29 +6,29 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-func (r *Model) openBookInfo() {
-	r.helpOffset = -1
-	r.tocOffset = -1
-	r.sessionOffset = -1
-	r.infoOffset = 0
+func (m *Model) openBookInfo() {
+	m.helpOffset = -1
+	m.tocOffset = -1
+	m.sessionOffset = -1
+	m.infoOffset = 0
 }
 
-func (r Model) clickedBookTitle(x, y int) bool {
-	if y != r.height-composerRows+1 || r.book.Title == "" {
+func (m Model) clickedBookTitle(x, y int) bool {
+	if y != m.height-composerRows+1 || m.book.Title == "" {
 		return false
 	}
-	label, _ := r.promptLabels(r.frameWidth(), r.palette())
+	label, _ := m.promptLabels(m.frameWidth(), m.palette())
 	start := paneMargin + responseIndent
 	return x >= start && x < start+ansi.StringWidth(label)
 }
 
-func (r Model) bookInfoLayout() ([]string, modalViewport) {
-	palette := r.palette()
-	width := modalInnerWidth(r.modalBoxWidth())
-	metadata := r.book.Metadata
+func (m Model) bookInfoLayout() ([]string, modalViewport) {
+	palette := m.palette()
+	width := modalInnerWidth(m.modalBoxWidth())
+	metadata := m.book.Metadata
 	fields := []struct{ label, value string }{
-		{"Title", r.book.Title},
-		{"Author", r.book.Author},
+		{"Title", m.book.Title},
+		{"Author", m.book.Author},
 		{"Publisher", metadata.Publisher},
 		{"Date", metadata.Date},
 		{"Language", metadata.Language},
@@ -73,16 +73,16 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 		rows = append(rows, "")
 		appendText(metadata.Description, true)
 	}
-	return rows, r.scrollableModal(len(rows))
+	return rows, m.scrollableModal(len(rows))
 }
 
-func (r *Model) scrollBookInfo(delta int) {
-	_, viewport := r.bookInfoLayout()
-	r.infoOffset = scrollModalOffset(r.infoOffset, delta, viewport.lastOffset())
+func (m *Model) scrollBookInfo(delta int) {
+	_, viewport := m.bookInfoLayout()
+	m.infoOffset = scrollModalOffset(m.infoOffset, delta, viewport.lastOffset())
 }
 
-func (r Model) overlayBookInfo(rows []string) []string {
-	body, viewport := r.bookInfoLayout()
-	start, end := viewport.window(r.infoOffset)
-	return viewport.overlay(rows, "Book info", body[start:end], r.palette())
+func (m Model) overlayBookInfo(rows []string) []string {
+	body, viewport := m.bookInfoLayout()
+	start, end := viewport.window(m.infoOffset)
+	return viewport.overlay(rows, "Book info", body[start:end], m.palette())
 }

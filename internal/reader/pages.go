@@ -53,20 +53,20 @@ func (page page) end() int {
 
 // paginate reuses paragraph wrapping for a known width and packs pages
 // for the current height. Long paragraphs may need wrapping at sentence breaks.
-func (r *Model) paginate() []page {
-	width := r.responseWidth()
-	wrapped, ok := r.wrapped[width]
+func (m *Model) paginate() []page {
+	width := m.responseWidth()
+	wrapped, ok := m.wrapped[width]
 	if !ok {
-		if len(r.wrapped) >= maxCachedWidths {
-			for cachedWidth := range r.wrapped {
-				delete(r.wrapped, cachedWidth)
+		if len(m.wrapped) >= maxCachedWidths {
+			for cachedWidth := range m.wrapped {
+				delete(m.wrapped, cachedWidth)
 				break
 			}
 		}
-		wrapped = wrapParagraphs(r.book.Sections, width)
-		r.wrapped[width] = wrapped
+		wrapped = wrapParagraphs(m.book.Sections, width)
+		m.wrapped[width] = wrapped
 	}
-	return paginateWrapped(wrapped, r.responseHeight(), r.wordCountRange)
+	return paginateWrapped(wrapped, m.responseHeight(), m.wordCountRange)
 }
 
 // paginate wraps and packs sections without the per-width wrap cache
