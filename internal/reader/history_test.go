@@ -323,7 +323,9 @@ func TestUpAtOldestTurnRestartsTranscriptInBookOrder(t *testing.T) {
 
 func TestETAReceiptFitsFrame(t *testing.T) {
 	const width = 17
-	rows := appendTurnETA(nil, readingTurn{finishIn: time.Hour}, width, Model{}.palette())
+	model := Model{width: width + 2*paneMargin}
+	model.appendTurnETA(&readingTurn{finishIn: time.Hour})
+	rows := model.historyLines
 	for _, row := range rows {
 		if got := ansi.StringWidth(row); got > width {
 			t.Fatalf("receipt width %d exceeds frame width %d: %q", got, width, row)

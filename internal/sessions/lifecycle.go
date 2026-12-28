@@ -46,7 +46,7 @@ func ForBook(bookPath string) State {
 
 // CreateOnOpen creates a fresh session or fills missing book metadata on an
 // existing one without changing its saved reading position.
-func CreateOnOpen(session State, speed int, title, author string) (State, error) {
+func (session State) CreateOnOpen(speed int, title, author string) (State, error) {
 	if session.CachePath == "" {
 		return session, nil
 	}

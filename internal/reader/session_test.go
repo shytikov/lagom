@@ -105,11 +105,17 @@ func TestRestoreReceiptUsesLocalCalendarDays(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			savedAt := restoredAt.Add(-test.age).UTC()
-			got := ansi.Strip(restoreReceipt(savedAt, restoredAt, 80, Model{}.palette()))
+			model := Model{
+				session:    sessions.State{SavedAt: savedAt},
+				restoredAt: restoredAt,
+				width:      80 + 2*paneMargin,
+			}
+			got := ansi.Strip(model.restoreReceipt())
 			if want := receiptPrefix + "session restored from " + test.want; got != want {
 				t.Fatalf("restore receipt = %q, want %q", got, want)
 			}
-			narrow := ansi.Strip(restoreReceipt(savedAt, restoredAt, minWidth-2*paneMargin, Model{}.palette()))
+			model.width = minWidth
+			narrow := ansi.Strip(model.restoreReceipt())
 			if ansi.StringWidth(narrow) > minWidth-2*paneMargin {
 				t.Fatalf("restore receipt exceeds the narrow frame: %q", narrow)
 			}

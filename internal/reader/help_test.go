@@ -80,7 +80,9 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 }
 
 func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
-	rows := appendTurnETA(nil, readingTurn{finishIn: 90 * time.Minute}, 17, Model{}.palette())
+	model := Model{width: 17 + 2*paneMargin}
+	model.appendTurnETA(&readingTurn{finishIn: 90 * time.Minute})
+	rows := model.historyLines
 	if len(rows) < 2 {
 		t.Fatalf("test requires a wrapped ETA, got %q", rows)
 	}

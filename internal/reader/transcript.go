@@ -64,14 +64,16 @@ func (r Model) openingRows() []string {
 		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(label))
 	}
 	if !r.restoredAt.IsZero() {
-		rows = append(rows, restoreReceipt(r.session.SavedAt, r.restoredAt, r.frameWidth(), palette))
+		rows = append(rows, r.restoreReceipt())
 	}
 	return rows
 }
 
 // restoreReceipt uses one row so the notice fits above a full page.
-func restoreReceipt(savedAt, restoredAt time.Time, width int, palette readerPalette) string {
-	style := palette.dim.Italic(true)
+func (r Model) restoreReceipt() string {
+	savedAt, restoredAt := r.session.SavedAt, r.restoredAt
+	width := r.frameWidth()
+	style := r.palette().dim.Italic(true)
 	if savedAt.IsZero() {
 		return style.Render(receiptPrefix + "session restored")
 	}
@@ -216,36 +218,37 @@ func renderBookText(text string, offset int, headings []epub.Heading, titleStyle
 }
 
 // appendArchivedTurn wraps a completed turn and records its first text row.
-func appendArchivedTurn(rows []string, turn *readingTurn, width int, palette readerPalette) []string {
+func (r *Model) appendArchivedTurn(turn *readingTurn) {
 	text := turn.text
 	turn.firstRow = -1
 	if text != "" {
-		rows = append(rows, "")
-		turn.firstRow = len(rows)
+		r.historyLines = append(r.historyLines, "")
+		turn.firstRow = len(r.historyLines)
+		width := r.frameWidth()
+		palette := r.palette()
 		linePrefix := turnPrefix(0, palette)
 		for line := range wrappedLines(text, width-responseIndent) {
-			rows = append(rows, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
+			r.historyLines = append(r.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
 			linePrefix = turnPrefix(1, palette)
 		}
 	}
-	return append(rows, "")
+	r.historyLines = append(r.historyLines, "")
 }
 
-// appendTurnETA appends the "finish in ~…" receipt for a turn when
-// an ETA was projected. Turns without one get no receipt.
-func appendTurnETA(rows []string, turn readingTurn, width int, palette readerPalette) []string {
+// appendTurnETA appends a "finish in ~…" receipt when the turn has an ETA.
+func (r *Model) appendTurnETA(turn *readingTurn) {
 	if turn.finishIn <= 0 {
-		return rows
+		return
 	}
 	summary := "finish in ~" + relativeDuration(turn.finishIn)
 	indent := ansi.StringWidth(receiptPrefix)
 	prefix := receiptPrefix
 	padding := strings.Repeat(" ", indent)
-	for line := range wrappedLines(summary, width-indent) {
-		rows = append(rows, palette.dim.Italic(true).Render(prefix+summary[line.start:line.end]))
+	style := r.palette().dim.Italic(true)
+	for line := range wrappedLines(summary, r.frameWidth()-indent) {
+		r.historyLines = append(r.historyLines, style.Render(prefix+summary[line.start:line.end]))
 		prefix = padding
 	}
-	return rows
 }
 
 // relativeDuration formats a duration compactly, dropping the smallest
