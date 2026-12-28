@@ -64,7 +64,7 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 	dimStyle := Model{}.palette().dim
 	prompt := "❯ A Sample Book • Ada Reader"
 	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain", prompt}
-	muteRows(rows, dimStyle)
+	(readerPalette{dim: dimStyle}).muteRows(rows)
 	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
 		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
 	}
@@ -90,7 +90,7 @@ func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
 	for i, row := range rows {
 		plain[i] = ansi.Strip(row)
 	}
-	muteRows(rows, Model{}.palette().dim)
+	Model{}.palette().muteRows(rows)
 	for i, row := range rows {
 		want := Model{}.palette().dim.Italic(true).Render(plain[i])
 		if row != want {

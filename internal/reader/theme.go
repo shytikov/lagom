@@ -15,6 +15,10 @@ type readerPalette struct {
 	background color.Color
 }
 
+func (palette readerPalette) renderCursor() string {
+	return palette.accent.Render("█")
+}
+
 var defaultPalette = readerPalette{
 	accent: lipgloss.NewStyle().Foreground(
 		compat.AdaptiveColor{

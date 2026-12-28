@@ -11,6 +11,20 @@ type Contents struct {
 	StartSection int // Initial section for a fresh reading session.
 }
 
+// Label returns a concise display label from the publication title and author.
+func (contents Contents) Label() string {
+	switch {
+	case contents.Title == "" && contents.Author == "":
+		return "Untitled book"
+	case contents.Title == "":
+		return contents.Author
+	case contents.Author == "":
+		return contents.Title
+	default:
+		return contents.Title + " • " + contents.Author
+	}
+}
+
 // Metadata holds optional publication details shared by supported formats.
 type Metadata struct {
 	Publisher   string

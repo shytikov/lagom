@@ -51,8 +51,8 @@ func (v modalViewport) window(offset int) (start, end int) {
 }
 
 func (v modalViewport) overlay(rows []string, name string, body []string, palette readerPalette) []string {
-	header := boxHeader(name, modalInnerWidth(v.box.width), palette)
-	return overlayBox(rows, renderModalBox(append([]string{header}, body...), palette), v.box)
+	header := palette.boxHeader(name, modalInnerWidth(v.box.width))
+	return v.box.overlay(rows, palette.renderModalBox(append([]string{header}, body...)))
 }
 
 // rect is a box in frame coordinates (terminal column minus the side
@@ -82,14 +82,14 @@ func scrollModalOffset(offset, delta, bottom int) int {
 
 // boxHeader renders a box title with a close button (✕) right-aligned
 // within inner.
-func boxHeader(titleText string, inner int, palette readerPalette) string {
+func (palette readerPalette) boxHeader(titleText string, inner int) string {
 	header := palette.header.Render(titleText)
 	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + palette.accent.Render("✕")
 }
 
 // renderModalBox draws body lines in a rounded, bordered box with one
 // cell of horizontal padding.
-func renderModalBox(body []string, palette readerPalette) []string {
+func (palette readerPalette) renderModalBox(body []string) []string {
 	inner := 0
 	for _, row := range body {
 		inner = max(inner, ansi.StringWidth(row))
@@ -109,7 +109,7 @@ func renderModalBox(body []string, palette readerPalette) []string {
 
 // overlayBox replaces the cells under each box row. If a box edge
 // crosses a wide grapheme, pad its uncovered cells to keep the row aligned.
-func overlayBox(rows, box []string, at rect) []string {
+func (at rect) overlay(rows, box []string) []string {
 	right := at.x + at.width
 	for i, line := range box {
 		if at.y+i >= len(rows) {

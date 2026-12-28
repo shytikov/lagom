@@ -10,7 +10,7 @@ import (
 // been laid out, it also records the current section and byte offsets.
 func (m Model) Session() sessions.State {
 	session := sessions.State{
-		Version: sessions.Version, ID: sessions.ID(m.session.CachePath), BookPath: m.session.BookPath,
+		Version: sessions.Version, ID: m.session.SessionID(), BookPath: m.session.BookPath,
 		BookTitle: m.book.Title, BookAuthor: m.book.Author,
 		CachePath: m.session.CachePath,
 		Speed:     m.speed, PaperMode: m.paperMode,

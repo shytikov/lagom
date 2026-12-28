@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/shytikov/lagom/internal/publication"
 )
 
 // Version is the version of the saved session format.
@@ -47,6 +49,14 @@ type State struct {
 	CachePath   string        `json:"-"` // Empty for sessions without a save file.
 }
 
+// SessionID returns the stored short ID or derives it from the cache path.
+func (s State) SessionID() string {
+	if s.ID != "" {
+		return s.ID
+	}
+	return ID(s.CachePath)
+}
+
 // DisplayName returns the saved book title and author, falling back to the
 // source filename when no title is available.
 func (s State) DisplayName() string {
@@ -57,10 +67,7 @@ func (s State) DisplayName() string {
 			name = "Unknown book"
 		}
 	}
-	if s.BookAuthor != "" {
-		name += " · " + s.BookAuthor
-	}
-	return name
+	return (publication.Contents{Title: name, Author: s.BookAuthor}).Label()
 }
 
 // Path returns the cache file for the book at path, keyed by its contents.

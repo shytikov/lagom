@@ -7,10 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-
-	"github.com/shytikov/lagom/internal/sessions"
 )
 
 const (
@@ -77,13 +74,13 @@ func (m Model) View() tea.View {
 	if m.infoOffset >= 0 || m.helpOffset >= 0 || m.tocOffset >= 0 || m.sessionOffset >= 0 || m.search.open || m.confirmQuit || m.speedOverlay {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
-		muteRows(rows, palette.dim)
+		palette.muteRows(rows)
 	}
 
 	rows = append(rows,
-		progressBar(width, m.readingPercent(), palette),
+		palette.progressBar(width, m.readingPercent()),
 		m.promptRow(width),
-		progressBar(width, m.chapterPercent(), palette),
+		palette.progressBar(width, m.chapterPercent()),
 		m.footer(width),
 	)
 	if m.speedOverlay {
@@ -143,7 +140,7 @@ func (m Model) overlaySpeed(rows []string) []string {
 // reading state on the right, where it stays visible as the title clips.
 func (m Model) promptRow(width int) string {
 	palette := m.palette()
-	label, status := m.promptLabels(width, palette)
+	label, status := m.promptLabels(width)
 	gap := width - responseIndent - ansi.StringWidth(label) - ansi.StringWidth(status)
 	if status == "" {
 		gap = 0
@@ -153,9 +150,9 @@ func (m Model) promptRow(width int) string {
 
 // promptLabels clips the book label to leave room for the session status
 // on the right side of the prompt.
-func (m Model) promptLabels(width int, palette readerPalette) (label, status string) {
-	bookInfo := m.bookDisplayLabel()
-	dimStyle := palette.dim.Italic(true)
+func (m Model) promptLabels(width int) (label, status string) {
+	bookLabel := m.book.Label()
+	dimStyle := m.palette().dim.Italic(true)
 	switch {
 	case m.streaming:
 		status = dimStyle.Render(m.streamingSessionLabel())
@@ -166,20 +163,7 @@ func (m Model) promptLabels(width int, palette readerPalette) (label, status str
 	if status != "" {
 		available -= ansi.StringWidth(status) + 2
 	}
-	return ansi.Truncate(bookInfo, available, "…"), status
-}
-
-func (m Model) bookDisplayLabel() string {
-	switch {
-	case m.book.Title == "" && m.book.Author == "":
-		return "Untitled book"
-	case m.book.Title == "":
-		return m.book.Author
-	case m.book.Author == "":
-		return m.book.Title
-	default:
-		return m.book.Title + " • " + m.book.Author
-	}
+	return ansi.Truncate(bookLabel, available, "…"), status
 }
 
 // sessionLabel is empty before pages or a session ID are available.
@@ -187,14 +171,7 @@ func (m Model) sessionLabel() string {
 	if len(m.pages) == 0 {
 		return ""
 	}
-	id := m.session.ID
-	if id == "" {
-		id = sessions.ID(m.session.CachePath)
-	}
-	if id == "" {
-		return ""
-	}
-	return id
+	return m.session.SessionID()
 }
 
 // streamingSessionLabel animates the session ID into view over the expected stream duration.
@@ -233,10 +210,6 @@ func (m Model) clickedSessionLabel(x, y int) bool {
 	return x >= end-ansi.StringWidth(m.sessionLabel()) && x < end
 }
 
-func renderCursor(palette readerPalette) string {
-	return palette.accent.Render("█")
-}
-
 // teaView configures terminal modes and supplies explicit colors in paper
 // mode so the light background covers the full terminal.
 func (m Model) teaView(content string) tea.View {
@@ -253,7 +226,8 @@ func (m Model) teaView(content string) tea.View {
 
 // muteRows strips existing styling from each row and re-renders it
 // dimmed, so the transcript recedes behind a modal window.
-func muteRows(rows []string, dimStyle lipgloss.Style) {
+func (palette readerPalette) muteRows(rows []string) {
+	dimStyle := palette.dim
 	etaContinuation := false
 	indent := strings.Repeat(" ", ansi.StringWidth(receiptPrefix))
 	for i, row := range rows {
@@ -295,7 +269,7 @@ func renderRows(rows []string) string {
 
 // progressBar shows completed and remaining progress with the current
 // position marked by a junction.
-func progressBar(width, percent int, palette readerPalette) string {
+func (palette readerPalette) progressBar(width, percent int) string {
 	if width <= 0 {
 		return ""
 	}

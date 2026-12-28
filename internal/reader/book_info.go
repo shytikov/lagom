@@ -17,7 +17,7 @@ func (m Model) clickedBookTitle(x, y int) bool {
 	if y != m.height-composerRows+1 || m.book.Title == "" {
 		return false
 	}
-	label, _ := m.promptLabels(m.frameWidth(), m.palette())
+	label, _ := m.promptLabels(m.frameWidth())
 	start := paneMargin + responseIndent
 	return x >= start && x < start+ansi.StringWidth(label)
 }

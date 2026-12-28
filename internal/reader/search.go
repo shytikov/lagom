@@ -23,6 +23,11 @@ type searchMatch struct {
 	end     int
 }
 
+// overlaps reports whether this match intersects a half-open range in a section.
+func (match searchMatch) overlaps(section, start, end int) bool {
+	return match.section == section && max(start, match.start) < min(end, match.end)
+}
+
 type bookSearch struct {
 	open    bool
 	draft   string
@@ -31,6 +36,15 @@ type bookSearch struct {
 	id      uint64
 	pattern *regexp.Regexp
 	match   searchMatch
+}
+
+// stop cancels the active scan and invalidates any result already in flight.
+func (search *bookSearch) stop() {
+	if search.cancel != nil {
+		search.cancel()
+		search.id++
+		search.cancel = nil
+	}
 }
 
 type searchResultMsg struct {
@@ -42,7 +56,7 @@ type searchResultMsg struct {
 
 // openSearch resets the query and closes other panels before showing search.
 func (m *Model) openSearch() {
-	m.cancelSearch()
+	m.search.stop()
 	m.search.open = true
 	m.search.draft = ""
 	m.search.noMatch = false
@@ -50,18 +64,8 @@ func (m *Model) openSearch() {
 }
 
 func (m *Model) closeSearch() {
-	m.cancelSearch()
+	m.search.stop()
 	m.search.open = false
-}
-
-// cancelSearch stops the active scan and advances its ID so late results
-// from that scan cannot replace newer search state.
-func (m *Model) cancelSearch() {
-	if m.search.cancel != nil {
-		m.search.cancel()
-		m.search.id++
-		m.search.cancel = nil
-	}
 }
 
 func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
@@ -98,7 +102,7 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func (m *Model) editSearch(text string) {
-	m.cancelSearch()
+	m.search.stop()
 	m.search.draft = text
 	m.search.noMatch = false
 }
@@ -284,10 +288,10 @@ func (m Model) overlaySearch(rows []string) []string {
 		status = "No matches"
 	}
 	body := []string{
-		boxHeader("Search book", inner, palette),
-		palette.accent.Render("❯ ") + query + renderCursor(palette),
+		palette.boxHeader("Search book", inner),
+		palette.accent.Render("❯ ") + query + palette.renderCursor(),
 		"",
 		status,
 	}
-	return overlayBox(rows, renderModalBox(body, palette), box)
+	return box.overlay(rows, palette.renderModalBox(body))
 }

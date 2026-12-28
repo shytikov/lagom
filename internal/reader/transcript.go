@@ -60,7 +60,7 @@ func (m Model) openingRows() []string {
 	palette := m.palette()
 	var rows []string
 	if m.book.Title != "" || m.book.Author != "" {
-		label := ansi.Truncate(m.bookDisplayLabel(), m.frameWidth()-responseIndent, "…")
+		label := ansi.Truncate(m.book.Label(), m.frameWidth()-responseIndent, "…")
 		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(label))
 	}
 	if !m.restoredAt.IsZero() {
@@ -168,7 +168,8 @@ func (m Model) buildLiveTurnRows() []string {
 		end := min(line.end, m.revealed)
 		match := m.search.match
 		var content string
-		if from, to := max(line.start, match.start), min(end, match.end); match.section == current.section && from < to {
+		if match.overlaps(current.section, line.start, end) {
+			from, to := max(line.start, match.start), min(end, match.end)
 			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, palette.header) +
 				palette.accent.Reverse(true).Render(section.Text[from:to]) +
 				renderBookText(section.Text[to:end], to, section.Headings, palette.header)
@@ -177,15 +178,15 @@ func (m Model) buildLiveTurnRows() []string {
 		}
 		lastVisible := i+1 == len(current.lines) || m.revealed < current.lines[i+1].start
 		if m.streaming && lastVisible {
-			content += renderCursor(palette)
+			content += palette.renderCursor()
 		}
-		rows = append(rows, turnPrefix(i, palette)+content)
+		rows = append(rows, palette.turnPrefix(i)+content)
 	}
 	return rows
 }
 
 // turnPrefix marks the first row of a turn and indents continuations.
-func turnPrefix(i int, palette readerPalette) string {
+func (palette readerPalette) turnPrefix(i int) string {
 	if i == 0 {
 		return palette.accent.Render("●") + " "
 	}
@@ -226,10 +227,10 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 		turn.firstRow = len(m.historyLines)
 		width := m.frameWidth()
 		palette := m.palette()
-		linePrefix := turnPrefix(0, palette)
+		linePrefix := palette.turnPrefix(0)
 		for line := range wrappedLines(text, width-responseIndent) {
 			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
-			linePrefix = turnPrefix(1, palette)
+			linePrefix = palette.turnPrefix(1)
 		}
 	}
 	m.historyLines = append(m.historyLines, "")

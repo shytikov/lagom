@@ -24,10 +24,7 @@ func (m *Model) openSessions() {
 	m.sessionError = ""
 	m.sessionEntries = nil
 	m.sessionSelected = 0
-	currentID := m.session.ID
-	if currentID == "" {
-		currentID = sessions.ID(m.session.CachePath)
-	}
+	currentID := m.session.SessionID()
 	for _, session := range sessions.List() {
 		label := fmt.Sprintf("%s · %s", session.ID, session.DisplayName())
 		m.sessionEntries = append(m.sessionEntries, sessionEntry{state: session, label: label})

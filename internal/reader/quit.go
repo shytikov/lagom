@@ -50,7 +50,7 @@ func (m Model) quitBox() []string {
 	inner := modalInnerWidth(m.quitBoxWidth())
 	gap := min(6, inner-len("[q] Quit")-len("[Esc] Stay"))
 	body := []string{
-		boxHeader("Quit", inner, palette),
+		palette.boxHeader("Quit", inner),
 		ansi.Truncate("Stop reading and exit?", inner, "…"),
 	}
 	if m.quitBoxRect().height == modalBodyRow+4 {
@@ -63,12 +63,12 @@ func (m Model) quitBox() []string {
 		stay = palette.accent.Render(stay)
 	}
 	body = append(body, quit+strings.Repeat(" ", gap)+stay)
-	return renderModalBox(body, palette)
+	return palette.renderModalBox(body)
 }
 
 // overlayQuit splices the confirmation dialog over the transcript rows.
 func (m Model) overlayQuit(rows []string) []string {
-	return overlayBox(rows, m.quitBox(), m.quitBoxRect())
+	return m.quitBoxRect().overlay(rows, m.quitBox())
 }
 
 // quitClick reports whether the click confirms quitting. Only the

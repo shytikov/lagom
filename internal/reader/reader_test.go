@@ -451,7 +451,7 @@ func TestProgressBarMarksPositionWithJunction(t *testing.T) {
 	}{
 		{10, 0, 0}, {10, 50, 5}, {10, 100, 9}, {10, -5, 0}, {10, 250, 9}, {0, 50, -1},
 	} {
-		got := ansi.Strip(progressBar(step.width, step.percent, Model{}.palette()))
+		got := ansi.Strip(Model{}.palette().progressBar(step.width, step.percent))
 		if step.width == 0 {
 			if got != "" {
 				t.Fatalf("progressBar(0, %d) = %q, want empty", step.percent, got)
