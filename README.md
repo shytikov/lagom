@@ -48,3 +48,7 @@ Run `lagom` with no arguments to reopen your last opened book, if it is still av
 
 - [User guide](docs/usage.md) covers command options, saved sessions, shortcuts, chapter navigation, and search.
 - [Development guide](docs/development.md) covers package layout, checks, and release builds.
+
+## Disclaimer
+
+Much of `lagom` was built with AI assistance because I don’t know the [Bubble Tea](https://github.com/charmbracelet/bubbletea) library yet. I’m learning it and cleaning up the code as I test `lagom` by reading books in it.
