@@ -40,14 +40,13 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 		}
 	}
 	var rows []string
-	appendText := func(text string) {
+	appendText := func(text string, dimmed bool) {
 		for line := range wrappedLines(text, width) {
-			rows = append(rows, text[line.start:line.end])
-		}
-	}
-	appendDimText := func(text string) {
-		for line := range wrappedLines(text, width) {
-			rows = append(rows, palette.dim.Render(text[line.start:line.end]))
+			value := text[line.start:line.end]
+			if dimmed {
+				value = palette.dim.Render(value)
+			}
+			rows = append(rows, value)
 		}
 	}
 	for _, field := range fields {
@@ -56,7 +55,7 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 		}
 		indent := labelWidth + 2
 		if width <= indent {
-			appendText(field.label + ": " + field.value)
+			appendText(field.label+": "+field.value, false)
 			continue
 		}
 		prefix := field.label + ":" + strings.Repeat(" ", labelWidth-ansi.StringWidth(field.label)+1)
@@ -72,7 +71,7 @@ func (r Model) bookInfoLayout() ([]string, modalViewport) {
 	}
 	if metadata.Description != "" {
 		rows = append(rows, "")
-		appendDimText(metadata.Description)
+		appendText(metadata.Description, true)
 	}
 	return rows, r.scrollableModal(len(rows))
 }

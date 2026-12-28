@@ -79,6 +79,7 @@ func (r Model) View() tea.View {
 		return r.teaView(ansi.Truncate(hint, r.width, "…"))
 	}
 	width := r.frameWidth()
+	palette := r.palette()
 	rows := make([]string, 0, r.height)
 	rows = r.appendTranscript(rows)
 	for len(rows) < r.height-composerRows {
@@ -87,13 +88,13 @@ func (r Model) View() tea.View {
 	if r.infoOffset >= 0 || r.helpOffset >= 0 || r.tocOffset >= 0 || r.sessionOffset >= 0 || r.search.open || r.confirmQuit || r.speedOverlay {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
-		muteRows(rows, r.palette().dim)
+		muteRows(rows, palette.dim)
 	}
 
 	rows = append(rows,
-		progressBar(width, r.readingPercent(), r.palette()),
+		progressBar(width, r.readingPercent(), palette),
 		r.promptRow(width),
-		progressBar(width, r.chapterPercent(), r.palette()),
+		progressBar(width, r.chapterPercent(), palette),
 		r.footer(width),
 	)
 	if r.speedOverlay {
@@ -129,8 +130,8 @@ func (r Model) overlaySpeed(rows []string) []string {
 		math.Log(float64(MaxSpeed)/float64(MinSpeed)) * float64(trackHeight-1)
 	marker := trackHeight - 1 - int(position+0.5)
 	barX := r.frameWidth() - 1
+	palette := r.palette()
 	for y := 0; y < trackHeight; y++ {
-		palette := r.palette()
 		glyph := palette.accent.Render("│")
 		if y == marker {
 			label := fmt.Sprintf("%d tok/s", r.speed)
@@ -164,11 +165,12 @@ func (r Model) promptLabels(width int) (label, status string) {
 	if bookInfo == "" {
 		bookInfo = "Untitled book"
 	}
+	dimStyle := r.palette().dim
 	switch {
 	case r.streaming:
-		status = r.palette().dim.Render(r.streamingSessionLabel())
+		status = dimStyle.Render(r.streamingSessionLabel())
 	default:
-		status = r.palette().dim.Render(r.sessionLabel())
+		status = dimStyle.Render(r.sessionLabel())
 	}
 	available := width - responseIndent
 	if status != "" {
@@ -309,11 +311,12 @@ func progressBar(width, percent int, palette readerPalette) string {
 // "❯ " prompt; truncating the prefixed status (not the label alone)
 // keeps the indent inside the width budget for the controls.
 func (r Model) footer(width int) string {
+	dimStyle := r.palette().dim
 	status := footerIndent + r.footerChapter(width)
 	statusWidth := ansi.StringWidth(status)
 	controls := r.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
-	return r.palette().dim.Render(status) + strings.Repeat(" ", gap) + r.palette().dim.Render(controls)
+	return dimStyle.Render(status) + strings.Repeat(" ", gap) + dimStyle.Render(controls)
 }
 
 const footerIndent = "  "
