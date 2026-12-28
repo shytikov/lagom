@@ -298,9 +298,6 @@ func LastBookPath() string {
 		return ""
 	}
 	path := string(data)
-	if path == "-" {
-		return ""
-	}
 	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
 		return ""
 	}

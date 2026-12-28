@@ -85,9 +85,15 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 		flags.Usage()
 		return nil, 2
 	}
-	if !resume && flags.NArg() == 0 && sessions.LastBookPath() == "" {
-		flags.Usage()
-		return nil, 2
+	source := ""
+	if flags.NArg() == 1 {
+		source = flags.Arg(0)
+	} else if !resume {
+		source = sessions.LastBookPath()
+		if source == "" {
+			flags.Usage()
+			return nil, 2
+		}
 	}
 	options := &cliOptions{
 		speed:         *speed,
@@ -95,28 +101,20 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 		instant:       *instant,
 		sessionID:     *sessionID,
 		resume:        resume,
-	}
-	if flags.NArg() == 1 {
-		options.source = flags.Arg(0)
+		source:        source,
 	}
 	return options, 0
 }
 
 func prepareBook(options cliOptions, stderr io.Writer) (preparedBook, int) {
 	source, session := options.source, sessions.State{}
-	switch {
-	case options.resume:
+	if options.resume {
 		saved, err := sessions.Resolve(options.sessionID)
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: %v\n", err)
 			return preparedBook{}, 1
 		}
 		source, session = saved.BookPath, saved
-	case source == "":
-		source = sessions.LastBookPath()
-	}
-	if source == "" {
-		return preparedBook{}, 2
 	}
 	if !options.resume {
 		bookPath, err := filepath.Abs(source)
