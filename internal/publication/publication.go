@@ -13,7 +13,10 @@ type Contents struct {
 
 // Metadata holds optional publication details shared by supported formats.
 type Metadata struct {
-	Publisher, Date, Language, Description string
+	Publisher   string
+	Date        string
+	Language    string
+	Description string
 }
 
 // Section holds normalized text and heading positions for reader layout.
