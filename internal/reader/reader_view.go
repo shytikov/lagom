@@ -278,6 +278,8 @@ func muteRows(rows []string, dimStyle lipgloss.Style) {
 		style := dimStyle
 		if italic {
 			style = dimStyle.Italic(true)
+		} else if strings.HasPrefix(plain, "❯ ") {
+			style = dimStyle.Bold(true)
 		}
 		rows[i] = style.Render(plain)
 	}

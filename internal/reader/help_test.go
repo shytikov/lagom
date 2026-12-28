@@ -61,8 +61,10 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 }
 
 func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
-	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain"}
-	muteRows(rows, Model{}.palette().dim)
+	dimStyle := Model{}.palette().dim
+	prompt := "❯ A Sample Book • Ada Reader"
+	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain", prompt}
+	muteRows(rows, dimStyle)
 	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
 		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
 	}
@@ -71,6 +73,9 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 	}
 	if rows[2] == "plain" || ansi.Strip(rows[2]) != "plain" {
 		t.Fatalf("muteRows should restyle plain rows, got %q", rows[2])
+	}
+	if rows[3] != dimStyle.Bold(true).Render(prompt) {
+		t.Fatalf("muteRows should keep prompt rows bold, got %q", rows[3])
 	}
 }
 
