@@ -55,7 +55,7 @@ func TestReadingPaceTracksCompletedForwardTurns(t *testing.T) {
 	}
 	view := ansi.Strip(model.View().Content)
 	rows := strings.Split(view, "\n")
-	if !strings.Contains(view, "chapter in ~1m") || !strings.Contains(view, "book in ~2m") || strings.Contains(rows[len(rows)-1], "wpm") {
+	if !strings.Contains(view, "📑 ~1m") || !strings.Contains(view, "📖 ~2m") || strings.Contains(rows[len(rows)-1], "wpm") {
 		t.Fatal("the history should show chapter and book ETAs while the footer stays free of pace metrics")
 	}
 

@@ -238,9 +238,9 @@ func (m *Model) appendTurnETA(turn *readingTurn) {
 	}
 	summary := "chapter done"
 	if turn.finishChapterIn > 0 {
-		summary = "chapter in ~" + relativeDuration(turn.finishChapterIn)
+		summary = "finishing chapter in ~" + relativeDuration(turn.finishChapterIn)
 	}
-	summary += " · book in ~" + relativeDuration(turn.finishBookIn)
+	summary += " • book in ~" + relativeDuration(turn.finishBookIn)
 	indent := ansi.StringWidth(receiptPrefix)
 	prefix := receiptPrefix
 	padding := strings.Repeat(" ", indent)
