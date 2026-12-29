@@ -177,15 +177,15 @@ func (m Model) buildLiveTurnRows() []string {
 		if m.streaming && lastVisible {
 			content += m.renderCursor()
 		}
-		rows = append(rows, m.palette().turnPrefix(i)+content)
+		rows = append(rows, m.renderTurnPrefix(i)+content)
 	}
 	return rows
 }
 
-// turnPrefix marks the first row of a turn and indents continuations.
-func (palette readerPalette) turnPrefix(i int) string {
-	if i == 0 {
-		return palette.accent.Render("●") + " "
+// renderTurnPrefix marks the first row of a turn and indents continuations.
+func (m Model) renderTurnPrefix(lineNumber int) string {
+	if lineNumber == 0 {
+		return m.palette().accent.Render("●") + " "
 	}
 	return strings.Repeat(" ", indentLength)
 }
@@ -223,10 +223,10 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 		m.historyLines = append(m.historyLines, "")
 		turn.firstRow = len(m.historyLines)
 		width := m.frameWidth()
-		linePrefix := m.palette().turnPrefix(0)
+		linePrefix := m.renderTurnPrefix(0)
 		for line := range wrappedLines(text, width-indentLength) {
 			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, readerHeaderStyle))
-			linePrefix = m.palette().turnPrefix(1)
+			linePrefix = m.renderTurnPrefix(1)
 		}
 	}
 	m.historyLines = append(m.historyLines, "")
