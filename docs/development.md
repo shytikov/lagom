@@ -14,6 +14,10 @@ The CLI handles options and input. The internal packages are:
 
 The reader is a Bubble Tea v2 model. EPUB loading is separate from the reader so other formats can provide `publication.Contents` without changing the UI.
 
+## Color and contrast
+
+The reader strives for WCAG AAA text contrast against the active background. Check colors in both the default and paper palettes, and use shape or weight as an additional cue when an accent needs to stand out.
+
 ## Checks
 
 ```sh
