@@ -200,10 +200,10 @@ func List() []State {
 		key := session.CachePath
 		migrated := false
 		if session.BookPath != "" {
-			if contentPath, err := Path(session.BookPath); err == nil {
-				// Only migrate a legacy key if its recorded path and file
-				// metadata still match. A changed book must keep its old key.
-				if legacyKey, err := legacyCachePath(session.BookPath); err == nil && legacyKey == session.CachePath {
+			// Check the cheap legacy key before hashing the EPUB. Current
+			// sessions are already keyed by contents and need no file read.
+			if legacyKey, err := legacyCachePath(session.BookPath); err == nil && legacyKey == session.CachePath {
+				if contentPath, err := Path(session.BookPath); err == nil {
 					key = contentPath
 					migrated = key != session.CachePath
 					session.CachePath = key
