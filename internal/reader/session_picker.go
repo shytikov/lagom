@@ -117,7 +117,7 @@ func (m Model) overlaySessions(rows []string) []string {
 	for i, entry := range m.sessionEntries[start:min(end, len(m.sessionEntries))] {
 		label := ansi.Truncate(entry.label, inner-2, "…")
 		if start+i == m.sessionSelected {
-			body = append(body, m.palette().renderPrompt()+label)
+			body = append(body, m.renderPrompt()+label)
 		} else {
 			body = append(body, "  "+label)
 		}

@@ -60,7 +60,7 @@ func (m Model) openingRows() []string {
 	var rows []string
 	if m.book.Title != "" || m.book.Author != "" {
 		label := ansi.Truncate(m.book.Label(), m.frameWidth()-responseIndent, "…")
-		rows = append(rows, m.palette().renderPrompt()+readerHeaderStyle.Render(label))
+		rows = append(rows, m.renderPrompt()+readerHeaderStyle.Render(label))
 	}
 	if !m.restoredAt.IsZero() {
 		rows = append(rows, m.restoreReceipt())
@@ -175,7 +175,7 @@ func (m Model) buildLiveTurnRows() []string {
 		}
 		lastVisible := i+1 == len(current.lines) || m.revealed < current.lines[i+1].start
 		if m.streaming && lastVisible {
-			content += m.palette().renderCursor()
+			content += m.renderCursor()
 		}
 		rows = append(rows, m.palette().turnPrefix(i)+content)
 	}

@@ -62,7 +62,7 @@ func (m Model) quitBox() []string {
 		stay = m.palette().accent.Render(stay)
 	}
 	body = append(body, quit+strings.Repeat(" ", gap)+stay)
-	return m.palette().renderModalBox(body)
+	return renderModalBox(body)
 }
 
 // overlayQuit splices the confirmation dialog over the transcript rows.

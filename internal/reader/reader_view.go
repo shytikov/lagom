@@ -17,6 +17,8 @@ const (
 	composerGap    = 1
 	minHeight      = 10
 	responseIndent = 2
+	footerIndent   = "  "
+	promptPrefix   = "❯ "
 )
 
 var (
@@ -73,7 +75,7 @@ func (m Model) View() tea.View {
 	if m.infoOffset >= 0 || m.helpOffset >= 0 || m.tocOffset >= 0 || m.sessionOffset >= 0 || m.search.open || m.confirmQuit || m.speedOverlay {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
-		m.palette().muteRows(rows)
+		muteRows(rows)
 	}
 
 	rows = append(rows,
@@ -142,7 +144,17 @@ func (m Model) promptRow(width int) string {
 	if status == "" {
 		gap = 0
 	}
-	return m.palette().renderPrompt() + readerHeaderStyle.Render(label) + strings.Repeat(" ", gap) + status
+	return m.renderPrompt() + readerHeaderStyle.Render(label) + strings.Repeat(" ", gap) + status
+}
+
+// renderCursor returns the accent block used at the active text position.
+func (m Model) renderCursor() string {
+	return m.palette().accent.Render("█")
+}
+
+// renderPrompt returns the accent marker shared by reader and search prompts.
+func (m Model) renderPrompt() string {
+	return m.palette().accent.Render(promptPrefix)
 }
 
 // promptLabels clips the book label to leave room for the session status
@@ -220,31 +232,18 @@ func (m Model) teaView(content string) tea.View {
 
 // muteRows strips existing styling from each row and re-renders it
 // dimmed, so the transcript recedes behind a modal window.
-func (palette readerPalette) muteRows(rows []string) {
-	dimStyle := readerDimStyle
-	etaContinuation := false
-	indent := strings.Repeat(" ", ansi.StringWidth(receiptPrefix))
+func muteRows(rows []string) {
 	for i, row := range rows {
 		if row == "" {
-			etaContinuation = false
 			continue
 		}
 		plain := ansi.Strip(row)
-		isReceipt := strings.HasPrefix(strings.TrimSpace(plain), strings.TrimSpace(receiptPrefix))
-		isETARowStart := isReceipt && strings.Contains(plain, "finish in")
-		italic := isReceipt
-		if isETARowStart {
-			etaContinuation = true
-		} else if etaContinuation && strings.HasPrefix(plain, indent) {
-			italic = true
-		} else {
-			etaContinuation = false
-		}
-		style := dimStyle
-		if italic {
+		style := readerDimStyle
+		switch {
+		case strings.HasPrefix(plain, receiptPrefix):
 			style = readerReceiptStyle
-		} else if strings.HasPrefix(plain, "❯ ") {
-			style = dimStyle.Bold(true)
+		case strings.HasPrefix(plain, promptPrefix):
+			style = readerDimStyle.Bold(true)
 		}
 		rows[i] = style.Render(plain)
 	}
@@ -285,8 +284,6 @@ func (m Model) footer(width int) string {
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
 	return dimStyle.Render(status) + strings.Repeat(" ", gap) + dimStyle.Render(controls)
 }
-
-const footerIndent = "  "
 
 func (m Model) footerChapter(width int) string {
 	return ansi.Truncate(m.chapterLabel(), max(0, width-2-len(footerIndent)), "…")

@@ -108,7 +108,7 @@ func (m Model) overlayTOC(rows []string) []string {
 	for i, entry := range m.tocEntries[start:end] {
 		label := ansi.Truncate(entry.label, inner-2, "…")
 		if start+i == m.tocSelected {
-			body = append(body, m.palette().renderPrompt()+label)
+			body = append(body, m.renderPrompt()+label)
 		} else {
 			body = append(body, "  "+label)
 		}

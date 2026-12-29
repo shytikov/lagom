@@ -288,9 +288,9 @@ func (m Model) overlaySearch(rows []string) []string {
 	}
 	body := []string{
 		m.palette().boxHeader("Search book", inner),
-		m.palette().renderPrompt() + query + m.palette().renderCursor(),
+		m.renderPrompt() + query + m.renderCursor(),
 		"",
 		status,
 	}
-	return box.overlay(rows, m.palette().renderModalBox(body))
+	return box.overlay(rows, renderModalBox(body))
 }

@@ -52,7 +52,7 @@ func (v modalViewport) window(offset int) (start, end int) {
 
 func (v modalViewport) overlay(rows []string, name string, body []string, palette readerPalette) []string {
 	header := palette.boxHeader(name, modalInnerWidth(v.box.width))
-	return v.box.overlay(rows, palette.renderModalBox(append([]string{header}, body...)))
+	return v.box.overlay(rows, renderModalBox(append([]string{header}, body...)))
 }
 
 // rect is a box in frame coordinates (terminal column minus the side
@@ -89,7 +89,7 @@ func (palette readerPalette) boxHeader(titleText string, inner int) string {
 
 // renderModalBox draws body lines in a rounded, bordered box with one
 // cell of horizontal padding.
-func (palette readerPalette) renderModalBox(body []string) []string {
+func renderModalBox(body []string) []string {
 	inner := 0
 	for _, row := range body {
 		inner = max(inner, ansi.StringWidth(row))

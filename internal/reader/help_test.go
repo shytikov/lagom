@@ -64,7 +64,7 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 	dimStyle := readerDimStyle
 	prompt := "❯ A Sample Book • Ada Reader"
 	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain", prompt}
-	(readerPalette{}).muteRows(rows)
+	muteRows(rows)
 	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
 		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
 	}
@@ -79,7 +79,7 @@ func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
 	}
 }
 
-func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
+func TestMuteRowsStylesReceiptPrefix(t *testing.T) {
 	model := Model{width: 17 + 2*paneMargin}
 	model.appendTurnETA(&readingTurn{finishIn: 90 * time.Minute})
 	rows := model.historyLines
@@ -90,11 +90,14 @@ func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
 	for i, row := range rows {
 		plain[i] = ansi.Strip(row)
 	}
-	Model{}.palette().muteRows(rows)
+	muteRows(rows)
 	for i, row := range rows {
-		want := readerReceiptStyle.Render(plain[i])
+		want := readerDimStyle.Render(plain[i])
+		if i == 0 {
+			want = readerReceiptStyle.Render(plain[i])
+		}
 		if row != want {
-			t.Errorf("dimmed ETA row %d = %q, want italic dim %q", i, row, want)
+			t.Errorf("muted ETA row %d = %q, want %q", i, row, want)
 		}
 	}
 }

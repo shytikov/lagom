@@ -22,19 +22,9 @@ var readerDimStyle = lipgloss.NewStyle().Faint(true)
 // readerReceiptStyle formats transcript receipts and ETA notices.
 var readerReceiptStyle = readerDimStyle.Italic(true)
 
-// renderCursor returns the accent block used at the active text position.
-func (palette readerPalette) renderCursor() string {
-	return palette.accent.Render("█")
-}
-
-// renderPrompt returns the accent marker shared by reader and search prompts.
-func (palette readerPalette) renderPrompt() string {
-	return palette.accent.Render("❯ ")
-}
-
 var defaultPalette = readerPalette{
 	accent: lipgloss.NewStyle().Foreground(compat.AdaptiveColor{
-		Light: lipgloss.Color("#7A1F5C"),
+		Light: lipgloss.Color("#D56103"),
 		Dark:  lipgloss.Color("#FFAD75"),
 	}),
 	foreground: compat.AdaptiveColor{
@@ -44,7 +34,7 @@ var defaultPalette = readerPalette{
 }
 
 var paperPalette = readerPalette{
-	accent:     lipgloss.NewStyle().Foreground(lipgloss.Color("#7A1F5C")),
+	accent:     lipgloss.NewStyle().Foreground(lipgloss.Color("#D56103")),
 	foreground: lipgloss.Color("#141414"),
 	background: lipgloss.Color("#F8F3E8"),
 }
