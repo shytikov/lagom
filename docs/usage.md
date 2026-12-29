@@ -2,50 +2,58 @@
 
 [Back to Lagom](../README.md)
 
-## Usage
+## Open a book
 
-Options come before the source path. Run `lagom -h` for the same list from the binary.
-
-### Options
-
-| Option | Default | Meaning |
-|---|---:|---|
-| `-speed N` | `50` | Starting stream speed, in tokens per second. Values from 1 to 150 stream at the requested speed; values below 1 or above 150 show turns instantly. |
-| `-instant` | off | Show each turn immediately. Shorthand for `-speed 0`. |
-| `-session ID` | — | Resume the saved session with this ID instead of naming a book. The session file records the book's path, so the ID alone reopens it at the saved position. Sessions are keyed by EPUB contents, so identical copies share a position. On exit, lagom prints `To resume this session:` followed by `lagom -session <id>`. |
-| `-list` | off | List saved sessions by ID and book title and author, then exit. Sessions whose book file is missing are removed, and sessions for identical EPUB copies are combined. |
-| `-h`, `-help` | — | Show usage. |
-
-When you resume, Lagom replays the saved turn at your saved streaming speed, including instant mode. Set `-speed` or `-instant` to override the saved setting.
-
-Lagom creates a session as soon as an EPUB opens, so it is available in the session picker immediately. It updates that session as your reading position changes and when you exit.
+Lagom reads DRM-free EPUBs. Put any options before the file path.
 
 ```sh
-lagom -speed 50 "path/to/book.epub"
+lagom "path/to/book.epub"
+lagom -speed 75 "path/to/book.epub"
 lagom -instant "path/to/book.epub"
-lagom -session 12121212
-lagom -list
 ```
 
-### EPUBs
+Lagom follows the book’s reading order, formats headings, and displays image descriptions when the EPUB includes alt text. If the book marks where the main text begins, Lagom can skip the front matter on first open. You can always go back to read it.
 
-lagom follows the EPUB's declared reading order, formats chapter headings and subheadings, and shows image alt text when available. It supports DRM-free books and fits turns to your terminal.
+Each passage is called a *turn*. The bars above and below the title show your progress through the book and the current chapter, respectively. The footer names the chapter. Your session ID appears gradually to the right of the title as the text streams.
 
-On first open, Lagom can start after front matter when the EPUB marks a clear start in its navigation. Earlier pages remain reachable by going backward, and saved positions still take precedence.
+### Command options
+
+| Option | What it does |
+|---|---|
+| `-speed N` | Stream at 1–150 tokens per second. New sessions default to 50. Values outside this range show each turn instantly. |
+| `-instant` | Show each turn immediately, just like `-speed 0`. |
+| `-session ID` | Resume a saved session by ID. |
+| `-list` | List saved sessions by ID, title, and author, then exit. |
+| `-h`, `-help` | Show command help. |
+
+## Saved sessions
+
+Lagom saves your place as soon as you open a book, as you read, and when you quit. Run `lagom` without arguments to reopen your last book if the file is still available.
+
+To switch books while reading, press **s** or click the session ID. Select a book and press **Enter**, or click it. Press **Esc** or **s** to close the list.
+
+From the terminal, use `lagom -list` to find a session ID. Lagom also prints the resume command when you quit.
+
+```sh
+lagom -list
+lagom -session 12121212
+```
+
+When you resume, Lagom replays the saved turn at your previous speed, including instant mode. Use `-speed` or `-instant` to override it. Paper mode is saved per book.
+
+Identical copies of an EPUB share a reading position. Listing sessions merges duplicates and removes entries for missing files. Each book has one saved position. Separate bookmarks aren’t available.
 
 ## Keyboard shortcuts
 
-The same keys do different things depending on where you are. Press **?** to see the shortcuts in the reader.
-
-For navigation, the Vim-style keys **h**, **j**, **k**, and **l** act like **←**, **↓**, **↑**, and **→**, respectively.
+Press **?** in the reader to see the shortcuts. The Vim keys **h**, **j**, **k**, and **l** work like **←**, **↓**, **↑**, and **→** during reading.
 
 ### Reading and streaming
 
 | Key | Action |
 |---|---|
-| **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Show or review the next turn, using the transcript when available |
-| **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Review the previous turn, using the transcript when available |
-| **Enter** | Finish the current stream, or flip to the next turn |
+| **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Go to the next turn |
+| **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Go back one turn |
+| **Enter** | Reveal the rest of the turn, or advance if it’s already visible |
 | **-**, **+**, **=** | Slow down / speed up / reset to default speed, even mid-turn |
 | **Home** | Jump to the beginning of the history |
 | **g** / **G** | Jump to the first / latest turn |
@@ -54,18 +62,16 @@ For navigation, the Vim-style keys **h**, **j**, **k**, and **l** act like **←
 | **t** | Open or close the table of contents |
 | **s** | Open or close the saved sessions list |
 | **i** | Open or close book information |
-| **p** | Toggle paper mode; the choice is saved with the current book |
+| **p** | Toggle paper mode |
 | **/**, **Ctrl+F** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
 | **q** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** again to quit, or **Esc** to stay. |
 | **Ctrl+C** | Quit immediately |
 
-The prompt shows the book title and author, with the session ID on the right. During streaming, the ID appears gradually and stays visible while browsing history. Progress bars show your position in the book and chapter; the footer shows the current chapter.
+### Review earlier turns
 
-### Scrolled through history
-
-Use the mouse wheel to scroll through the existing transcript. It stops at the beginning or the live turn. While you browse the transcript, the keys work as follows.
+The mouse wheel scrolls through the transcript without changing the live turn. It stops at either end. While you’re reviewing earlier turns, **Enter** scrolls instead of advancing the book.
 
 | Key | Action |
 |---|---|
@@ -75,41 +81,41 @@ Use the mouse wheel to scroll through the existing transcript. It stops at the b
 | **Home**, **g** | Jump to the beginning |
 | **End**, **Esc**, **G** | Return to the latest turn |
 
-### Shortcuts panel
+### Shortcuts panel and book info
 
-While the panel is open, these keys navigate the shortcuts.
+Press **?** for shortcuts or **i** for book information. You can also click the book title to see the author, publisher, date, language, and description when available. Both panels support the mouse wheel and these keys.
 
 | Key | Action |
 |---|---|
 | **↑**, **↓**, **j**, **k** | Move one line |
-| **Page Up** / **Page Down**, **Space**, **Enter** | Scroll one screen |
+| **Page Up** | Scroll up one screen |
+| **Page Down**, **Space**, **Enter** | Scroll down one screen |
 | **Home**, **g** | Jump to the top |
 | **End**, **G** | Jump to the bottom |
-| **Esc** | Close the panel |
+| **Esc**, **x** | Close the panel |
 
 ### Table of contents
 
 Click the chapter name in the footer or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
 
-Click the session ID in the prompt or press **s** to open saved sessions. Select a session and press **Enter**, or click it, to resume that book at its saved position. Press **Esc** to close the list.
-
-### Book info
-
-Click the book title in the bottom prompt or press **i** to see its title, author, publisher, date, language, and description, when present. Scroll with the mouse wheel or arrow keys. Press **Esc** or **i** to close the window.
-
 ### Search
 
-Press **/**, type a word or phrase, then press **Enter** to jump to a match. Search ignores case, starts from the current turn, and wraps around the book. Press **n** for the next match and **N** for the previous one. Press **Esc** to close the search box.
+Press **/** or **Ctrl+F**, type a word or phrase, then press **Enter** to jump to a match. Search ignores case, starts from the current turn, and wraps around the book. Press **n** for the next match and **N** for the previous one. Press **Esc** to close the search box.
 
-## How it works
+## How reading works
 
-A turn groups complete paragraphs and aims for 155 words. It can end sooner to fit the terminal. Why 155? One study of models answering retina questions found ChatGPT 4.0's median reply was 154.5 words, so we rounded it to a suitably suspiciously precise target. It's a playful baseline from one domain, not a universal LLM average. [Study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/). A single paragraph can go over the target; a paragraph too tall for the pane continues at a sentence break when possible. Your progress is based on book text, so it stays meaningful even when the terminal is resized and turns reflow.
+### Turn length
 
-When you move forward, history drops a little receipt after the previous passage: an estimate of how long it will take to finish the book at your average reading pace. The estimate is measured from when each turn was fully revealed. Pauses count toward reading time. Rewinds don't.
+Lagom aims for 155 words per turn and keeps paragraphs together when possible. A long paragraph can take a turn over that target. If it won’t fit on screen, Lagom tries to split it at a sentence break. Resizing the terminal changes where turns break, but your progress follows your position in the text.
 
-Text arrives in uneven bursts at a wobbly pace: usually one or two tokens, sometimes a whole little rush. Lagom doesn't use a model tokenizer; it estimates token boundaries from Unicode script so the animation has a similar rhythm across writing systems. A token averages five graphemes in Latin text, four in Cyrillic or Greek, two in Hangul, and three in other scripts. Han characters, Japanese kana, spaces, punctuation, and symbols each count as one grapheme per token. Length varies around those averages, and each token stays within one length category.
+Why 155? In [one study of retina questions](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/), the median ChatGPT 4.0 reply was 154.5 words. We rounded up for a suitably suspicious level of precision.
 
-## Limitations
+### Time remaining
 
-- DRM-free EPUBs only; encrypted books won't open.
-- Bookmarks are unavailable. Resume your saved reading position with `lagom -session <id>` or plain `lagom`.
+When you advance, Lagom adds a short note below the previous turn estimating how long it will take you to finish the book. It measures your reading time from the moment each turn is fully visible. Pauses count toward your average reading time. Rewinds don’t.
+
+### Streaming speed
+
+Text arrives in uneven bursts, usually one or two tokens at a time. Lagom estimates token lengths from the writing system to give different languages a similar rhythm.
+
+A token averages five graphemes in Latin text, four in Cyrillic or Greek, two in Hangul, and three in other scripts. Han characters, Japanese kana, spaces, punctuation, and symbols each count as one token. Token lengths vary within each group, and a token never crosses from one group into another.
