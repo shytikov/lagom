@@ -1,6 +1,8 @@
 package reader
 
 import (
+	"strings"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -110,7 +112,7 @@ func (m Model) overlayTOC(rows []string) []string {
 		if start+i == m.tocSelected {
 			body = append(body, m.renderPrompt()+label)
 		} else {
-			body = append(body, "  "+label)
+			body = append(body, strings.Repeat(" ", indentLength)+label)
 		}
 	}
 	return viewport.overlay(rows, "Table of contents", body, m.palette())

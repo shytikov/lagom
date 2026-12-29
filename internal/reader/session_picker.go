@@ -2,6 +2,7 @@ package reader
 
 import (
 	"fmt"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -119,7 +120,7 @@ func (m Model) overlaySessions(rows []string) []string {
 		if start+i == m.sessionSelected {
 			body = append(body, m.renderPrompt()+label)
 		} else {
-			body = append(body, "  "+label)
+			body = append(body, strings.Repeat(" ", indentLength)+label)
 		}
 	}
 	if m.sessionError != "" {
