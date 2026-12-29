@@ -164,13 +164,16 @@ func (pkg packageDocument) readSections(files resources, packagePath string, man
 		if ref.Linear == "no" {
 			continue
 		}
-		item, ok := manifest[ref.ID]
+		spineItem, ok := manifest[ref.ID]
 		if !ok {
 			return nil, nil, fmt.Errorf("spine references missing manifest item %q", ref.ID)
 		}
-		item, ok = item.textResource(manifest)
+		item, ok := spineItem.textResource(manifest)
 		if !ok {
-			continue
+			return nil, nil, fmt.Errorf(
+				"cannot read linear spine item %q (%s, %q): no supported text fallback",
+				spineItem.ID, spineItem.MediaType, spineItem.Href,
+			)
 		}
 		name, err := resourcePath(packagePath, item.Href)
 		if err != nil {
