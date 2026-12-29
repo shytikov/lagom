@@ -41,6 +41,8 @@ lagom -session 12121212
 
 When you resume, Lagom replays the saved turn at your previous speed, including instant mode. Use `-speed` or `-instant` to override it. Paper mode is saved per book.
 
+If you quit while reviewing earlier turns, Lagom resumes from the passage at the top of the transcript.
+
 Identical copies of an EPUB share a reading position. Listing sessions merges duplicates and removes entries for missing files. Each book has one saved position. Separate bookmarks aren’t available.
 
 ## Keyboard shortcuts
