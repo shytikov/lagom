@@ -33,6 +33,12 @@ func ForBook(bookPath string) State {
 	if err != nil {
 		return session
 	}
+	// Check the content key before List removes sessions whose old source
+	// path is missing. An identical copy at this path can still recover it.
+	if saved, ok := Load(path); ok {
+		saved.BookPath = bookPath
+		return saved
+	}
 	// Migrate sessions written by older versions, which used path and file
 	// metadata as part of the cache key, before looking up by content.
 	List()
