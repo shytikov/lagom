@@ -110,7 +110,6 @@ func (m *Model) sessionClick(x, y int) tea.Cmd {
 }
 
 func (m Model) overlaySessions(rows []string) []string {
-	palette := m.palette()
 	v := m.sessionViewport()
 	start, end := v.window(m.sessionOffset)
 	inner := modalInnerWidth(v.box.width)
@@ -118,16 +117,16 @@ func (m Model) overlaySessions(rows []string) []string {
 	for i, entry := range m.sessionEntries[start:min(end, len(m.sessionEntries))] {
 		label := ansi.Truncate(entry.label, inner-2, "…")
 		if start+i == m.sessionSelected {
-			body = append(body, palette.accent.Render("❯ "+label))
+			body = append(body, m.palette().renderPrompt()+label)
 		} else {
 			body = append(body, "  "+label)
 		}
 	}
 	if m.sessionError != "" {
-		body = append(body, palette.dim.Render(ansi.Truncate("Could not open session: "+m.sessionError, inner, "…")))
+		body = append(body, readerDimStyle.Render(ansi.Truncate("Could not open session: "+m.sessionError, inner, "…")))
 	}
 	if len(body) == 0 {
-		body = append(body, palette.dim.Render("No saved sessions"))
+		body = append(body, readerDimStyle.Render("No saved sessions"))
 	}
-	return v.overlay(rows, "Sessions", body, palette)
+	return v.overlay(rows, "Sessions", body, m.palette())
 }

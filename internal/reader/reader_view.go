@@ -65,7 +65,6 @@ func (m Model) View() tea.View {
 		return m.teaView(ansi.Truncate(hint, m.width, "…"))
 	}
 	width := m.frameWidth()
-	palette := m.palette()
 	rows := make([]string, 0, m.height)
 	rows = m.appendTranscript(rows)
 	for len(rows) < m.height-composerRows {
@@ -74,13 +73,13 @@ func (m Model) View() tea.View {
 	if m.infoOffset >= 0 || m.helpOffset >= 0 || m.tocOffset >= 0 || m.sessionOffset >= 0 || m.search.open || m.confirmQuit || m.speedOverlay {
 		// Mute the whole transcript behind the modal; the composer
 		// and the box itself stay bright.
-		palette.muteRows(rows)
+		m.palette().muteRows(rows)
 	}
 
 	rows = append(rows,
-		palette.progressBar(width, m.readingPercent()),
+		m.palette().progressBar(width, m.readingPercent()),
 		m.promptRow(width),
-		palette.progressBar(width, m.chapterPercent()),
+		m.palette().progressBar(width, m.chapterPercent()),
 		m.footer(width),
 	)
 	if m.speedOverlay {
@@ -118,15 +117,14 @@ func (m Model) overlaySpeed(rows []string) []string {
 		math.Log(float64(MaxSpeed)/float64(MinSpeed)) * float64(trackHeight-1)
 	marker := trackHeight - 1 - int(position+0.5)
 	barX := m.frameWidth() - 1
-	palette := m.palette()
-	glyph := palette.accent.Render("│")
+	glyph := m.palette().accent.Render("│")
 	for y := 0; y < trackHeight; y++ {
 		if y == marker {
 			label := fmt.Sprintf("%d tok/s", m.speed)
 			labelStart := max(0, barX-ansi.StringWidth(label)-1)
 			left := ansi.Cut(rows[y], 0, labelStart)
 			left += strings.Repeat(" ", max(0, labelStart-ansi.StringWidth(left)))
-			rows[y] = left + palette.accent.Render(label+" ┤")
+			rows[y] = left + m.palette().accent.Render(label+" ┤")
 		} else {
 			left := ansi.Cut(rows[y], 0, barX)
 			left += strings.Repeat(" ", max(0, barX-ansi.StringWidth(left)))
@@ -139,20 +137,19 @@ func (m Model) overlaySpeed(rows []string) []string {
 // promptRow keeps the book under a fixed prompt and puts the current
 // reading state on the right, where it stays visible as the title clips.
 func (m Model) promptRow(width int) string {
-	palette := m.palette()
 	label, status := m.promptLabels(width)
 	gap := width - responseIndent - ansi.StringWidth(label) - ansi.StringWidth(status)
 	if status == "" {
 		gap = 0
 	}
-	return palette.accent.Render("❯ ") + palette.header.Render(label) + strings.Repeat(" ", gap) + status
+	return m.palette().renderPrompt() + readerHeaderStyle.Render(label) + strings.Repeat(" ", gap) + status
 }
 
 // promptLabels clips the book label to leave room for the session status
 // on the right side of the prompt.
 func (m Model) promptLabels(width int) (label, status string) {
 	bookLabel := m.book.Label()
-	dimStyle := m.palette().dim.Italic(true)
+	dimStyle := readerDimStyle.Italic(true)
 	switch {
 	case m.streaming:
 		status = dimStyle.Render(m.streamingSessionLabel())
@@ -210,24 +207,21 @@ func (m Model) clickedSessionLabel(x, y int) bool {
 	return x >= end-ansi.StringWidth(m.sessionLabel()) && x < end
 }
 
-// teaView configures terminal modes and supplies explicit colors in paper
-// mode so the light background covers the full terminal.
+// teaView configures terminal modes and applies the active palette across
+// the full terminal, including blank space outside the rendered rows.
 func (m Model) teaView(content string) tea.View {
 	view := tea.NewView(content)
 	view.AltScreen = true
 	view.MouseMode = tea.MouseModeCellMotion
-	if m.paperMode {
-		palette := m.palette()
-		view.ForegroundColor = palette.foreground
-		view.BackgroundColor = palette.background
-	}
+	view.ForegroundColor = m.palette().foreground
+	view.BackgroundColor = m.palette().background
 	return view
 }
 
 // muteRows strips existing styling from each row and re-renders it
 // dimmed, so the transcript recedes behind a modal window.
 func (palette readerPalette) muteRows(rows []string) {
-	dimStyle := palette.dim
+	dimStyle := readerDimStyle
 	etaContinuation := false
 	indent := strings.Repeat(" ", ansi.StringWidth(receiptPrefix))
 	for i, row := range rows {
@@ -248,7 +242,7 @@ func (palette readerPalette) muteRows(rows []string) {
 		}
 		style := dimStyle
 		if italic {
-			style = dimStyle.Italic(true)
+			style = readerReceiptStyle
 		} else if strings.HasPrefix(plain, "❯ ") {
 			style = dimStyle.Bold(true)
 		}
@@ -284,7 +278,7 @@ func (palette readerPalette) progressBar(width, percent int) string {
 // "❯ " prompt; truncating the prefixed status (not the label alone)
 // keeps the indent inside the width budget for the controls.
 func (m Model) footer(width int) string {
-	dimStyle := m.palette().dim
+	dimStyle := readerDimStyle
 	status := footerIndent + m.footerChapter(width)
 	statusWidth := ansi.StringWidth(status)
 	controls := m.controls(width - statusWidth - 1)

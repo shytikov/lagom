@@ -83,7 +83,7 @@ func scrollModalOffset(offset, delta, bottom int) int {
 // boxHeader renders a box title with a close button (✕) right-aligned
 // within inner.
 func (palette readerPalette) boxHeader(titleText string, inner int) string {
-	header := palette.header.Render(titleText)
+	header := readerHeaderStyle.Render(titleText)
 	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + palette.accent.Render("✕")
 }
 
@@ -95,16 +95,16 @@ func (palette readerPalette) renderModalBox(body []string) []string {
 		inner = max(inner, ansi.StringWidth(row))
 	}
 	rule := strings.Repeat("─", inner+2)
-	side := palette.dim.Render("│")
-	lines := []string{palette.dim.Render("╭" + rule + "╮")}
+	side := readerDimStyle.Render("│")
+	lines := []string{readerDimStyle.Render("╭" + rule + "╮")}
 	for i, row := range body {
 		padding := strings.Repeat(" ", inner-ansi.StringWidth(row)+1)
 		lines = append(lines, side+" "+row+padding+side)
 		if i == 0 {
-			lines = append(lines, palette.dim.Render("├"+rule+"┤"))
+			lines = append(lines, readerDimStyle.Render("├"+rule+"┤"))
 		}
 	}
-	return append(lines, palette.dim.Render("╰"+rule+"╯"))
+	return append(lines, readerDimStyle.Render("╰"+rule+"╯"))
 }
 
 // overlayBox replaces the cells under each box row. If a box edge

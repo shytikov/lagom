@@ -61,10 +61,10 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 }
 
 func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
-	dimStyle := Model{}.palette().dim
+	dimStyle := readerDimStyle
 	prompt := "❯ A Sample Book • Ada Reader"
 	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain", prompt}
-	(readerPalette{dim: dimStyle}).muteRows(rows)
+	(readerPalette{}).muteRows(rows)
 	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
 		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
 	}
@@ -92,7 +92,7 @@ func TestMuteRowsPreservesTurnETAItalics(t *testing.T) {
 	}
 	Model{}.palette().muteRows(rows)
 	for i, row := range rows {
-		want := Model{}.palette().dim.Italic(true).Render(plain[i])
+		want := readerReceiptStyle.Render(plain[i])
 		if row != want {
 			t.Errorf("dimmed ETA row %d = %q, want italic dim %q", i, row, want)
 		}

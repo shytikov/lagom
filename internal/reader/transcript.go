@@ -57,11 +57,10 @@ func (m *Model) anchorStreamView() {
 
 // openingRows renders the book header and any notice about a restored session.
 func (m Model) openingRows() []string {
-	palette := m.palette()
 	var rows []string
 	if m.book.Title != "" || m.book.Author != "" {
 		label := ansi.Truncate(m.book.Label(), m.frameWidth()-responseIndent, "…")
-		rows = append(rows, palette.accent.Render("❯ ")+palette.header.Render(label))
+		rows = append(rows, m.palette().renderPrompt()+readerHeaderStyle.Render(label))
 	}
 	if !m.restoredAt.IsZero() {
 		rows = append(rows, m.restoreReceipt())
@@ -73,9 +72,8 @@ func (m Model) openingRows() []string {
 func (m Model) restoreReceipt() string {
 	savedAt, restoredAt := m.session.SavedAt, m.restoredAt
 	width := m.frameWidth()
-	style := m.palette().dim.Italic(true)
 	if savedAt.IsZero() {
-		return style.Render(receiptPrefix + "session restored")
+		return readerReceiptStyle.Render(receiptPrefix + "session restored")
 	}
 
 	local := savedAt.In(restoredAt.Location())
@@ -106,7 +104,7 @@ func (m Model) restoreReceipt() string {
 			line = prefix + compact
 		}
 	}
-	return style.Render(line)
+	return readerReceiptStyle.Render(line)
 }
 
 // liveTurnState captures every input that affects the live turn's rows.
@@ -156,7 +154,6 @@ func (m Model) liveTurnRows() []string {
 // the first line beyond the revealed offset and appending the streaming
 // cursor to the last visible line.
 func (m Model) buildLiveTurnRows() []string {
-	palette := m.palette()
 	rows := []string{""}
 
 	current := m.pages[m.current]
@@ -170,17 +167,17 @@ func (m Model) buildLiveTurnRows() []string {
 		var content string
 		if match.overlaps(current.section, line.start, end) {
 			from, to := max(line.start, match.start), min(end, match.end)
-			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, palette.header) +
-				palette.accent.Reverse(true).Render(section.Text[from:to]) +
-				renderBookText(section.Text[to:end], to, section.Headings, palette.header)
+			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, readerHeaderStyle) +
+				m.palette().accent.Reverse(true).Render(section.Text[from:to]) +
+				renderBookText(section.Text[to:end], to, section.Headings, readerHeaderStyle)
 		} else {
-			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, palette.header)
+			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, readerHeaderStyle)
 		}
 		lastVisible := i+1 == len(current.lines) || m.revealed < current.lines[i+1].start
 		if m.streaming && lastVisible {
-			content += palette.renderCursor()
+			content += m.palette().renderCursor()
 		}
-		rows = append(rows, palette.turnPrefix(i)+content)
+		rows = append(rows, m.palette().turnPrefix(i)+content)
 	}
 	return rows
 }
@@ -226,11 +223,10 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 		m.historyLines = append(m.historyLines, "")
 		turn.firstRow = len(m.historyLines)
 		width := m.frameWidth()
-		palette := m.palette()
-		linePrefix := palette.turnPrefix(0)
+		linePrefix := m.palette().turnPrefix(0)
 		for line := range wrappedLines(text, width-responseIndent) {
-			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, palette.header))
-			linePrefix = palette.turnPrefix(1)
+			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, readerHeaderStyle))
+			linePrefix = m.palette().turnPrefix(1)
 		}
 	}
 	m.historyLines = append(m.historyLines, "")
@@ -245,9 +241,8 @@ func (m *Model) appendTurnETA(turn *readingTurn) {
 	indent := ansi.StringWidth(receiptPrefix)
 	prefix := receiptPrefix
 	padding := strings.Repeat(" ", indent)
-	style := m.palette().dim.Italic(true)
 	for line := range wrappedLines(summary, m.frameWidth()-indent) {
-		m.historyLines = append(m.historyLines, style.Render(prefix+summary[line.start:line.end]))
+		m.historyLines = append(m.historyLines, readerReceiptStyle.Render(prefix+summary[line.start:line.end]))
 		prefix = padding
 	}
 }

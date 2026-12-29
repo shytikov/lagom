@@ -279,8 +279,7 @@ func (m Model) overlaySearch(rows []string) []string {
 			break
 		}
 	}
-	palette := m.palette()
-	status := palette.accent.Render("[Enter] Find") + " · Esc"
+	status := m.palette().accent.Render("[Enter] Find") + " · Esc"
 	switch {
 	case m.search.cancel != nil:
 		status = "Searching…"
@@ -288,10 +287,10 @@ func (m Model) overlaySearch(rows []string) []string {
 		status = "No matches"
 	}
 	body := []string{
-		palette.boxHeader("Search book", inner),
-		palette.accent.Render("❯ ") + query + palette.renderCursor(),
+		m.palette().boxHeader("Search book", inner),
+		m.palette().renderPrompt() + query + m.palette().renderCursor(),
 		"",
 		status,
 	}
-	return box.overlay(rows, palette.renderModalBox(body))
+	return box.overlay(rows, m.palette().renderModalBox(body))
 }

@@ -41,13 +41,13 @@ func (palette readerPalette) helpRows(width int) []string {
 				if i > 0 {
 					key = strings.Repeat(" ", keyWidth)
 				}
-				rows = append(rows, key+palette.dim.Render(shortcut.action[line.start:line.end]))
+				rows = append(rows, key+readerDimStyle.Render(shortcut.action[line.start:line.end]))
 			}
 			continue
 		}
 		label := shortcut.keys + "  " + shortcut.action
 		for _, line := range wrapLines(label, width) {
-			rows = append(rows, palette.dim.Render(label[line.start:line.end]))
+			rows = append(rows, readerDimStyle.Render(label[line.start:line.end]))
 		}
 	}
 	return rows

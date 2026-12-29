@@ -23,7 +23,6 @@ func (m Model) clickedBookTitle(x, y int) bool {
 }
 
 func (m Model) bookInfoLayout() ([]string, modalViewport) {
-	palette := m.palette()
 	width := modalInnerWidth(m.modalBoxWidth())
 	metadata := m.book.Metadata
 	fields := []struct{ label, value string }{
@@ -40,13 +39,9 @@ func (m Model) bookInfoLayout() ([]string, modalViewport) {
 		}
 	}
 	var rows []string
-	appendText := func(text string, dimmed bool) {
+	appendText := func(text string) {
 		for line := range wrappedLines(text, width) {
-			value := text[line.start:line.end]
-			if dimmed {
-				value = palette.dim.Render(value)
-			}
-			rows = append(rows, value)
+			rows = append(rows, text[line.start:line.end])
 		}
 	}
 	for _, field := range fields {
@@ -55,23 +50,23 @@ func (m Model) bookInfoLayout() ([]string, modalViewport) {
 		}
 		indent := labelWidth + 2
 		if width <= indent {
-			appendText(field.label+": "+field.value, false)
+			rows = append(rows, readerDimStyle.Render(field.label+":")+" "+field.value)
 			continue
 		}
-		prefix := field.label + ":" + strings.Repeat(" ", labelWidth-ansi.StringWidth(field.label)+1)
+		prefix := readerDimStyle.Render(field.label+":") + strings.Repeat(" ", labelWidth-ansi.StringWidth(field.label)+1)
 		lineNumber := 0
 		for line := range wrappedLines(field.value, width-indent) {
 			if lineNumber == 0 {
-				rows = append(rows, prefix+palette.dim.Render(field.value[line.start:line.end]))
+				rows = append(rows, prefix+field.value[line.start:line.end])
 			} else {
-				rows = append(rows, strings.Repeat(" ", indent)+palette.dim.Render(field.value[line.start:line.end]))
+				rows = append(rows, strings.Repeat(" ", indent)+field.value[line.start:line.end])
 			}
 			lineNumber++
 		}
 	}
 	if metadata.Description != "" {
 		rows = append(rows, "")
-		appendText(metadata.Description, true)
+		appendText(metadata.Description)
 	}
 	return rows, m.scrollableModal(len(rows))
 }
