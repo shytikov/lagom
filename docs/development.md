@@ -1,30 +1,44 @@
-# Development
+# Development guide
 
 [Back to Lagom](../README.md)
 
-## Project layout
+## Run from source
 
-The CLI handles options and input. The internal packages are:
+Use Go 1.26 or later. From the repository root, open a DRM-free EPUB with the following command.
 
-- `internal/formats/epub` reads EPUB archives and extracts text, headings, and metadata.
-- `internal/books` selects a supported file format and returns the shared publication model.
-- `internal/publication` defines that format-neutral book model.
-- `internal/reader` handles pagination, layout, streaming, navigation, and the terminal interface.
-- `internal/sessions` manages saved positions, session IDs, and the last opened book.
+```sh
+go run . "path/to/book.epub"
+```
 
-The reader is a Bubble Tea v2 model. EPUB loading is separate from the reader so other formats can provide `publication.Contents` without changing the UI.
+Run `go install .` to install your local copy.
+
+## How a book reaches the reader
+
+The CLI parses the options and identifies the book or saved session to open.
+
+- `internal/books` chooses a loader based on the file format.
+- `internal/formats/epub` reads the EPUB archive and extracts text, headings, and metadata.
+- `internal/publication` defines `publication.Contents`, the shared representation of a book.
+- `internal/reader` uses Bubble Tea v2 to paginate the text, stream turns, and handle navigation.
+- `internal/sessions` stores reading positions, preferences, session IDs, and the path to the last book you opened.
+
+The reader works directly with `publication.Contents`. To support another format, add a loader that returns this type and register it in `internal/books`.
 
 ## Color and contrast
 
-The reader strives for WCAG AAA text contrast against the active background. Check colors in both the default and paper palettes, and use shape or weight as an additional cue when an accent needs to stand out.
+Lagom aims for WCAG AAA text contrast. When changing colors, check the default palette on both light and dark terminal backgrounds, then check paper mode against its cream background. Use shape or weight alongside color to help readers identify controls and selections.
 
 ## Checks
+
+Run both commands from the repository root.
 
 ```sh
 go test ./...
 go vet ./...
 ```
 
-## Release builds
+## Build release archives
 
-Run `make release` to build executables for macOS, Linux, and Windows on AMD64 and ARM64. Each executable is packaged in `dist/<os>-<arch>.zip` under its stable app name (`lagom`, or `lagom.exe` on Windows). The target requires the Go toolchain and the `zip` command. It overwrites matching archives in `dist/`; it does not create a GitHub release or publish artifacts.
+With Go, Make, and `zip` installed, run `make release` to build Lagom for Linux, macOS, and Windows on AMD64 and ARM64.
+
+Each archive in `dist/<os>-<arch>.zip` contains a single executable named `lagom` or `lagom.exe` on Windows. The command replaces existing archives with matching names. Publishing the archives to GitHub is a separate step.
