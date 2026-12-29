@@ -45,7 +45,7 @@ type State struct {
 	PaceWords   int           `json:"paceWords"`
 	PaceElapsed time.Duration `json:"paceElapsed"`
 	SavedAt     time.Time     `json:"savedAt"`
-	CachePath   string        `json:"-"` // Empty for sessions without a save file.
+	CachePath   string        `json:"-"` // Empty when no persistent save path is available.
 }
 
 // SessionID returns the stored short ID or derives it from the cache path.
