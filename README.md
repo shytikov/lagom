@@ -1,4 +1,4 @@
-# 📟 `lagom` — agentic-looking, book-loving
+# 📟 `lagom` — an EPUB reader that looks like an AI chat
 
 Lagom is an offline EPUB reader for your terminal. It looks like a chat with an AI agent, but the book does all the talking. The text streams onto the screen at a pace you control.
 
