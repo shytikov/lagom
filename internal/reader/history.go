@@ -152,7 +152,9 @@ func (m *Model) scrollHistory(delta int) {
 	live := m.liveTurnRows()
 	start, bottom := m.historyWindow(len(m.historyLines) + len(live))
 	next := max(0, start+delta)
-	if next < bottom || (delta < 0 && m.historyTop >= 0) {
+	// An upward gesture enters review mode when history exists, even if it
+	// currently fits on screen; wheel down returns to following the live turn.
+	if next < bottom || (delta < 0 && (m.historyTop >= 0 || len(m.history) > 0)) {
 		m.historyTop = next
 	} else {
 		m.historyTop = -1

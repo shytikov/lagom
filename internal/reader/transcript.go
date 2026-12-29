@@ -229,7 +229,6 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 			linePrefix = m.renderTurnPrefix(1)
 		}
 	}
-	m.historyLines = append(m.historyLines, "")
 }
 
 // appendTurnETA appends a "finish in ~…" receipt when the turn has an ETA.
