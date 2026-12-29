@@ -18,7 +18,7 @@ func (m Model) clickedBookTitle(x, y int) bool {
 		return false
 	}
 	label, _ := m.promptLabels(m.frameWidth())
-	start := paneMargin + responseIndent
+	start := paneMargin + indentLength
 	return x >= start && x < start+ansi.StringWidth(label)
 }
 

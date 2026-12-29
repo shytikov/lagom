@@ -116,7 +116,7 @@ func TestMultilineHeadingKeepsChapterLabelOnOneRow(t *testing.T) {
 func TestFooterChapterClick(t *testing.T) {
 	r := New(publication.Contents{Sections: plainSections("First section.")}, sessions.State{}, DefaultSpeed)
 	r.applyResize(80, 24)
-	start := paneMargin + len(footerIndent)
+	start := paneMargin + indentLength
 	end := start + ansi.StringWidth(r.chapterLabel())
 	for _, x := range []int{start - 1, start, end - 1, end} {
 		model, _ := r.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: r.height - 1})

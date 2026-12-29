@@ -11,17 +11,16 @@ import (
 )
 
 const (
-	minWidth       = 28
-	paneMargin     = 2
-	composerRows   = 4 // Two progress bars, the book prompt, and the footer.
-	composerGap    = 1
-	minHeight      = 10
-	responseIndent = 2
-	footerIndent   = "  "
-	promptPrefix   = "❯ "
+	minWidth     = 28
+	paneMargin   = 2
+	composerRows = 4 // Two progress bars, the book prompt, and the footer.
+	composerGap  = 1
+	minHeight    = 10
+	promptPrefix = "❯ "
 )
 
 var (
+	indentLength = ansi.StringWidth(promptPrefix)
 	spinnerRunes = []rune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~░▒▓█▎▍▌▋▊▉▖▗▘▙▚▛▜▝▞▟▀▁▂▃▄▅▆▇")
 )
 
@@ -39,7 +38,7 @@ func (m Model) frameWidth() int {
 // responseWidth is the text width inside the frame, minus the turn
 // indent and a cell reserved for the streaming cursor.
 func (m Model) responseWidth() int {
-	return m.frameWidth() - responseIndent - 1
+	return m.frameWidth() - indentLength - 1
 }
 
 // transcriptHeight is the number of rows available for the transcript
@@ -140,7 +139,7 @@ func (m Model) overlaySpeed(rows []string) []string {
 // reading state on the right, where it stays visible as the title clips.
 func (m Model) promptRow(width int) string {
 	label, status := m.promptLabels(width)
-	gap := width - responseIndent - ansi.StringWidth(label) - ansi.StringWidth(status)
+	gap := width - indentLength - ansi.StringWidth(label) - ansi.StringWidth(status)
 	if status == "" {
 		gap = 0
 	}
@@ -168,7 +167,7 @@ func (m Model) promptLabels(width int) (label, status string) {
 	default:
 		status = dimStyle.Render(m.sessionLabel())
 	}
-	available := width - responseIndent
+	available := width - indentLength
 	if status != "" {
 		available -= ansi.StringWidth(status) + 2
 	}
@@ -278,7 +277,7 @@ func (palette readerPalette) progressBar(width, percent int) string {
 // keeps the indent inside the width budget for the controls.
 func (m Model) footer(width int) string {
 	dimStyle := readerDimStyle
-	status := footerIndent + m.footerChapter(width)
+	status := strings.Repeat(" ", indentLength) + m.footerChapter(width)
 	statusWidth := ansi.StringWidth(status)
 	controls := m.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
@@ -286,11 +285,11 @@ func (m Model) footer(width int) string {
 }
 
 func (m Model) footerChapter(width int) string {
-	return ansi.Truncate(m.chapterLabel(), max(0, width-2-len(footerIndent)), "…")
+	return ansi.Truncate(m.chapterLabel(), max(0, width-2-indentLength), "…")
 }
 
 func (m Model) clickedFooterChapter(x, y int) bool {
-	column := x - paneMargin - len(footerIndent)
+	column := x - paneMargin - indentLength
 	return y == m.height-1 && column >= 0 && column < ansi.StringWidth(m.footerChapter(m.frameWidth()))
 }
 

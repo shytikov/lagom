@@ -20,7 +20,7 @@ func TestBookTitleClickOpensBookInfo(t *testing.T) {
 	r := New(book, sessions.State{}, DefaultSpeed)
 	r.applyResize(80, 24)
 	model, _ := r.Update(tea.MouseClickMsg{
-		Button: tea.MouseLeft, X: paneMargin + responseIndent, Y: r.height - composerRows + 1,
+		Button: tea.MouseLeft, X: paneMargin + indentLength, Y: r.height - composerRows + 1,
 	})
 	view := ansi.Strip(model.View().Content)
 	for _, want := range []string{"Book info", "Title:", "Author:", "Example", "A. Writer", "A short description."} {

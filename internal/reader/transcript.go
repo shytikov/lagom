@@ -59,7 +59,7 @@ func (m *Model) anchorStreamView() {
 func (m Model) openingRows() []string {
 	var rows []string
 	if m.book.Title != "" || m.book.Author != "" {
-		label := ansi.Truncate(m.book.Label(), m.frameWidth()-responseIndent, "…")
+		label := ansi.Truncate(m.book.Label(), m.frameWidth()-indentLength, "…")
 		rows = append(rows, m.renderPrompt()+readerHeaderStyle.Render(label))
 	}
 	if !m.restoredAt.IsZero() {
@@ -187,7 +187,7 @@ func (palette readerPalette) turnPrefix(i int) string {
 	if i == 0 {
 		return palette.accent.Render("●") + " "
 	}
-	return strings.Repeat(" ", responseIndent)
+	return strings.Repeat(" ", indentLength)
 }
 
 // renderBookText styles heading portions of text, whose byte offsets are
@@ -224,7 +224,7 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 		turn.firstRow = len(m.historyLines)
 		width := m.frameWidth()
 		linePrefix := m.palette().turnPrefix(0)
-		for line := range wrappedLines(text, width-responseIndent) {
+		for line := range wrappedLines(text, width-indentLength) {
 			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, readerHeaderStyle))
 			linePrefix = m.palette().turnPrefix(1)
 		}
