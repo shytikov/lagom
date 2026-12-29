@@ -21,6 +21,7 @@ type readingTurn struct {
 	finishChapterIn time.Duration
 	finishBookIn    time.Duration
 	firstRow        int // First text row in historyLines, or -1 for an empty turn.
+	rowStarts       []int
 }
 
 // end returns the exclusive section offset after this turn's text.

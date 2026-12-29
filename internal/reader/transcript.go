@@ -219,12 +219,14 @@ func renderBookText(text string, offset int, headings []publication.Heading, tit
 func (m *Model) appendArchivedTurn(turn *readingTurn) {
 	text := turn.text
 	turn.firstRow = -1
+	turn.rowStarts = nil
 	if text != "" {
 		m.historyLines = append(m.historyLines, "")
 		turn.firstRow = len(m.historyLines)
 		width := m.frameWidth()
 		linePrefix := m.renderTurnPrefix(0)
 		for line := range wrappedLines(text, width-indentLength) {
+			turn.rowStarts = append(turn.rowStarts, turn.start+line.start)
 			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, readerHeaderStyle))
 			linePrefix = m.renderTurnPrefix(1)
 		}

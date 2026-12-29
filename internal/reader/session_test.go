@@ -62,6 +62,29 @@ func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	}
 }
 
+func TestSessionUsesArchivedPassageAtTranscriptScrollPosition(t *testing.T) {
+	book := publication.Contents{Sections: plainSections(strings.Repeat("word ", 50), "Second passage.", "Current passage.")}
+	model := applyWindowSize(New(book, sessions.State{}, InstantSpeed), 80, 10).(Model)
+	model.stagePage(1)
+	model.stagePage(1)
+	if len(model.history) != 2 || model.historyTop >= 0 || len(model.history[0].rowStarts) < 2 {
+		t.Fatalf("test requires two archived turns and a live page, got %d turns at history offset %d", len(model.history), model.historyTop)
+	}
+
+	model.historyTop = model.history[0].firstRow + 1
+	session := model.Session()
+	wantAnchor := model.history[0].rowStarts[1]
+	if session.Section != model.history[0].section || session.Anchor != wantAnchor {
+		t.Fatalf("reviewing an archived line should save its position, got section %d anchor %d; want section %d anchor %d",
+			session.Section, session.Anchor, model.history[0].section, wantAnchor)
+	}
+	restored := applyWindowSize(New(book, session, InstantSpeed), 80, 10).(Model)
+	if section, ok := restored.currentSection(); !ok || section != model.history[0].section || restored.pageAnchor != wantAnchor {
+		t.Fatalf("reopening should resume at the reviewed passage, got section %d anchor %d, %t; want section %d anchor %d",
+			section, restored.pageAnchor, ok, model.history[0].section, wantAnchor)
+	}
+}
+
 func TestRestoredSessionShowsSavedTime(t *testing.T) {
 	localTime := time.Date(2020, 12, 25, 16, 45, 0, 0, time.Local)
 	_, localOffset := localTime.Zone()

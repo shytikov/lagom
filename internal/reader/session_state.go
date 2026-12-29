@@ -16,6 +16,12 @@ func (m Model) Session() sessions.State {
 		Speed:     m.speed, PaperMode: m.paperMode,
 		PaceWords: m.pace.words, PaceElapsed: m.pace.elapsed, SavedAt: time.Now(),
 	}
+	if section, anchor, ok := m.reviewedPosition(); ok {
+		session.Section = section
+		session.Anchor = anchor
+		session.Revealed = anchor
+		return session
+	}
 	if _, ok := m.currentSection(); !ok {
 		return session
 	}
@@ -24,6 +30,44 @@ func (m Model) Session() sessions.State {
 	session.Anchor = m.pageAnchor
 	session.Revealed = m.visibleSpan().end
 	return session
+}
+
+// reviewedPosition returns the archived passage at the top of the transcript
+// when the reader is reviewing history instead of following the live turn.
+func (m Model) reviewedPosition() (section, anchor int, ok bool) {
+	if m.historyTop < 0 || m.historyTop >= len(m.historyLines) {
+		return 0, 0, false
+	}
+
+	selected := -1
+	for i, turn := range m.history {
+		if turn.firstRow < 0 || turn.text == "" {
+			continue
+		}
+		if selected < 0 || turn.firstRow <= m.historyTop {
+			selected = i
+		}
+		if turn.firstRow > m.historyTop {
+			break
+		}
+	}
+	if selected < 0 {
+		return 0, 0, false
+	}
+
+	turn := m.history[selected]
+	if len(turn.rowStarts) == 0 {
+		return turn.section, turn.start, true
+	}
+	if m.historyTop < turn.firstRow {
+		return turn.section, turn.rowStarts[0], true
+	}
+	lineIndex := m.historyTop - turn.firstRow
+	if lineIndex >= len(turn.rowStarts) {
+		lineIndex = len(turn.rowStarts) - 1
+	}
+	// The viewport can start on the turn's ETA receipt after its text rows.
+	return turn.section, turn.rowStarts[lineIndex], true
 }
 
 // PersistSession reports whether it saved the reading position. It returns
