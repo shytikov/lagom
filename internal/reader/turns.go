@@ -114,7 +114,8 @@ func (m *Model) turnPage(target int, submittedAt time.Time, skipPace bool) {
 	if target > m.current && !skipPace {
 		// Update the cumulative weighted pace before snapshotting this turn's ETA.
 		m.pace.record(turn.text, turn.elapsed)
-		turn.finishIn = m.projectedFinish(turn)
+		turn.finishChapterIn = m.projectedChapterFinish(turn)
+		turn.finishBookIn = m.projectedFinish(turn)
 	}
 	m.archiveTurnRows(&turn)
 	m.history = append(m.history, turn)

@@ -112,7 +112,7 @@ Why 155? In [one study of retina questions](https://pmc.ncbi.nlm.nih.gov/article
 
 ### Time remaining
 
-When you advance, Lagom adds a short note below the previous turn estimating how long it will take you to finish the book. It measures your reading time from the moment each turn is fully visible. Pauses count toward your average reading time. Rewinds don’t.
+When you advance, Lagom adds a short note below the previous turn estimating how long it will take you to finish the current chapter and the book. It measures your reading time from the moment each turn is fully visible. Pauses count toward your average reading time. Rewinds don’t.
 
 ### Streaming speed
 

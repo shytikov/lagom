@@ -9,17 +9,18 @@ import (
 )
 
 // readingTurn holds the passage archived when leaving a page, plus its
-// elapsed time and book ETA. Its text is sliced from a section, so start
-// and headings share the section's byte offsets.
+// elapsed time and chapter and book ETAs. Its text is sliced from a section,
+// so start and headings share the section's byte offsets.
 type readingTurn struct {
-	startedAt time.Time
-	text      string
-	start     int // The offset of text in its section, shared with the heading spans.
-	section   int
-	headings  []publication.Heading
-	elapsed   time.Duration
-	finishIn  time.Duration
-	firstRow  int // First text row in historyLines, or -1 for an empty turn.
+	startedAt       time.Time
+	text            string
+	start           int // The offset of text in its section, shared with the heading spans.
+	section         int
+	headings        []publication.Heading
+	elapsed         time.Duration
+	finishChapterIn time.Duration
+	finishBookIn    time.Duration
+	firstRow        int // First text row in historyLines, or -1 for an empty turn.
 }
 
 // end returns the exclusive section offset after this turn's text.

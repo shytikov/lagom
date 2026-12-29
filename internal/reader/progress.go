@@ -43,6 +43,19 @@ func percentOf(read, total int) int {
 	return int(int64(read) * 100 / int64(total))
 }
 
+// projectedChapterFinish estimates the time left in the current section
+// from the cumulative reading pace and the end of the completed turn.
+func (m Model) projectedChapterFinish(turn readingTurn) time.Duration {
+	wpm := m.pace.wordsPerMinute()
+	if wpm == 0 || turn.section < 0 || turn.section >= len(m.book.Sections) {
+		return 0
+	}
+	section := m.book.Sections[turn.section].Text
+	read := m.wordCountAt(turn.section, min(len(section), turn.end()))
+	remaining := m.wordCountAt(turn.section, len(section)) - read
+	return time.Duration(float64(time.Minute) * float64(remaining) / float64(wpm))
+}
+
 // projectedFinish estimates the time left in the book from the cumulative
 // reading pace and the end of the completed turn.
 func (m Model) projectedFinish(turn readingTurn) time.Duration {

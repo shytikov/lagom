@@ -324,7 +324,7 @@ func TestUpAtOldestTurnRestartsTranscriptInBookOrder(t *testing.T) {
 func TestETAReceiptFitsFrame(t *testing.T) {
 	const width = 17
 	model := Model{width: width + 2*paneMargin}
-	model.appendTurnETA(&readingTurn{finishIn: time.Hour})
+	model.appendTurnETA(&readingTurn{finishChapterIn: 30 * time.Minute, finishBookIn: time.Hour})
 	rows := model.historyLines
 	for _, row := range rows {
 		if got := ansi.StringWidth(row); got > width {

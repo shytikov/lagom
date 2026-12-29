@@ -231,12 +231,16 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 	}
 }
 
-// appendTurnETA appends a "finish in ~…" receipt when the turn has an ETA.
+// appendTurnETA appends chapter and book remaining-time estimates.
 func (m *Model) appendTurnETA(turn *readingTurn) {
-	if turn.finishIn <= 0 {
+	if turn.finishBookIn <= 0 {
 		return
 	}
-	summary := "finish in ~" + relativeDuration(turn.finishIn)
+	summary := "chapter done"
+	if turn.finishChapterIn > 0 {
+		summary = "chapter in ~" + relativeDuration(turn.finishChapterIn)
+	}
+	summary += " · book in ~" + relativeDuration(turn.finishBookIn)
 	indent := ansi.StringWidth(receiptPrefix)
 	prefix := receiptPrefix
 	padding := strings.Repeat(" ", indent)
