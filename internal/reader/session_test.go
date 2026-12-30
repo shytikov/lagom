@@ -252,7 +252,7 @@ func TestRestoreSessionRejectsBadSection(t *testing.T) {
 func TestEnterFinishesReplayingRestoredPage(t *testing.T) {
 	book := publication.Contents{Sections: plainSections("First page.", "Second page.")}
 	model := tea.Model(New(book, sessions.State{
-		Version: sessions.Version, Revealed: len("First"),
+		Version: sessions.Version,
 	}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	first := model.(Model)
@@ -289,7 +289,7 @@ func TestSpeedChangeSavesSessionBeforeNextPage(t *testing.T) {
 
 func TestSessionDoesNotOverwriteSavedPositionBeforeLayout(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
-	saved := sessions.State{Version: sessions.Version, Anchor: 10, Revealed: 20, CachePath: path}
+	saved := sessions.State{Version: sessions.Version, Anchor: 10, CachePath: path}
 	if err := sessions.Save(path, saved); err != nil {
 		t.Fatal(err)
 	}
@@ -308,13 +308,15 @@ func TestNarrowResizePreservesSavedProgress(t *testing.T) {
 	book := publication.Contents{Sections: plainSections(text)}
 	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 120, 35)
-	before := model.(Model).Session()
+	reader := model.(Model)
+	before := reader.Session()
+	oldPageEnd := reader.pages[reader.current].end()
 	model = applyWindowSize(model, minWidth, minHeight)
 	r := model.(Model)
-	if r.pages[r.current].end() >= before.Revealed {
+	if r.pages[r.current].end() >= oldPageEnd {
 		t.Fatal("test requires a page that shrinks on resize")
 	}
-	if after := r.Session(); after.Anchor != before.Anchor || after.Revealed != before.Revealed {
+	if after := r.Session(); after.Anchor != before.Anchor {
 		t.Fatalf("resize changed saved position from %+v to %+v", before, after)
 	}
 }

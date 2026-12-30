@@ -15,7 +15,6 @@ func (m Model) Session() sessions.State {
 	if section, anchor, ok := m.reviewedPosition(); ok {
 		session.Section = section
 		session.Anchor = anchor
-		session.Revealed = anchor
 		return session
 	}
 	if _, ok := m.currentSection(); !ok {
@@ -24,7 +23,6 @@ func (m Model) Session() sessions.State {
 	current := m.pages[m.current]
 	session.Section = current.section
 	session.Anchor = m.pageAnchor
-	session.Revealed = m.visibleSpan().end
 	return session
 }
 
@@ -81,8 +79,7 @@ func (m Model) PersistSession() (bool, error) {
 }
 
 // restoreSession selects the saved page and restores the reading pace.
-// The caller replays from the page start to rebuild transcript history in
-// order; resuming at Revealed would leave the transcript missing earlier text.
+// The caller replays from the page start to rebuild transcript history in order.
 func (m *Model) restoreSession() {
 	session := m.session
 	if session.Version != sessions.Version || session.Section < 0 || session.Section >= len(m.book.Sections) {

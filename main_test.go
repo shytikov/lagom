@@ -117,7 +117,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 		t.Fatalf("fresh session should identify the book and its cache file, got %+v", fresh)
 	}
 	saved := reader.New(publication.Contents{}, fresh, 75).Session()
-	saved.Anchor, saved.Revealed = 42, 99
+	saved.Anchor = 42
 
 	// Older saves may omit the source path.
 	saved.BookPath = ""
@@ -125,7 +125,7 @@ func TestSessionForBookPreservesOnlyMatchingSavedPosition(t *testing.T) {
 		t.Fatal(err)
 	}
 	loaded := sessions.ForBook(bookPath)
-	if loaded.BookPath != bookPath || loaded.CachePath != fresh.CachePath || loaded.Speed != 75 || loaded.Revealed != 99 {
+	if loaded.BookPath != bookPath || loaded.CachePath != fresh.CachePath || loaded.Speed != 75 || loaded.Anchor != 42 {
 		t.Fatalf("legacy session lost the book path, position, or speed: %+v", loaded)
 	}
 
@@ -164,7 +164,6 @@ func TestSessionForIdenticalMovedBookPreservesSavedPosition(t *testing.T) {
 	session.Version = sessions.Version
 	session.Section = 3
 	session.Anchor = 42
-	session.Revealed = 99
 	if err := sessions.Save(session.CachePath, session); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +173,7 @@ func TestSessionForIdenticalMovedBookPreservesSavedPosition(t *testing.T) {
 
 	got := sessions.ForBook(movedPath)
 	if got.BookPath != movedPath || got.CachePath != session.CachePath ||
-		got.Section != session.Section || got.Anchor != session.Anchor || got.Revealed != session.Revealed {
+		got.Section != session.Section || got.Anchor != session.Anchor {
 		t.Fatalf("moving an identical book lost its saved position: got %+v, want %+v", got, session)
 	}
 }

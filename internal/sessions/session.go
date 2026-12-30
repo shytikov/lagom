@@ -39,7 +39,6 @@ type State struct {
 	BookLabel   string        `json:"bookLabel"`
 	Section     int           `json:"section"`
 	Anchor      int           `json:"anchor"`
-	Revealed    int           `json:"revealed"`
 	Speed       int           `json:"speed"`
 	PaperMode   bool          `json:"paperMode"`
 	PaceWords   int           `json:"paceWords"`
