@@ -1,9 +1,12 @@
 package epub
 
 import (
+	"fmt"
+	"io"
 	"strings"
 	"unicode"
 
+	"github.com/client9/htmlterm"
 	"github.com/shytikov/lagom/internal/publication"
 	"golang.org/x/net/html"
 )
@@ -25,6 +28,72 @@ func documentSection(data []byte) (publication.Section, error) {
 		body.headings[i].End -= lo
 	}
 	return publication.Section{Text: raw[lo:hi], Headings: body.headings}, nil
+}
+
+// documentStyles renders an XHTML document with htmlterm and maps its ANSI
+// formatting back onto the normalized text model used by the reader.
+func documentStyles(data []byte, text string, stylesheets []string) ([]publication.StyleSpan, error) {
+	source, _ := xmlSource(data)
+	decoded, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("decode HTML for formatting: %w", err)
+	}
+	renderer, err := htmlterm.New(htmlterm.Options{Width: 10000, Stylesheets: stylesheets, NoOSC8Links: true})
+	if err != nil {
+		return nil, fmt.Errorf("prepare HTML renderer: %w", err)
+	}
+	rendered, err := renderer.Render(string(decoded))
+	if err != nil {
+		return nil, fmt.Errorf("render HTML formatting: %w", err)
+	}
+	return mapRenderedStyles(rendered, text), nil
+}
+
+// mapRenderedStyles maps styled output fragments to matching source-text ranges.
+func mapRenderedStyles(rendered, text string) []publication.StyleSpan {
+	var spans []publication.StyleSpan
+	var plain strings.Builder
+	style := ""
+	searchFrom := 0
+	flush := func() {
+		value := plain.String()
+		plain.Reset()
+		if value == "" {
+			return
+		}
+		start := strings.Index(text[searchFrom:], value)
+		if start < 0 {
+			return
+		}
+		start += searchFrom
+		if style != "" {
+			spans = append(spans, publication.StyleSpan{Start: start, End: start + len(value), Open: style})
+		}
+		searchFrom = start + len(value)
+	}
+	for i := 0; i < len(rendered); {
+		if rendered[i] != '\x1b' || i+1 >= len(rendered) || rendered[i+1] != '[' {
+			plain.WriteByte(rendered[i])
+			i++
+			continue
+		}
+		flush()
+		end := strings.IndexByte(rendered[i+2:], 'm')
+		if end < 0 {
+			break
+		}
+		end += i + 2
+		sequence := rendered[i : end+1]
+		params := rendered[i+2 : end]
+		if params == "" || params == "0" {
+			style = ""
+		} else {
+			style += sequence
+		}
+		i = end + 1
+	}
+	flush()
+	return spans
 }
 
 // trimmedBounds returns the subrange of s with surrounding whitespace removed.

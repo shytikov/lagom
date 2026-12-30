@@ -17,6 +17,7 @@ type readingTurn struct {
 	start           int // The offset of text in its section, shared with the heading spans.
 	section         int
 	headings        []publication.Heading
+	styles          []publication.StyleSpan
 	elapsed         time.Duration
 	finishChapterIn time.Duration
 	finishBookIn    time.Duration
@@ -49,7 +50,7 @@ func (m Model) currentTurn() readingTurn {
 	section := m.book.Sections[m.pages[m.current].section]
 	return readingTurn{
 		startedAt: m.turnAt, text: section.Text[span.start:span.end],
-		start: span.start, section: m.pages[m.current].section, headings: section.Headings,
+		start: span.start, section: m.pages[m.current].section, headings: section.Headings, styles: section.Styles,
 	}
 }
 

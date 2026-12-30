@@ -36,7 +36,15 @@ type Metadata struct {
 // Section holds normalized text and heading positions for reader layout.
 type Section struct {
 	Text     string
-	Headings []Heading // Listed in document order.
+	Headings []Heading   // Listed in document order.
+	Styles   []StyleSpan // Inline formatting spans in document order.
+}
+
+// StyleSpan applies an ANSI SGR sequence to a half-open UTF-8 byte range.
+type StyleSpan struct {
+	Start int
+	End   int
+	Open  string
 }
 
 // Heading spans use half-open UTF-8 byte offsets into the section text.

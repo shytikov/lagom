@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/shytikov/lagom/internal/publication"
+	"golang.org/x/net/html"
 )
 
 // packageDocument is the subset of OPF XML that Open needs: metadata,
@@ -192,6 +193,13 @@ func (pkg packageDocument) readSections(files resources, packagePath string, man
 			return nil, nil, fmt.Errorf("read %q: %w", name, err)
 		}
 		if content.Text != "" {
+			stylesheets := readStylesheets(source, files, path.Dir(name))
+			content.Styles, err = documentStyles(source, content.Text, stylesheets)
+			if err != nil {
+				return nil, nil, fmt.Errorf("format %q: %w", name, err)
+			}
+		}
+		if content.Text != "" {
 			if _, exists := sectionPaths[name]; !exists {
 				sectionPaths[name] = len(sections)
 			}
@@ -202,6 +210,45 @@ func (pkg packageDocument) readSections(files resources, packagePath string, man
 		return nil, nil, errors.New("EPUB has no readable text in its main reading order")
 	}
 	return sections, sectionPaths, nil
+}
+
+// readStylesheets loads local stylesheet links from one XHTML resource.
+func readStylesheets(source []byte, files resources, directory string) []string {
+	decoded, _ := xmlSource(source)
+	document, err := html.Parse(decoded)
+	if err != nil {
+		return nil
+	}
+	var stylesheets []string
+	var visit func(*html.Node)
+	visit = func(node *html.Node) {
+		if node.Type == html.ElementNode && node.Data == "link" {
+			var href string
+			isStylesheet := false
+			for _, attr := range node.Attr {
+				switch attr.Key {
+				case "href":
+					href = attr.Val
+				case "rel":
+					for _, rel := range strings.Fields(strings.ToLower(attr.Val)) {
+						isStylesheet = isStylesheet || rel == "stylesheet"
+					}
+				}
+			}
+			if isStylesheet && href != "" {
+				if name, err := resourcePath(directory, href); err == nil {
+					if css, err := files.read(name); err == nil {
+						stylesheets = append(stylesheets, string(css))
+					}
+				}
+			}
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			visit(child)
+		}
+	}
+	visit(document)
+	return stylesheets
 }
 
 // textResource follows manifest fallback links until it finds an item with

@@ -167,11 +167,11 @@ func (m Model) buildLiveTurnRows() []string {
 		var content string
 		if match.overlaps(current.section, line.start, end) {
 			from, to := max(line.start, match.start), min(end, match.end)
-			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, readerHeaderStyle) +
+			content = renderBookText(section.Text[line.start:from], line.start, section.Headings, section.Styles, readerHeaderStyle) +
 				m.palette().accent.Reverse(true).Render(section.Text[from:to]) +
-				renderBookText(section.Text[to:end], to, section.Headings, readerHeaderStyle)
+				renderBookText(section.Text[to:end], to, section.Headings, section.Styles, readerHeaderStyle)
 		} else {
-			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, readerHeaderStyle)
+			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, section.Styles, readerHeaderStyle)
 		}
 		lastVisible := i+1 == len(current.lines) || m.revealed < current.lines[i+1].start
 		if m.streaming && lastVisible {
@@ -192,26 +192,49 @@ func (m Model) renderTurnPrefix(lineNumber int) string {
 
 // renderBookText styles heading portions of text, whose byte offsets are
 // relative to the section start given by offset.
-func renderBookText(text string, offset int, headings []publication.Heading, titleStyle lipgloss.Style) string {
-	// Heading spans use section offsets; a line may contain only part of one.
-	index := sort.Search(len(headings), func(i int) bool { return headings[i].End > offset })
-	end := offset + len(text)
-	if text == "" || index == len(headings) || headings[index].Start >= end {
+func renderBookText(text string, offset int, headings []publication.Heading, styles []publication.StyleSpan, titleStyle lipgloss.Style) string {
+	if text == "" || (len(headings) == 0 && len(styles) == 0) {
 		return text
 	}
-	var result strings.Builder
-	cursor := 0
-	for _, heading := range headings[index:] {
-		if heading.Start >= end {
-			break
+	end := offset + len(text)
+	points := []int{offset, end}
+	for _, heading := range headings {
+		if heading.End > offset && heading.Start < end {
+			points = append(points, max(offset, heading.Start), min(end, heading.End))
 		}
-		from := max(0, heading.Start-offset)
-		to := min(len(text), heading.End-offset)
-		result.WriteString(text[cursor:from])
-		result.WriteString(titleStyle.Render(text[from:to]))
-		cursor = to
 	}
-	result.WriteString(text[cursor:])
+	for _, style := range styles {
+		if style.End > offset && style.Start < end {
+			points = append(points, max(offset, style.Start), min(end, style.End))
+		}
+	}
+	sort.Ints(points)
+	var result strings.Builder
+	for i := 0; i+1 < len(points); i++ {
+		start, finish := points[i], points[i+1]
+		part := text[start-offset : finish-offset]
+		bold := false
+		style := ""
+		for _, heading := range headings {
+			if heading.Start <= start && heading.End >= finish {
+				bold = true
+				break
+			}
+		}
+		for _, span := range styles {
+			if span.Start <= start && span.End >= finish {
+				style = span.Open
+				break
+			}
+		}
+		if style != "" {
+			part = style + part + "\x1b[m"
+		}
+		if bold {
+			part = titleStyle.Render(part)
+		}
+		result.WriteString(part)
+	}
 	return result.String()
 }
 
@@ -227,7 +250,7 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 		linePrefix := m.renderTurnPrefix(0)
 		for line := range wrappedLines(text, width-indentLength) {
 			turn.rowStarts = append(turn.rowStarts, turn.start+line.start)
-			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, readerHeaderStyle))
+			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, turn.styles, readerHeaderStyle))
 			linePrefix = m.renderTurnPrefix(1)
 		}
 	}

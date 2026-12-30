@@ -68,12 +68,40 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 		Title: "A & B", Author: "Author Name",
 		Metadata: publication.Metadata{Publisher: "Example Press", Date: "2025", Language: "en", Description: "A short description."},
 		Sections: []publication.Section{
-			{Text: "First Section\n\nHello lagom & friends.\nNew line.", Headings: []publication.Heading{{Start: 0, End: len("First Section"), Level: 1}}},
+			{
+				Text:     "First Section\n\nHello lagom & friends.\nNew line.",
+				Headings: []publication.Heading{{Start: 0, End: len("First Section"), Level: 1}},
+				Styles: []publication.StyleSpan{
+					{Start: 0, End: len("First Section"), Open: "\x1b[1m"},
+					{Start: len("First Section\n\nHello "), End: len("First Section\n\nHello lagom"), Open: "\x1b[3m"},
+				},
+			},
 			{Text: "Second section."},
 		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Open() = %#v, want %#v", got, want)
+	}
+}
+
+func TestDocumentStylesUsesLinkedStylesheet(t *testing.T) {
+	data := []byte(`<html><head><style>.quiet { font-style: italic }</style></head><body><p>Plain <span class="quiet">quiet</span> <b>bold</b>.</p></body></html>`)
+	section, err := documentSection(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	styles, err := documentStyles(data, section.Text, []string{`.quiet { text-decoration: underline }`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(styles) < 2 {
+		t.Fatalf("documentStyles() = %#v, want italic and bold formatting", styles)
+	}
+	if got := section.Text[styles[0].Start:styles[0].End]; got != "quiet" {
+		t.Errorf("first style covers %q, want quiet", got)
+	}
+	if !strings.Contains(styles[0].Open, "3") || !strings.Contains(styles[0].Open, "4") {
+		t.Errorf("linked and inline styles were not combined: %q", styles[0].Open)
 	}
 }
 
