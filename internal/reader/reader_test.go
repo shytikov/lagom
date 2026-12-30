@@ -129,7 +129,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 		t.Fatal("resizing repeatedly should keep the original reading position on screen")
 	}
 	rows = strings.Split(r.View().Content, "\n")
-	if got := strings.TrimLeft(ansi.Strip(rows[r.height-2]), " "); len([]rune(got)) != r.frameWidth() || strings.Trim(got, "━─┬") != "" {
+	if got := strings.TrimLeft(ansi.Strip(rows[r.height-2]), " "); len([]rune(got)) != r.frameWidth() || strings.Trim(got, "━─┬╴") != "" {
 		t.Fatalf("composer divider should be a full-width progress bar, got %q", got)
 	}
 	firstLine := current.lines[0]
@@ -461,21 +461,35 @@ func TestProgressBarMarksPositionWithJunction(t *testing.T) {
 		runs := []rune(got)
 		markerIndex := -1
 		for i, r := range runs {
-			if r == '┬' {
+			if r == '┬' || r == '┐' || r == '┌' {
 				markerIndex = i
 			}
 		}
 		if len(runs) != step.width || markerIndex != step.marker {
 			t.Fatalf("progressBar(%d, %d) = %q, want a junction marker at %d", step.width, step.percent, got, step.marker)
 		}
-		if strings.Trim(got, "─┬") != "" {
+		if strings.Trim(got, "─┬┐┌╴") != "" {
 			t.Fatalf("progressBar(%d, %d) = %q, want only line characters and the marker", step.width, step.percent, got)
 		}
-		if elapsed := string(runs[:markerIndex]); elapsed != strings.Repeat("─", markerIndex) {
-			t.Fatalf("progressBar(%d, %d) = %q, want %d line(s) before the marker", step.width, step.percent, got, markerIndex)
+		wantMarker := '┬'
+		if markerIndex == 0 {
+			wantMarker = '┌'
+		} else if markerIndex == step.width-1 {
+			wantMarker = '┐'
 		}
-		if remaining := string(runs[markerIndex+1:]); remaining != strings.Repeat("─", len(runs)-markerIndex-1) {
-			t.Fatalf("progressBar(%d, %d) = %q, want lines after the marker", step.width, step.percent, got)
+		if runs[markerIndex] != wantMarker {
+			t.Fatalf("progressBar(%d, %d) marker = %q, want %q", step.width, step.percent, string(runs[markerIndex]), string(wantMarker))
+		}
+		wantBefore := strings.Repeat("─", markerIndex)
+		if before := string(runs[:markerIndex]); before != wantBefore {
+			t.Fatalf("progressBar(%d, %d) = %q, want %q before the marker", step.width, step.percent, got, wantBefore)
+		}
+		wantAfter := strings.Repeat("─", step.width-markerIndex-1)
+		if markerIndex < step.width-1 {
+			wantAfter = strings.Repeat("─", step.width-markerIndex-2) + "╴"
+		}
+		if after := string(runs[markerIndex+1:]); after != wantAfter {
+			t.Fatalf("progressBar(%d, %d) = %q, want %q after the marker", step.width, step.percent, got, wantAfter)
 		}
 	}
 }
@@ -489,7 +503,7 @@ func TestProgressBarsMarkBookAndChapterPosition(t *testing.T) {
 	rows := strings.Split(ansi.Strip(model.View().Content), "\n")
 	marker := func(row string) int {
 		for i, r := range []rune(strings.TrimLeft(row, " ")) {
-			if r == '┬' {
+			if r == '┬' || r == '┐' || r == '┌' {
 				return i
 			}
 		}
@@ -514,6 +528,7 @@ func TestSpeedOverlayConnectsLabelToVerticalBar(t *testing.T) {
 	for i := range rows {
 		rows[i] = strings.Repeat(" ", model.frameWidth())
 	}
+	rows[model.height-composerRows] = model.palette().progressBar(model.frameWidth(), 50)
 	rows = model.overlaySpeed(rows)
 
 	foundLabel := false
@@ -530,6 +545,16 @@ func TestSpeedOverlayConnectsLabelToVerticalBar(t *testing.T) {
 	}
 	if !foundLabel {
 		t.Fatal("selected speed row should connect its label to the vertical bar")
+	}
+	bookProgress := ansi.Strip(rows[model.height-composerRows])
+	if !strings.HasSuffix(bookProgress, "┘") {
+		t.Fatalf("book progress should join the slider with ┘, got %q", bookProgress)
+	}
+}
+
+func TestSpeedOverlayUsesTeeWhenBookProgressIsAtEnd(t *testing.T) {
+	if got := speedProgressJunction(10, 100); got != "┤" {
+		t.Fatalf("speed junction at completed book progress = %q, want ┤", got)
 	}
 }
 

@@ -119,6 +119,10 @@ func (m Model) overlaySpeed(rows []string) []string {
 			rows[y] = left + glyph
 		}
 	}
+	if trackHeight < len(rows) && barX >= 0 {
+		junction := speedProgressJunction(m.frameWidth(), m.readingPercent())
+		rows[trackHeight] = ansi.Cut(rows[trackHeight], 0, barX) + m.palette().accent.Render(junction)
+	}
 	return rows
 }
 
@@ -252,9 +256,30 @@ func (palette readerPalette) progressBar(width, percent int) string {
 	if width <= 0 {
 		return ""
 	}
-	position := min(width-1, max(0, percent*width/100))
-	bar := strings.Repeat("─", position) + "┬" + strings.Repeat("─", width-position-1)
-	return palette.accent.Render(bar)
+	position := progressMarkerPosition(width, percent)
+	bar := []rune(strings.Repeat("─", width))
+	if width > 1 {
+		bar[width-1] = '╴'
+	}
+	marker := '┬'
+	if position == 0 {
+		marker = '┌'
+	} else if position == width-1 {
+		marker = '┐'
+	}
+	bar[position] = marker
+	return palette.accent.Render(string(bar))
+}
+
+func progressMarkerPosition(width, percent int) int {
+	return min(width-1, max(0, percent*width/100))
+}
+
+func speedProgressJunction(width, percent int) string {
+	if progressMarkerPosition(width, percent) == width-1 {
+		return "┤"
+	}
+	return "┘"
 }
 
 // footer shows the current chapter on the left and the most useful
