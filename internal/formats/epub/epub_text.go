@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/client9/htmlterm"
 	"github.com/shytikov/lagom/internal/publication"
@@ -26,19 +27,19 @@ func documentSectionWithRanges(data []byte) (publication.Section, []textRange, e
 	}
 	var body textBody
 	body.walk(document, false)
-	raw := body.text.String()
+	raw := string(body.text)
 	lo, hi := trimmedBounds(raw)
 	for i := range body.headings {
-		body.headings[i].Start -= lo
-		body.headings[i].End -= lo
+		body.headings[i].Start = min(max(0, body.headings[i].Start-lo), hi-lo)
+		body.headings[i].End = min(max(0, body.headings[i].End-lo), hi-lo)
 	}
 	for i := range body.textNodes {
-		body.textNodes[i].start -= lo
-		body.textNodes[i].end -= lo
+		body.textNodes[i].start = min(max(0, body.textNodes[i].start-lo), hi-lo)
+		body.textNodes[i].end = min(max(body.textNodes[i].start, body.textNodes[i].end-lo), hi-lo)
 	}
 	for i := range body.styles {
-		body.styles[i].Start -= lo
-		body.styles[i].End -= lo
+		body.styles[i].Start = min(max(0, body.styles[i].Start-lo), hi-lo)
+		body.styles[i].End = min(max(0, body.styles[i].End-lo), hi-lo)
 	}
 	return publication.Section{Text: raw[lo:hi], Headings: body.headings, Styles: body.styles}, body.textNodes, nil
 }
@@ -269,7 +270,9 @@ func trimmedBounds(s string) (lo, hi int) {
 
 // Pending separators are written when the next visible character arrives.
 type textBody struct {
-	text      strings.Builder
+	// text is a byte slice, not a strings.Builder, so walk can slice the
+	// range written by one element without copying the whole chapter.
+	text      []byte
 	headings  []publication.Heading
 	textNodes []textRange
 	styles    []publication.StyleSpan
@@ -304,17 +307,19 @@ func (body *textBody) write(value string) {
 		if unicode.IsControl(r) {
 			continue
 		}
-		if body.text.Len() > 0 {
+		if len(body.text) > 0 {
 			switch {
 			case body.breaks > 0:
-				body.text.WriteString(strings.Repeat("\n", body.breaks))
+				for range body.breaks {
+					body.text = append(body.text, '\n')
+				}
 			case body.space:
-				body.text.WriteByte(' ')
+				body.text = append(body.text, ' ')
 			}
 		}
 		body.breaks = 0
 		body.space = false
-		body.text.WriteRune(r)
+		body.text = utf8.AppendRune(body.text, r)
 	}
 }
 
@@ -324,10 +329,10 @@ func (body *textBody) write(value string) {
 // headings are treated as part of the outer heading.
 func (body *textBody) walk(node *html.Node, insideHeading bool) {
 	if node.Type == html.TextNode {
-		start := body.text.Len()
+		start := len(body.text)
 		body.write(node.Data)
-		if end := body.text.Len(); end > start {
-			value := body.text.String()[start:end]
+		if end := len(body.text); end > start {
+			value := string(body.text[start:end])
 			// write may emit a pending separator before this node; that separator
 			// belongs to the surrounding prose, not to the element's text style.
 			start += len(value) - len(strings.TrimLeftFunc(value, unicode.IsSpace))
@@ -375,21 +380,21 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 			body.write("• ")
 		}
 	}
-	start := body.text.Len()
+	start := len(body.text)
 	for child := node.FirstChild; child != nil; child = child.NextSibling {
 		body.walk(child, insideHeading || level > 0)
 	}
 	if style != "" {
-		end := body.text.Len()
-		lo, hi := trimmedBounds(body.text.String()[start:end])
+		end := len(body.text)
+		lo, hi := trimmedBounds(string(body.text[start:end]))
 		if lo < hi {
 			body.styles = append(body.styles, publication.StyleSpan{Start: start + lo, End: start + hi, Open: style})
 		}
 	}
 	if level > 0 {
 		// Exclude separators emitted while entering the heading.
-		end := body.text.Len()
-		lo, hi := trimmedBounds(body.text.String()[start:end])
+		end := len(body.text)
+		lo, hi := trimmedBounds(string(body.text[start:end]))
 		if lo < hi {
 			body.headings = append(body.headings, publication.Heading{Start: start + lo, End: start + hi, Level: level})
 		}
