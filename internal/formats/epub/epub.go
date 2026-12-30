@@ -188,18 +188,18 @@ func (pkg packageDocument) readSections(files resources, packagePath string, man
 			return nil, nil, fmt.Errorf("EPUB text resources exceed %d MiB in total", maxTotalTextSize>>20)
 		}
 		totalTextSize += len(source)
-		content, err := documentSection(source)
+		content, textRanges, err := documentSectionWithRanges(source)
 		if err != nil {
 			return nil, nil, fmt.Errorf("read %q: %w", name, err)
 		}
 		if content.Text != "" {
 			stylesheets := readStylesheets(source, files, path.Dir(name))
-			content.Styles, err = documentStyles(source, content.Text, stylesheets)
-			if err != nil {
-				return nil, nil, fmt.Errorf("format %q: %w", name, err)
+			if needsCSSFormatting(source, stylesheets) {
+				content.Styles, err = documentStyles(source, textRanges, stylesheets)
+				if err != nil {
+					return nil, nil, fmt.Errorf("format %q: %w", name, err)
+				}
 			}
-		}
-		if content.Text != "" {
 			if _, exists := sectionPaths[name]; !exists {
 				sectionPaths[name] = len(sections)
 			}
@@ -222,6 +222,17 @@ func readStylesheets(source []byte, files resources, directory string) []string 
 	var stylesheets []string
 	var visit func(*html.Node)
 	visit = func(node *html.Node) {
+		if node.Type == html.ElementNode && node.Data == "style" {
+			var css strings.Builder
+			for child := node.FirstChild; child != nil; child = child.NextSibling {
+				if child.Type == html.TextNode {
+					css.WriteString(child.Data)
+				}
+			}
+			if css.Len() > 0 {
+				stylesheets = append(stylesheets, css.String())
+			}
+		}
 		if node.Type == html.ElementNode && node.Data == "link" {
 			var href string
 			isStylesheet := false

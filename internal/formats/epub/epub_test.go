@@ -71,10 +71,7 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 			{
 				Text:     "First Section\n\nHello lagom & friends.\nNew line.",
 				Headings: []publication.Heading{{Start: 0, End: len("First Section"), Level: 1}},
-				Styles: []publication.StyleSpan{
-					{Start: 0, End: len("First Section"), Open: "\x1b[1m"},
-					{Start: len("First Section\n\nHello "), End: len("First Section\n\nHello lagom"), Open: "\x1b[3m"},
-				},
+				Styles:   []publication.StyleSpan{{Start: len("First Section\n\nHello "), End: len("First Section\n\nHello lagom"), Open: "\x1b[3m"}},
 			},
 			{Text: "Second section."},
 		},
@@ -86,11 +83,11 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 
 func TestDocumentStylesUsesLinkedStylesheet(t *testing.T) {
 	data := []byte(`<html><head><style>.quiet { font-style: italic }</style></head><body><p>Plain <span class="quiet">quiet</span> <b>bold</b>.</p></body></html>`)
-	section, err := documentSection(data)
+	section, textNodes, err := documentSectionWithRanges(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	styles, err := documentStyles(data, section.Text, []string{`.quiet { text-decoration: underline }`})
+	styles, err := documentStyles(data, textNodes, []string{`.quiet { text-decoration: underline }`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,6 +99,15 @@ func TestDocumentStylesUsesLinkedStylesheet(t *testing.T) {
 	}
 	if !strings.Contains(styles[0].Open, "3") || !strings.Contains(styles[0].Open, "4") {
 		t.Errorf("linked and inline styles were not combined: %q", styles[0].Open)
+	}
+	if !needsCSSFormatting(data, []string{`.quiet { text-decoration: underline }`}) {
+		t.Fatal("CSS formatting on a span should use the renderer")
+	}
+	if needsCSSFormatting([]byte(`<p><em class="quiet">already italic</em></p>`), []string{`.quiet { font-style: italic }`}) {
+		t.Fatal("semantic emphasis should not require a full CSS render")
+	}
+	if !needsCSSFormatting([]byte(`<p><span style="color: red">colored</span></p>`), nil) {
+		t.Fatal("inline text styling should use the renderer without a linked stylesheet")
 	}
 }
 

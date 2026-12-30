@@ -214,7 +214,7 @@ func renderBookText(text string, offset int, headings []publication.Heading, sty
 		start, finish := points[i], points[i+1]
 		part := text[start-offset : finish-offset]
 		bold := false
-		style := ""
+		var style strings.Builder
 		for _, heading := range headings {
 			if heading.Start <= start && heading.End >= finish {
 				bold = true
@@ -223,12 +223,11 @@ func renderBookText(text string, offset int, headings []publication.Heading, sty
 		}
 		for _, span := range styles {
 			if span.Start <= start && span.End >= finish {
-				style = span.Open
-				break
+				style.WriteString(span.Open)
 			}
 		}
-		if style != "" {
-			part = style + part + "\x1b[m"
+		if style.Len() > 0 {
+			part = style.String() + part + "\x1b[m"
 		}
 		if bold {
 			part = titleStyle.Render(part)
