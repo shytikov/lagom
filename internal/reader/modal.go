@@ -87,7 +87,7 @@ func (b rect) dismissesOnClick(x, y int) bool {
 }
 
 // handleKey applies navigation keys to an open panel.
-// Half-page scrolls work, arrows and j/k move one row, PageUp
+// Arrows and j/k move one row, PageUp
 // and PageDown (and Space) move a page, Home/g jump to the top, End/G
 // to the bottom, and Esc/x close. Enter is delegated to onEnter, which
 // may be nil when Enter should scroll a page instead.

@@ -98,7 +98,7 @@ func (m Model) View() tea.View {
 // with the marker placed logarithmically across the supported speed range.
 func (m Model) overlaySpeed(rows []string) []string {
 	trackHeight := m.height - composerRows
-	if trackHeight <= 0 {
+	if trackHeight <= 0 || m.speed <= 0 {
 		return rows
 	}
 	position := math.Log(float64(m.speed)/float64(MinSpeed)) /

@@ -20,6 +20,7 @@ type Model struct {
 	width, height int
 	pages         []page
 	wrapped       map[int][][]wrappedParagraph
+	wrappedOrder  []int // Insertion order of wrapped, for oldest-first eviction.
 	sectionStarts []int
 	sectionWords  []int
 	wordEnds      [][]int
@@ -96,8 +97,8 @@ func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
 	return tea.Tick(delay, func(time.Time) tea.Msg { return msg })
 }
 
-// maxCachedWidths bounds the per-width wrapped-paragraph cache; an entry
-// is evicted when a new width arrives at capacity.
+// maxCachedWidths bounds the per-width wrapped-paragraph cache; the
+// oldest entry is evicted when a new width arrives at capacity.
 const maxCachedWidths = 3
 
 // New starts with the session's saved position or the first page when
@@ -343,10 +344,13 @@ func (m *Model) applyResize(width, height int) tea.Cmd {
 	wasFit := m.fits()
 	cmd := m.resize(width, height)
 	if !m.fits() {
-		// The compact view only exposes quit controls.
+		// The compact view only exposes quit controls; stale panels would
+		// otherwise reappear when the terminal grows again.
 		m.closeSearch()
 		m.infoOffset = -1
+		m.helpOffset = -1
 		m.sessionOffset = -1
+		m.tocOffset = -1
 	}
 	if m.fits() && (!wasFit || oldWidth != m.width) {
 		// Keep a turn selected by the arrow keys aligned after rewrapping.

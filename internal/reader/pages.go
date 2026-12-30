@@ -57,14 +57,13 @@ func (m *Model) paginate() []page {
 	width := m.responseWidth()
 	wrapped, ok := m.wrapped[width]
 	if !ok {
-		if len(m.wrapped) >= maxCachedWidths {
-			for cachedWidth := range m.wrapped {
-				delete(m.wrapped, cachedWidth)
-				break
-			}
+		if len(m.wrapped) >= maxCachedWidths && len(m.wrappedOrder) > 0 {
+			delete(m.wrapped, m.wrappedOrder[0])
+			m.wrappedOrder = m.wrappedOrder[1:]
 		}
 		wrapped = wrapParagraphs(m.book.Sections, width)
 		m.wrapped[width] = wrapped
+		m.wrappedOrder = append(m.wrappedOrder, width)
 	}
 	return paginateWrapped(wrapped, m.responseHeight(), m.wordCountRange)
 }
@@ -172,8 +171,9 @@ func paginateWrapped(wrapped [][]wrappedParagraph, height int, wordCount func(se
 	return pages
 }
 
-// offsetLines shifts every line by offset, mutating the slice. Callers
-// clone lines first when the original offsets must survive.
+// offsetLines shifts every line by offset, mutating the slice. It is
+// only called on freshly wrapped lines, so no original offsets survive
+// to be protected.
 func offsetLines(lines []textLine, offset int) []textLine {
 	for i := range lines {
 		lines[i].start += offset

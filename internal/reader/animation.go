@@ -94,6 +94,12 @@ func (m *Model) labelTick(delay time.Duration) tea.Cmd {
 // and schedules the next burst. Finishing the page ends the stream.
 func (m *Model) advanceStream() tea.Cmd {
 	current := m.pages[m.current]
+	if m.burstBytes <= 0 {
+		// No burst was planned (for example, the page already ended).
+		// Finish instead of scheduling a tick that can never advance.
+		m.finishStream()
+		return nil
+	}
 	m.revealed += m.burstBytes
 	if m.revealed >= current.end() {
 		m.finishStream()

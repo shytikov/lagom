@@ -115,6 +115,7 @@ type liveTurnState struct {
 	pageAnchor    int
 	revealed      int
 	streaming     bool
+	paperMode     bool
 	searchMatch   searchMatch
 }
 
@@ -136,7 +137,7 @@ func (m Model) liveTurnRows() []string {
 	state := liveTurnState{
 		width: m.width, height: m.height, current: m.current,
 		pageAnchor: m.pageAnchor, revealed: m.revealed, streaming: m.streaming,
-		searchMatch: m.search.match,
+		paperMode: m.paperMode, searchMatch: m.search.match,
 	}
 	if m.liveCache != nil && m.liveCache.valid && m.liveCache.state == state {
 		return m.liveCache.rows

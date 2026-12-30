@@ -9,9 +9,21 @@ import (
 	overlayv2 "github.com/madicen/bubble-overlay/v2"
 )
 
+// dialogKind identifies which panel a floating window currently shows.
+type dialogKind string
+
+const (
+	dialogQuit     dialogKind = "quit"
+	dialogSearch   dialogKind = "search"
+	dialogSessions dialogKind = "sessions"
+	dialogTOC      dialogKind = "toc"
+	dialogHelp     dialogKind = "help"
+	dialogInfo     dialogKind = "info"
+)
+
 type dialogWindowState struct {
 	stack        *overlayv2.Stack
-	kind         string
+	kind         dialogKind
 	content      string
 	top, left    int
 	dragging     bool
@@ -38,7 +50,7 @@ func (dialogWindowModel) Init() tea.Cmd { return nil }
 
 // Update lets the root keep handling each dialog's existing keys and clicks;
 // the stack owns only placement, framing, and chrome gestures.
-func (m dialogWindowModel) Update(input tea.Msg) (tea.Model, tea.Cmd) {
+func (m dialogWindowModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
@@ -108,7 +120,7 @@ func renderDialogBody(title string, rows []string, width int, palette readerPale
 	return strings.Join(lines, "\n")
 }
 
-func (m Model) dialogContent() (kind, title string, rows []string, width int, open bool) {
+func (m Model) dialogContent() (kind dialogKind, title string, rows []string, width int, open bool) {
 	switch {
 	case m.confirmQuit:
 		width = modalInnerWidth(m.quitBoxWidth())
@@ -120,7 +132,7 @@ func (m Model) dialogContent() (kind, title string, rows []string, width int, op
 			stay = m.palette().accent.Render(stay)
 		}
 		rows = []string{ansi.Truncate("Stop reading and exit?", width, "…"), "", quit + strings.Repeat(" ", gap) + stay}
-		return "quit", "Quit", rows, width, true
+		return dialogQuit, "Quit", rows, width, true
 	case m.search.open:
 		box := m.searchBoxRect()
 		width = modalInnerWidth(box.width)
@@ -140,7 +152,7 @@ func (m Model) dialogContent() (kind, title string, rows []string, width int, op
 			status = "No matches"
 		}
 		rows = []string{m.renderPrompt() + query + m.renderCursor(), "", status}
-		return "search", "Search book", rows, width, true
+		return dialogSearch, "Search book", rows, width, true
 	case m.sessionOffset >= 0:
 		v := m.sessionViewport()
 		start, end := v.window(m.sessionOffset)
@@ -162,7 +174,7 @@ func (m Model) dialogContent() (kind, title string, rows []string, width int, op
 		if len(rows) == 0 {
 			rows = append(rows, readerDimStyle.Render("No saved sessions"))
 		}
-		return "sessions", "Sessions", rows, width, true
+		return dialogSessions, "Sessions", rows, width, true
 	case m.tocOffset >= 0:
 		v := m.tocViewport()
 		start, end := v.window(m.tocOffset)
@@ -175,17 +187,17 @@ func (m Model) dialogContent() (kind, title string, rows []string, width int, op
 				rows = append(rows, strings.Repeat(" ", indentLength)+label)
 			}
 		}
-		return "toc", "Table of contents", rows, width, true
+		return dialogTOC, "Table of contents", rows, width, true
 	case m.helpOffset >= 0:
 		v := m.scrollableModal(len(m.cachedHelpRows()))
 		start, end := v.window(m.helpOffset)
 		width = modalInnerWidth(v.box.width)
-		return "help", "Keyboard shortcuts", m.cachedHelpRows()[start:end], width, true
+		return dialogHelp, "Keyboard shortcuts", m.cachedHelpRows()[start:end], width, true
 	case m.infoOffset >= 0:
 		body, v := m.bookInfoLayout()
 		start, end := v.window(m.infoOffset)
 		width = modalInnerWidth(v.box.width)
-		return "info", "Book info", body[start:end], width, true
+		return dialogInfo, "Book info", body[start:end], width, true
 	default:
 		return "", "", nil, 0, false
 	}
@@ -210,7 +222,11 @@ func (m *Model) updateDialogMouse(msg tea.MouseMsg) tea.Cmd {
 	if state == nil || state.stack == nil || state.stack.Depth() == 0 {
 		return nil
 	}
-	content := state.stack.Top().(dialogWindowModel).state.content
+	top, ok := state.stack.Top().(dialogWindowModel)
+	if !ok || top.state == nil {
+		return nil
+	}
+	content := top.state.content
 	_, title, _, _, _ := m.dialogContent()
 	config := dialogWindowConfig(title)
 	modal := bov.RenderEntryModal(content, config, nil)
@@ -262,17 +278,17 @@ func (m Model) dialogMouseClick(msg tea.MouseClickMsg) tea.MouseClickMsg {
 
 func (m Model) dialogRect() rect {
 	switch m.dialogWindow.kind {
-	case "quit":
+	case dialogQuit:
 		return m.quitBoxRect()
-	case "search":
+	case dialogSearch:
 		return m.searchBoxRect()
-	case "sessions":
+	case dialogSessions:
 		return m.sessionViewport().box
-	case "toc":
+	case dialogTOC:
 		return m.tocViewport().box
-	case "help":
+	case dialogHelp:
 		return m.scrollableModal(len(m.cachedHelpRows())).box
-	case "info":
+	case dialogInfo:
 		_, viewport := m.bookInfoLayout()
 		return viewport.box
 	default:
@@ -285,17 +301,17 @@ func (m *Model) closeActiveDialog() {
 		return
 	}
 	switch m.dialogWindow.kind {
-	case "quit":
+	case dialogQuit:
 		m.confirmQuit = false
-	case "search":
+	case dialogSearch:
 		m.closeSearch()
-	case "sessions":
+	case dialogSessions:
 		m.closeSessions()
-	case "toc":
+	case dialogTOC:
 		m.tocOffset = -1
-	case "help":
+	case dialogHelp:
 		m.helpOffset = -1
-	case "info":
+	case dialogInfo:
 		m.infoOffset = -1
 	}
 }

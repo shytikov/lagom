@@ -26,6 +26,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			m.layoutHistory()
 		}
 		if m.liveCache != nil {
+			// The palette changed, so rebuild the visible turn with its new colors.
 			m.liveCache.valid = false
 		}
 		m.helpRowsCache = nil
@@ -135,7 +136,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	return nil
 }
 
-// isQuitKey reports whether a keypress is q or Ctrl+C.
+// isQuitKey reports whether a keypress is q; Ctrl+C is handled by isInterruptKey.
 func isQuitKey(msg tea.KeyPressMsg) bool {
 	return msg.String() == "q"
 }
