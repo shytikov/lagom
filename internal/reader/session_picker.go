@@ -2,10 +2,8 @@ package reader
 
 import (
 	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/books"
 	"github.com/shytikov/lagom/internal/sessions"
@@ -132,29 +130,4 @@ func (m *Model) sessionClick(x, y int) tea.Cmd {
 	}
 	m.sessionSelected = index
 	return m.openSession(index)
-}
-
-func (m Model) overlaySessions(rows []string) []string {
-	v := m.sessionViewport()
-	start, end := v.window(m.sessionOffset)
-	inner := modalInnerWidth(v.box.width)
-	body := make([]string, 0, end-start+1)
-	for i, entry := range m.sessionEntries[start:min(end, len(m.sessionEntries))] {
-		label := ansi.Truncate(entry.label, inner-2, "…")
-		if start+i == m.sessionSelected {
-			body = append(body, m.renderPrompt()+label)
-		} else {
-			body = append(body, strings.Repeat(" ", indentLength)+label)
-		}
-	}
-	if m.sessionError != "" {
-		body = append(body, readerDimStyle.Render(ansi.Truncate("Could not open session: "+m.sessionError, inner, "…")))
-	}
-	if m.sessionOpening {
-		body = append(body, readerDimStyle.Render(ansi.Truncate("Opening session…", inner, "…")))
-	}
-	if len(body) == 0 {
-		body = append(body, readerDimStyle.Render("No saved sessions"))
-	}
-	return v.overlay(rows, "Sessions", body, m.palette())
 }

@@ -55,6 +55,7 @@ func (m Model) responseHeight() int {
 
 // View renders the transcript and composer, then overlays any open dialog.
 func (m Model) View() tea.View {
+	m.syncDialogWindow()
 	if m.width == 0 || m.height == 0 {
 		return m.teaView("")
 	}
@@ -86,25 +87,11 @@ func (m Model) View() tea.View {
 	if m.speedOverlay {
 		rows = m.overlaySpeed(rows)
 	}
-	if m.infoOffset >= 0 {
-		rows = m.overlayBookInfo(rows)
+	content := renderRows(rows)
+	if m.dialogWindowOpen() {
+		content = m.dialogWindow.stack.CompositeView(content, m.width, m.height).Content
 	}
-	if m.tocOffset >= 0 {
-		rows = m.overlayTOC(rows)
-	}
-	if m.sessionOffset >= 0 {
-		rows = m.overlaySessions(rows)
-	}
-	if m.helpOffset >= 0 {
-		rows = m.overlayHelp(rows)
-	}
-	if m.search.open {
-		rows = m.overlaySearch(rows)
-	}
-	if m.confirmQuit {
-		rows = m.overlayQuit(rows)
-	}
-	return m.teaView(renderRows(rows))
+	return m.teaView(content)
 }
 
 // overlaySpeed draws the current token rate on the frame's right edge,

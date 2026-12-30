@@ -1,11 +1,6 @@
 package reader
 
-import (
-	"strings"
-
-	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
-)
+import tea "charm.land/bubbletea/v2"
 
 // tocEntry is one chapter in the table of contents: a section that has
 // at least one page, with the label the footer would show for it.
@@ -99,21 +94,4 @@ func (m *Model) tocClick(x, y int) tea.Cmd {
 		return nil
 	}
 	return m.jumpToTOCEntry(m.tocOffset + row)
-}
-
-// overlayTOC renders visible chapters and highlights the current chapter.
-func (m Model) overlayTOC(rows []string) []string {
-	viewport := m.tocViewport()
-	start, end := viewport.window(m.tocOffset)
-	inner := modalInnerWidth(viewport.box.width)
-	body := make([]string, 0, end-start)
-	for i, entry := range m.tocEntries[start:end] {
-		label := ansi.Truncate(entry.label, inner-2, "…")
-		if start+i == m.tocSelected {
-			body = append(body, m.renderPrompt()+label)
-		} else {
-			body = append(body, strings.Repeat(" ", indentLength)+label)
-		}
-	}
-	return viewport.overlay(rows, "Table of contents", body, m.palette())
 }

@@ -25,7 +25,7 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 		t.Fatal("t should open the table of contents")
 	}
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "Table of contents", "✕", "Chapter 1 of 3", "Chapter 2 of 3", "Chapter 3 of 3"} {
+	for _, want := range []string{"╭", "Table of contents", "×", "Chapter 1 of 3", "Chapter 2 of 3", "Chapter 3 of 3"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("table of contents should contain %q, got %q", want, view)
 		}
@@ -34,9 +34,14 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 		t.Fatalf("table of contents overlay should keep %d rows, got %d", 24, len(lines))
 	}
 	// Clicking the third chapter jumps to its first page and closes.
-	box := r.tocViewport().box
-	x, y := box.x, box.y
-	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + modalBodyRow + 2})
+	targetX, targetY := -1, -1
+	for row, line := range strings.Split(view, "\n") {
+		if column := strings.Index(line, "Chapter 3 of 3"); column >= 0 {
+			targetX, targetY = column+2, row
+			break
+		}
+	}
+	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: targetX, Y: targetY})
 	r = model.(Model)
 	if r.tocOffset >= 0 {
 		t.Fatal("clicking a chapter should close the table of contents")

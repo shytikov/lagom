@@ -99,10 +99,3 @@ func (m *Model) helpClick(x, y int) {
 		m.helpOffset = -1
 	}
 }
-
-func (m Model) overlayHelp(rows []string) []string {
-	lines := m.cachedHelpRows()
-	viewport := m.scrollableModal(len(lines))
-	start, end := viewport.window(m.helpOffset)
-	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end], m.palette())
-}

@@ -1,8 +1,6 @@
 package reader
 
 import (
-	"strings"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -41,33 +39,6 @@ func (m Model) quitBoxWidth() int {
 // quitBoxRect is the dialog position and size in frame coordinates.
 func (m Model) quitBoxRect() rect {
 	return m.modalRect(m.quitBoxWidth(), min(modalBodyRow+4, m.transcriptHeight()+composerGap))
-}
-
-// quitBox renders the confirmation window: a rounded, bordered box with
-// a title, a close button (✕), the question, and Quit / Stay buttons.
-func (m Model) quitBox() []string {
-	inner := modalInnerWidth(m.quitBoxWidth())
-	gap := min(6, inner-len("[q] Quit")-len("[Esc] Stay"))
-	body := []string{
-		m.palette().boxHeader("Quit", inner),
-		ansi.Truncate("Stop reading and exit?", inner, "…"),
-	}
-	if m.quitBoxRect().height == modalBodyRow+4 {
-		body = append(body, "")
-	}
-	quit, stay := "[q] Quit", "[Esc] Stay"
-	if m.quitSelected {
-		quit = m.palette().accent.Render(quit)
-	} else {
-		stay = m.palette().accent.Render(stay)
-	}
-	body = append(body, quit+strings.Repeat(" ", gap)+stay)
-	return renderModalBox(body)
-}
-
-// overlayQuit splices the confirmation dialog over the transcript rows.
-func (m Model) overlayQuit(rows []string) []string {
-	return m.quitBoxRect().overlay(rows, m.quitBox())
 }
 
 // quitClick reports whether the click confirms quitting. Only the

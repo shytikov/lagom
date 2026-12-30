@@ -12,7 +12,7 @@ import (
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
+func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("?"))
@@ -22,9 +22,14 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 	}
 	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "Keyboard shortcuts", "✕", "Space / PgDn"} {
+	for _, want := range []string{"╭", "Keyboard shortcuts", "×", "Space / PgDn"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("floating help box should contain %q, got %q", want, view)
+		}
+	}
+	for _, line := range strings.Split(view, "\n") {
+		if strings.Contains(line, "Space / PgDn") && (!strings.Contains(line, "│ Space / PgDn") || !strings.HasSuffix(strings.TrimRight(line, " "), "│")) {
+			t.Fatalf("help body should stay inside the window frame, got %q", line)
 		}
 	}
 	if lines := strings.Split(view, "\n"); len(lines) != 24 {
@@ -32,7 +37,7 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 	}
 	r := model.(Model)
 	box := r.helpBoxRect()
-	x, y, w := box.x, box.y, box.width
+	x, y := box.x, box.y
 
 	// Clicking inside the box leaves it open.
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + 2})
@@ -40,7 +45,14 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 		t.Fatal("clicking inside the help box should not close it")
 	}
 	// Clicking the ✕ close button closes it.
-	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + w - 2, Y: y + 1})
+	closeX, closeY := -1, -1
+	for row, line := range strings.Split(view, "\n") {
+		if column := strings.Index(line, "×"); column >= 0 {
+			closeX, closeY = column+1, row
+			break
+		}
+	}
+	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: closeX, Y: closeY})
 	if model.(Model).helpOffset >= 0 {
 		t.Fatal("clicking ✕ should close the help box")
 	}
@@ -57,6 +69,31 @@ func TestHelpFloatsAsBoxWithCloseButton(t *testing.T) {
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: paneMargin, Y: 23})
 	if model.(Model).helpOffset >= 0 {
 		t.Fatal("clicking outside the help box should close it")
+	}
+}
+
+func TestHelpWindowCanBeDragged(t *testing.T) {
+	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
+	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	model, _ = model.Update(textKey("?"))
+	findTitle := func(content string) (int, int) {
+		for y, line := range strings.Split(ansi.Strip(content), "\n") {
+			if x := strings.Index(line, "Keyboard shortcuts"); x >= 0 {
+				return x, y
+			}
+		}
+		return -1, -1
+	}
+	beforeX, beforeY := findTitle(model.View().Content)
+	if beforeX < 0 {
+		t.Fatal("help title not found")
+	}
+	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: beforeX + 2, Y: beforeY})
+	model, _ = model.Update(tea.MouseMotionMsg{Button: tea.MouseLeft, X: beforeX + 8, Y: beforeY + 2})
+	model, _ = model.Update(tea.MouseReleaseMsg{Button: tea.MouseLeft, X: beforeX + 8, Y: beforeY + 2})
+	afterX, afterY := findTitle(model.View().Content)
+	if afterX != beforeX+6 || afterY != beforeY+2 {
+		t.Fatalf("drag moved help title from (%d,%d) to (%d,%d)", beforeX, beforeY, afterX, afterY)
 	}
 }
 

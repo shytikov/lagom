@@ -69,13 +69,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.openBookInfo()
 		return nil
 	case "?":
-		if m.helpOffset >= 0 {
-			m.helpOffset = -1
-		} else {
-			m.helpOffset = 0
-			m.tocOffset = -1
-			m.prepareHelpRows()
-		}
+		m.openHelpWindow()
 		return nil
 	}
 	if m.tocOffset >= 0 {

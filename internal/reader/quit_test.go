@@ -23,7 +23,7 @@ func TestQuitConfirmationDialog(t *testing.T) {
 	if got := model.(Model).quitBoxWidth(); got != wantWidth {
 		t.Fatalf("quit dialog width = %d, want content width %d", got, wantWidth)
 	}
-	for _, want := range []string{"╭", "Quit", "Stop reading and exit?", "[q] Quit", "[Esc] Stay", "✕"} {
+	for _, want := range []string{"╭", "Quit", "Stop reading and exit?", "[q] Quit", "[Esc] Stay", "×"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("quit dialog should contain %q, got %q", want, view)
 		}

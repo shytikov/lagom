@@ -54,6 +54,7 @@ type Model struct {
 	pace            readingPace
 	infoOffset      int // -1 hides Book info.
 	helpOffset      int // -1 hides the shortcuts panel.
+	dialogWindow    *dialogWindowState
 	tocSelected     int
 	tocOffset       int // -1 hides the table of contents.
 	tocEntries      []tocEntry
@@ -125,6 +126,7 @@ func New(book publication.Contents, session sessions.State, speed int) Model {
 		liveCache:     &liveTurnCache{},
 		infoOffset:    -1,
 		helpOffset:    -1,
+		dialogWindow:  &dialogWindowState{},
 		tocOffset:     -1,
 		sessionOffset: -1,
 		paperMode:     session.PaperMode,
@@ -176,15 +178,19 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := next.applyResize(m.width, m.height)
 		return next, cmd
 	case tea.WindowSizeMsg:
+		var overlayCmd tea.Cmd
+		if m.dialogWindowOpen() {
+			overlayCmd = m.dialogWindow.stack.Update(msg)
+		}
 		if len(m.pages) > 0 {
 			m.resizeID++
-			return m, tick(80*time.Millisecond, resizeDebounceMsg{id: m.resizeID, size: msg})
+			return m, tea.Batch(overlayCmd, tick(80*time.Millisecond, resizeDebounceMsg{id: m.resizeID, size: msg}))
 		}
 		cmd := m.applyResize(msg.Width, msg.Height)
 		if m.paperMode {
 			m.PersistSession()
 		}
-		return m, cmd
+		return m, tea.Batch(overlayCmd, cmd)
 	case resizeDebounceMsg:
 		if msg.id == m.resizeID {
 			cmd := m.applyResize(msg.size.Width, msg.size.Height)
@@ -211,10 +217,42 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.appendSearch(msg.Content)
 		}
 	case tea.MouseClickMsg:
+		if m.dialogWindowOpen() {
+			cmd := m.updateDialogMouse(msg)
+			return m, cmd
+		}
 		return m, m.mouseClick(msg)
 	case tea.MouseWheelMsg:
+		if m.dialogWindowOpen() {
+			cmd := m.dialogWindow.stack.Update(msg)
+			m.mouseWheel(msg)
+			return m, cmd
+		}
 		m.mouseWheel(msg)
+	case tea.MouseMotionMsg:
+		if m.dialogWindowOpen() {
+			return m, m.updateDialogMouse(msg)
+		}
+	case tea.MouseReleaseMsg:
+		if m.dialogWindowOpen() {
+			return m, m.updateDialogMouse(msg)
+		}
 	case tea.KeyPressMsg:
+		if m.dialogWindowOpen() {
+			if isInterruptKey(msg) {
+				return m, tea.Quit
+			}
+			stackCmd := m.dialogWindow.stack.Update(msg)
+			if !m.dialogWindowOpen() {
+				m.closeActiveDialog()
+				m.dialogWindow.kind = ""
+				m.dialogWindow.dragging = false
+				return m, stackCmd
+			}
+			cmd := m.handleKey(msg)
+			m.syncDialogWindow()
+			return m, tea.Batch(stackCmd, cmd)
+		}
 		cmd := m.handleKey(msg)
 		return m, cmd
 	}

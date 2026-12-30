@@ -1,11 +1,6 @@
 package reader
 
-import (
-	"strings"
-
-	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
-)
+import tea "charm.land/bubbletea/v2"
 
 // modalBoxWidth caps a floating window at 58 cells, or the frame width
 // on narrow terminals.
@@ -50,11 +45,6 @@ func (v modalViewport) window(offset int) (start, end int) {
 	return start, min(v.rows, start+v.visible)
 }
 
-func (v modalViewport) overlay(rows []string, name string, body []string, palette readerPalette) []string {
-	header := palette.boxHeader(name, modalInnerWidth(v.box.width))
-	return v.box.overlay(rows, renderModalBox(append([]string{header}, body...)))
-}
-
 // rect is a box in frame coordinates (terminal column minus the side
 // margin). Floating windows use it for both rendering and click
 // hit-testing, so the two cannot drift apart.
@@ -78,60 +68,6 @@ func (m Model) modalRect(width, height int) rect {
 // to the scrollable range.
 func scrollModalOffset(offset, delta, bottom int) int {
 	return min(max(0, offset+delta), bottom)
-}
-
-// boxHeader renders a box title with a close button (✕) right-aligned
-// within inner.
-func (palette readerPalette) boxHeader(titleText string, inner int) string {
-	header := readerHeaderStyle.Render(titleText)
-	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + palette.accent.Render("✕")
-}
-
-// renderModalBox draws body lines in a rounded, bordered box with one
-// cell of horizontal padding.
-func renderModalBox(body []string) []string {
-	inner := 0
-	for _, row := range body {
-		inner = max(inner, ansi.StringWidth(row))
-	}
-	rule := strings.Repeat("─", inner+2)
-	side := readerDimStyle.Render("│")
-	lines := []string{readerDimStyle.Render("╭" + rule + "╮")}
-	for i, row := range body {
-		padding := strings.Repeat(" ", inner-ansi.StringWidth(row)+1)
-		lines = append(lines, side+" "+row+padding+side)
-		if i == 0 {
-			lines = append(lines, readerDimStyle.Render("├"+rule+"┤"))
-		}
-	}
-	return append(lines, readerDimStyle.Render("╰"+rule+"╯"))
-}
-
-// overlayBox replaces the cells under each box row. If a box edge
-// crosses a wide grapheme, pad its uncovered cells to keep the row aligned.
-func (at rect) overlay(rows, box []string) []string {
-	right := at.x + at.width
-	for i, line := range box {
-		if at.y+i >= len(rows) {
-			break
-		}
-		row := rows[at.y+i]
-		left := ansi.Cut(row, 0, at.x)
-		if gap := at.x - ansi.StringWidth(left); gap > 0 {
-			left += strings.Repeat(" ", gap)
-		}
-
-		var tail string
-		if rowWidth := ansi.StringWidth(row); rowWidth > right {
-			tail = ansi.TruncateLeft(row, right, "")
-			if overlap := right + ansi.StringWidth(tail) - rowWidth; overlap > 0 {
-				_, width := ansi.FirstGraphemeCluster(ansi.Strip(tail), ansi.GraphemeWidth)
-				tail = strings.Repeat(" ", max(0, width-overlap)) + ansi.TruncateLeft(tail, width, "")
-			}
-		}
-		rows[at.y+i] = left + line + tail
-	}
-	return rows
 }
 
 // contains reports whether (x, y) is inside the box.
