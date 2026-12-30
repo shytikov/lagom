@@ -90,19 +90,47 @@ func (m Model) wordCountRange(section, start, end int) int {
 // chapterPercent is the percentage of the current section (chapter)
 // revealed so far. It returns 0 before pagination.
 func (m Model) chapterPercent() int {
-	section, ok := m.currentSection()
+	section, anchor, ok := m.progressPosition()
 	if !ok {
 		return 0
 	}
-	return percentOf(m.visibleSpan().end, len(m.book.Sections[section].Text))
+	return percentOf(anchor, len(m.book.Sections[section].Text))
 }
 
 // readingPercent uses the book-wide normalized-text byte offset, the same
 // coordinate system as saved anchors, so resize and reflow do not move it.
 func (m Model) readingPercent() int {
-	section, ok := m.currentSection()
+	section, anchor, ok := m.progressPosition()
 	if !ok {
 		return 0
 	}
-	return percentOf(m.sectionStarts[section]+m.visibleSpan().end, m.sectionStarts[len(m.book.Sections)])
+	return percentOf(m.sectionStarts[section]+anchor, m.sectionStarts[len(m.book.Sections)])
+}
+
+// progressPosition follows the reviewed transcript position when browsing
+// history, and the visible end of the live page otherwise.
+func (m Model) progressPosition() (section, anchor int, ok bool) {
+	if m.historyTop >= 0 && m.historyTop < len(m.historyLines) {
+		selected := -1
+		for i, turn := range m.history {
+			if turn.firstRow < 0 || turn.text == "" {
+				continue
+			}
+			if selected < 0 || turn.firstRow <= m.historyTop {
+				selected = i
+			}
+			if turn.firstRow > m.historyTop {
+				break
+			}
+		}
+		if selected >= 0 {
+			turn := m.history[selected]
+			return turn.section, turn.end(), true
+		}
+	}
+	section, ok = m.currentSection()
+	if !ok {
+		return 0, 0, false
+	}
+	return section, m.visibleSpan().end, true
 }

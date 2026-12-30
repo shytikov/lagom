@@ -223,6 +223,31 @@ func TestArrowKeysJumpToExactTurnStarts(t *testing.T) {
 	}
 }
 
+func TestProgressBarsFollowReviewedTurns(t *testing.T) {
+	book := publication.Contents{Sections: plainSections("First turn.", "Second turn.", "Live turn.")}
+	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
+	model = applyWindowSize(model, 80, 30)
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+
+	live := model.(Model)
+	if live.readingPercent() != 100 || live.chapterPercent() != 100 {
+		t.Fatalf("live progress = book %d%%, chapter %d%%, want both complete", live.readingPercent(), live.chapterPercent())
+	}
+
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	previous := model.(Model)
+	if previous.readingPercent() >= live.readingPercent() || previous.chapterPercent() != 100 {
+		t.Fatalf("reviewing previous completed turn should move book progress back and show its chapter complete: book %d%%, chapter %d%%", previous.readingPercent(), previous.chapterPercent())
+	}
+
+	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	earliest := model.(Model)
+	if earliest.readingPercent() >= previous.readingPercent() {
+		t.Fatalf("reviewing the earliest turn should move book progress back again: %d%% after %d%%", earliest.readingPercent(), previous.readingPercent())
+	}
+}
+
 func TestVimKeysAliasArrowNavigationOnLiveTurn(t *testing.T) {
 	book := publication.Contents{Sections: plainSections("First turn.", "Middle turn.", "Last turn.")}
 	base := func() Model {
