@@ -399,12 +399,20 @@ func semanticStyle(node *html.Node) string {
 	if node.Type != html.ElementNode {
 		return ""
 	}
+	if node.Data == "a" {
+		for _, attr := range node.Attr {
+			if attr.Key == "href" {
+				return "\x1b[4m"
+			}
+		}
+		return ""
+	}
 	switch node.Data {
 	case "em", "i":
 		return "\x1b[3m"
 	case "strong", "b":
 		return "\x1b[1m"
-	case "u", "a":
+	case "u":
 		return "\x1b[4m"
 	default:
 		return ""

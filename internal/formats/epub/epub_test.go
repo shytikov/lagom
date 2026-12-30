@@ -122,3 +122,17 @@ func TestTrimmedBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestDocumentSectionUnderlinesOnlyLinkedAnchors(t *testing.T) {
+	section, err := documentSection([]byte(`<html><body><p><a id="start">plain anchor</a> <a href="#start">linked text</a></p></body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(section.Styles) != 1 {
+		t.Fatalf("styles = %#v, want only the hyperlink span", section.Styles)
+	}
+	style := section.Styles[0]
+	if got := section.Text[style.Start:style.End]; got != "linked text" || style.Open != "\x1b[4m" {
+		t.Fatalf("anchor style = %q %q, want underlined linked text", got, style.Open)
+	}
+}
