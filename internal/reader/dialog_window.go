@@ -66,8 +66,8 @@ func (m Model) syncDialogWindow() {
 		return
 	}
 	state := m.dialogWindow
-	kind, title, rows, width, open := m.dialogContent()
-	if !open {
+	kind, title, rows, width, _ := m.dialogContent()
+	if kind == "" {
 		if state.stack != nil && state.stack.Depth() > 0 {
 			state.stack.Pop()
 		}
@@ -81,19 +81,18 @@ func (m Model) syncDialogWindow() {
 	if state.stack == nil {
 		state.stack = &overlayv2.Stack{}
 	}
-	if state.kind != kind || state.stack.Depth() == 0 {
+	modal := bov.RenderEntryModal(state.content, config, nil)
+	modalWidth, modalHeight := bov.ModalCellSize(modal)
+	newWindow := state.kind != kind || state.stack.Depth() == 0
+	if newWindow {
 		if state.stack.Depth() > 0 {
 			state.stack.Pop()
 		}
 		state.kind = kind
 		state.dragging = false
 		state.stack.Push(dialogWindowModel{state: state}, config)
-		modal := bov.RenderEntryModal(state.content, config, nil)
-		modalWidth, modalHeight := bov.ModalCellSize(modal)
 		state.top, state.left = config.Placement.ClampedOrigin(modalWidth, modalHeight, max(1, m.width), max(1, m.height))
 	}
-	modal := bov.RenderEntryModal(state.content, config, nil)
-	modalWidth, modalHeight := bov.ModalCellSize(modal)
 	state.top, state.left = bov.ClampOverlayOrigin(modalWidth, modalHeight, max(1, m.width), max(1, m.height), state.top, state.left)
 	// Content is shared with the stack child so search status and selection
 	// updates repaint without copying dialog state into a second model.
@@ -120,7 +119,7 @@ func renderDialogBody(title string, rows []string, width int, palette readerPale
 	return strings.Join(lines, "\n")
 }
 
-func (m Model) dialogContent() (kind dialogKind, title string, rows []string, width int, open bool) {
+func (m Model) dialogContent() (kind dialogKind, title string, rows []string, width int, box rect) {
 	switch {
 	case m.confirmQuit:
 		width = modalInnerWidth(m.quitBoxWidth())
@@ -132,7 +131,7 @@ func (m Model) dialogContent() (kind dialogKind, title string, rows []string, wi
 			stay = m.palette().accent.Render(stay)
 		}
 		rows = []string{ansi.Truncate("Stop reading and exit?", width, "…"), "", quit + strings.Repeat(" ", gap) + stay}
-		return dialogQuit, "Quit", rows, width, true
+		return dialogQuit, "Quit", rows, width, m.quitBoxRect()
 	case m.search.open:
 		box := m.searchBoxRect()
 		width = modalInnerWidth(box.width)
@@ -152,7 +151,7 @@ func (m Model) dialogContent() (kind dialogKind, title string, rows []string, wi
 			status = "No matches"
 		}
 		rows = []string{m.renderPrompt() + query + m.renderCursor(), "", status}
-		return dialogSearch, "Search book", rows, width, true
+		return dialogSearch, "Search book", rows, width, box
 	case m.sessionOffset >= 0:
 		v := m.sessionViewport()
 		start, end := v.window(m.sessionOffset)
@@ -174,7 +173,7 @@ func (m Model) dialogContent() (kind dialogKind, title string, rows []string, wi
 		if len(rows) == 0 {
 			rows = append(rows, readerDimStyle.Render("No saved sessions"))
 		}
-		return dialogSessions, "Sessions", rows, width, true
+		return dialogSessions, "Sessions", rows, width, v.box
 	case m.tocOffset >= 0:
 		v := m.tocViewport()
 		start, end := v.window(m.tocOffset)
@@ -187,19 +186,19 @@ func (m Model) dialogContent() (kind dialogKind, title string, rows []string, wi
 				rows = append(rows, strings.Repeat(" ", indentLength)+label)
 			}
 		}
-		return dialogTOC, "Table of contents", rows, width, true
+		return dialogTOC, "Table of contents", rows, width, v.box
 	case m.helpOffset >= 0:
 		v := m.scrollableModal(len(m.cachedHelpRows()))
 		start, end := v.window(m.helpOffset)
 		width = modalInnerWidth(v.box.width)
-		return dialogHelp, "Keyboard shortcuts", m.cachedHelpRows()[start:end], width, true
+		return dialogHelp, "Keyboard shortcuts", m.cachedHelpRows()[start:end], width, v.box
 	case m.infoOffset >= 0:
 		body, v := m.bookInfoLayout()
 		start, end := v.window(m.infoOffset)
 		width = modalInnerWidth(v.box.width)
-		return dialogInfo, "Book info", body[start:end], width, true
+		return dialogInfo, "Book info", body[start:end], width, v.box
 	default:
-		return "", "", nil, 0, false
+		return "", "", nil, 0, rect{}
 	}
 }
 
@@ -232,9 +231,11 @@ func (m *Model) updateDialogMouse(msg tea.MouseMsg) tea.Cmd {
 	modal := bov.RenderEntryModal(content, config, nil)
 	width, height := bov.ModalCellSize(modal)
 	mouse := msg.Mouse()
+	titleBarClick := false
 	switch event := msg.(type) {
 	case tea.MouseClickMsg:
 		chrome := config.WindowChrome.Effective()
+		titleBarClick = bov.CellInTitleBar(mouse.X, mouse.Y, state.top, state.left, width, chrome.TitleBarHeight, 0)
 		if event.Button == tea.MouseLeft && bov.CellInTitleBar(mouse.X, mouse.Y, state.top, state.left, width, chrome.TitleBarHeight, bov.CloseButtonWidth) {
 			state.dragging = true
 			state.dragX, state.dragY = mouse.X-state.left, mouse.Y-state.top
@@ -257,6 +258,9 @@ func (m *Model) updateDialogMouse(msg tea.MouseMsg) tea.Cmd {
 	}
 	state.stack.SetTopLayerOrigin(state.top, state.left)
 	if click, ok := msg.(tea.MouseClickMsg); ok {
+		if titleBarClick {
+			return cmd
+		}
 		return tea.Batch(cmd, m.mouseClick(m.dialogMouseClick(click)))
 	}
 	return cmd
@@ -266,7 +270,7 @@ func (m Model) dialogMouseClick(msg tea.MouseClickMsg) tea.MouseClickMsg {
 	if m.dialogWindow == nil {
 		return msg
 	}
-	box := m.dialogRect()
+	_, _, _, _, box := m.dialogContent()
 	// Existing dialog actions use their centered layout coordinates; undo the
 	// window's current offset before passing body clicks into those handlers.
 	dx := m.dialogWindow.left - (box.x + paneMargin)
@@ -274,26 +278,6 @@ func (m Model) dialogMouseClick(msg tea.MouseClickMsg) tea.MouseClickMsg {
 	msg.X -= dx
 	msg.Y -= dy
 	return msg
-}
-
-func (m Model) dialogRect() rect {
-	switch m.dialogWindow.kind {
-	case dialogQuit:
-		return m.quitBoxRect()
-	case dialogSearch:
-		return m.searchBoxRect()
-	case dialogSessions:
-		return m.sessionViewport().box
-	case dialogTOC:
-		return m.tocViewport().box
-	case dialogHelp:
-		return m.scrollableModal(len(m.cachedHelpRows())).box
-	case dialogInfo:
-		_, viewport := m.bookInfoLayout()
-		return viewport.box
-	default:
-		return rect{}
-	}
 }
 
 func (m *Model) closeActiveDialog() {
