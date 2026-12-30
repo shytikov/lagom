@@ -44,7 +44,6 @@ type State struct {
 	PaperMode   bool          `json:"paperMode"`
 	PaceWords   int           `json:"paceWords"`
 	PaceElapsed time.Duration `json:"paceElapsed"`
-	SavedAt     time.Time     `json:"savedAt"`
 	CachePath   string        `json:"-"` // Derived locally; omit it so saves don't pin a machine-specific cache path.
 }
 
@@ -136,7 +135,7 @@ func sessionStem(name string) (string, bool) {
 }
 
 // Find looks up a saved session by its ID or full hash.
-// When several files share a prefix, the most recently saved one wins.
+// When several files share a prefix, the most recently modified one wins.
 func Find(id string) (State, bool) {
 	id = strings.ToLower(strings.TrimSpace(id))
 	if id == "" || len(id) > 64 || !isHex(id) {
@@ -151,22 +150,28 @@ func Find(id string) (State, bool) {
 		return State{}, false
 	}
 	var best State
+	var bestModTime time.Time
 	for _, entry := range entries {
 		stem, ok := sessionStem(entry.Name())
 		if !ok || !strings.HasPrefix(stem, id) {
 			continue
 		}
 		session, ok := Load(filepath.Join(dir, entry.Name()))
-		if ok && (best.CachePath == "" || !session.SavedAt.Before(best.SavedAt)) {
+		if !ok {
+			continue
+		}
+		modTime := FileModTime(session.CachePath)
+		if best.CachePath == "" || modTime.After(bestModTime) {
 			best = session
+			bestModTime = modTime
 		}
 	}
 	return best, best.CachePath != ""
 }
 
-// List returns readable saved sessions, newest first, and migrates older
-// sessions from path and file metadata keys to content keys. It removes
-// entries whose recorded book no longer exists.
+// List returns readable saved sessions, most recently modified first, and
+// migrates older sessions from path and file metadata keys to content keys.
+// It removes entries whose recorded book no longer exists.
 func List() []State {
 	dir, err := sessionsDir()
 	if err != nil {
@@ -181,6 +186,7 @@ func List() []State {
 		stateSource string
 		sources     []string
 		migrated    bool
+		modifiedAt  time.Time
 	}
 	byPath := make(map[string]*candidate, len(entries))
 	for _, entry := range entries {
@@ -191,6 +197,7 @@ func List() []State {
 		if !ok {
 			continue
 		}
+		modifiedAt := FileModTime(session.CachePath)
 		if session.BookPath != "" {
 			if _, err := os.Stat(session.BookPath); os.IsNotExist(err) {
 				_ = os.Remove(session.CachePath)
@@ -214,13 +221,14 @@ func List() []State {
 		item := byPath[key]
 		source := filepath.Join(dir, entry.Name())
 		if item == nil {
-			byPath[key] = &candidate{state: session, stateSource: source, sources: []string{source}, migrated: migrated}
+			byPath[key] = &candidate{state: session, stateSource: source, sources: []string{source}, migrated: migrated, modifiedAt: modifiedAt}
 			continue
 		}
 		item.sources = append(item.sources, source)
-		if session.SavedAt.After(item.state.SavedAt) {
+		if modifiedAt.After(item.modifiedAt) {
 			item.state = session
 			item.stateSource = source
+			item.modifiedAt = modifiedAt
 		}
 		item.migrated = item.migrated || migrated
 	}
@@ -242,10 +250,38 @@ func List() []State {
 		}
 		list = append(list, item.state)
 	}
+	modifiedAt := make(map[string]time.Time, len(list))
+	for _, session := range list {
+		modifiedAt[session.CachePath] = FileModTime(session.CachePath)
+	}
 	sort.Slice(list, func(i, j int) bool {
-		return list[i].SavedAt.After(list[j].SavedAt)
+		left, right := modifiedAt[list[i].CachePath], modifiedAt[list[j].CachePath]
+		if left.Equal(right) {
+			return list[i].CachePath < list[j].CachePath
+		}
+		return left.After(right)
 	})
 	return list
+}
+
+// MostRecentlyModified returns the saved session whose file was modified last.
+// It uses file timestamps because they reflect the actual session write order.
+func MostRecentlyModified() (State, bool) {
+	sessions := List()
+	if len(sessions) == 0 {
+		return State{}, false
+	}
+	return sessions[0], true
+}
+
+// FileModTime returns the modification time of a session file, or zero when
+// the file is unavailable.
+func FileModTime(path string) time.Time {
+	info, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}
+	}
+	return info.ModTime()
 }
 
 // legacyCachePath returns the pre-content cache path used by older versions.
@@ -302,30 +338,6 @@ func Save(path string, session State) error {
 		return err
 	}
 	return writeCacheFile(path, data)
-}
-
-// LastBookPath returns the most recently opened book if it is still available.
-func LastBookPath() string {
-	dir, err := cacheDir()
-	if err != nil {
-		return ""
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "last-book"))
-	if err != nil {
-		return ""
-	}
-	path := strings.TrimSpace(string(data))
-	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
-		return ""
-	}
-	return path
-}
-
-// RememberBook records an absolute book path for the next launch.
-func RememberBook(path string) {
-	if dir, err := cacheDir(); err == nil {
-		_ = writeCacheFile(filepath.Join(dir, "last-book"), []byte(path))
-	}
 }
 
 func writeCacheFile(path string, data []byte) error {

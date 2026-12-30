@@ -74,8 +74,9 @@ type Model struct {
 	quitSelected    bool // Quit has focus instead of Stay.
 	search          bookSearch
 
-	session    sessions.State
-	restoredAt time.Time
+	session           sessions.State
+	sessionModifiedAt time.Time
+	restoredAt        time.Time
 
 	resizeID uint64 // Only the latest debounced resize may reflow the pages.
 }
@@ -119,22 +120,23 @@ func New(book publication.Contents, session sessions.State, speed int) Model {
 		sectionWords[i+1] = sectionWords[i] + len(wordEnds[i])
 	}
 	return Model{
-		book:          book,
-		wrapped:       make(map[int][][]wrappedParagraph),
-		rng:           rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		speed:         speed,
-		historyTop:    -1,
-		liveCache:     &liveTurnCache{},
-		infoOffset:    -1,
-		helpOffset:    -1,
-		dialogWindow:  &dialogWindowState{},
-		tocOffset:     -1,
-		sessionOffset: -1,
-		paperMode:     session.PaperMode,
-		session:       session,
-		sectionStarts: sectionStarts,
-		sectionWords:  sectionWords,
-		wordEnds:      wordEnds,
+		book:              book,
+		wrapped:           make(map[int][][]wrappedParagraph),
+		rng:               rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		speed:             speed,
+		historyTop:        -1,
+		liveCache:         &liveTurnCache{},
+		infoOffset:        -1,
+		helpOffset:        -1,
+		dialogWindow:      &dialogWindowState{},
+		tocOffset:         -1,
+		sessionOffset:     -1,
+		paperMode:         session.PaperMode,
+		session:           session,
+		sessionModifiedAt: sessions.FileModTime(session.CachePath),
+		sectionStarts:     sectionStarts,
+		sectionWords:      sectionWords,
+		wordEnds:          wordEnds,
 	}
 }
 
@@ -168,7 +170,6 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
-		sessions.RememberBook(msg.session.BookPath)
 		// Pass the saved speed through unchanged: New normalizes an
 		// out-of-range value to instant mode, preserving a saved
 		// instant (0) speed instead of falling back to the current one.

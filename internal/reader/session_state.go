@@ -1,10 +1,6 @@
 package reader
 
-import (
-	"time"
-
-	"github.com/shytikov/lagom/internal/sessions"
-)
+import "github.com/shytikov/lagom/internal/sessions"
 
 // Session snapshots the book identity, speed, theme, and pace. Once pages have
 // been laid out, it also records the current section and byte offsets.
@@ -14,7 +10,7 @@ func (m Model) Session() sessions.State {
 		BookLabel: m.book.Label(),
 		CachePath: m.session.CachePath,
 		Speed:     m.speed, PaperMode: m.paperMode,
-		PaceWords: m.pace.words, PaceElapsed: m.pace.elapsed, SavedAt: time.Now(),
+		PaceWords: m.pace.words, PaceElapsed: m.pace.elapsed,
 	}
 	if section, anchor, ok := m.reviewedPosition(); ok {
 		session.Section = section

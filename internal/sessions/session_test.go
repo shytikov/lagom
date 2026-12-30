@@ -16,6 +16,13 @@ func TestSaveLoadSessionFile(t *testing.T) {
 	if err := Save(path, session); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), `"savedAt"`) {
+		t.Fatal("Save should use the session file timestamp instead of serializing savedAt")
+	}
 	loaded, ok := Load(path)
 	if !ok || loaded != session {
 		t.Fatalf("Load should round-trip, got %+v, %v", loaded, ok)
@@ -42,7 +49,7 @@ func TestSaveLoadSessionFile(t *testing.T) {
 
 func TestLoadSessionIgnoresLegacyTokenRunes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
-	data := []byte(`{"version":2,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3}`)
+	data := []byte(`{"version":2,"section":2,"anchor":42,"revealed":99,"speed":75,"tokenRunes":3,"savedAt":"2026-12-29T10:00:00Z"}`)
 	if err := os.WriteFile(path, data, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -93,10 +100,17 @@ func TestFindSessionByID(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", cache)
 	t.Setenv("LocalAppData", cache)
 	prefix := "f" + strings.Repeat("1", 7) // 8 hex digits
-	older := State{Version: Version, ID: prefix, BookPath: "/books/older.epub", SavedAt: time.Now().Add(-time.Hour)}
-	newer := State{Version: Version, ID: prefix, BookPath: "/books/newer.epub", SavedAt: time.Now()}
+	older := State{Version: Version, ID: prefix, BookPath: "/books/older.epub"}
+	newer := State{Version: Version, ID: prefix, BookPath: "/books/newer.epub"}
 	olderPath := writeCacheSession(t, prefix+"a"+strings.Repeat("0", 55)+".json", older)
 	newerPath := writeCacheSession(t, prefix+"b"+strings.Repeat("0", 55)+".json", newer)
+	now := time.Now()
+	if err := os.Chtimes(olderPath, now, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(newerPath, now.Add(time.Minute), now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
 
 	if got, ok := Find(prefix); !ok || got.BookPath != newer.BookPath || got.CachePath != newerPath {
 		t.Fatalf("Find(%q) = %+v, %v; want session at %q", prefix, got, ok, newerPath)
@@ -124,26 +138,41 @@ func TestSessionID(t *testing.T) {
 	}
 }
 
-func TestLastBookPathTrimsWhitespaceFromCacheEntry(t *testing.T) {
+func TestMostRecentlyModifiedUsesSessionFileTime(t *testing.T) {
 	cache := t.TempDir()
 	t.Setenv("HOME", cache)
 	t.Setenv("XDG_CACHE_HOME", cache)
 	t.Setenv("LocalAppData", cache)
-	bookPath := filepath.Join(t.TempDir(), "book.epub")
-	if err := os.WriteFile(bookPath, []byte("book"), 0o644); err != nil {
+
+	makeSession := func(name string) State {
+		t.Helper()
+		bookPath := filepath.Join(cache, name)
+		if err := os.WriteFile(bookPath, []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cachePath, err := Path(bookPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		session := State{Version: Version, ID: ID(cachePath), BookPath: bookPath, CachePath: cachePath}
+		if err := Save(cachePath, session); err != nil {
+			t.Fatal(err)
+		}
+		return session
+	}
+
+	now := time.Now()
+	olderFileTime := makeSession("file-time-older.epub")
+	newerFileTime := makeSession("file-time-newer.epub")
+	if err := os.Chtimes(olderFileTime.CachePath, now, now); err != nil {
 		t.Fatal(err)
 	}
-	dir, err := cacheDir()
-	if err != nil {
+	if err := os.Chtimes(newerFileTime.CachePath, now.Add(time.Minute), now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "last-book"), []byte(bookPath+"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if got := LastBookPath(); got != bookPath {
-		t.Fatalf("LastBookPath() = %q, want %q", got, bookPath)
+
+	got, ok := MostRecentlyModified()
+	if !ok || got.BookPath != newerFileTime.BookPath {
+		t.Fatalf("MostRecentlyModified() = %q, %v; want %q", got.BookPath, ok, newerFileTime.BookPath)
 	}
 }

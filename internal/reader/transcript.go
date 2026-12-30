@@ -70,16 +70,16 @@ func (m Model) openingRows() []string {
 
 // restoreReceipt uses one row so the notice fits above a full page.
 func (m Model) restoreReceipt() string {
-	savedAt, restoredAt := m.session.SavedAt, m.restoredAt
+	modifiedAt, restoredAt := m.sessionModifiedAt, m.restoredAt
 	width := m.frameWidth()
-	if savedAt.IsZero() {
+	if modifiedAt.IsZero() {
 		return readerReceiptStyle.Render(receiptPrefix + "session restored")
 	}
 
-	local := savedAt.In(restoredAt.Location())
+	local := modifiedAt.In(restoredAt.Location())
 	when, compact := local.Format("2006-01-02 15:04"), local.Format("Jan 2 15:04")
 	var day string
-	if !savedAt.After(restoredAt) {
+	if !modifiedAt.After(restoredAt) {
 		switch local.Format(time.DateOnly) {
 		case restoredAt.Format(time.DateOnly):
 			day = "today"
@@ -89,7 +89,7 @@ func (m Model) restoreReceipt() string {
 	}
 	if day != "" {
 		age := "just now"
-		if elapsed := restoredAt.Sub(savedAt).Truncate(time.Minute); elapsed > 0 {
+		if elapsed := restoredAt.Sub(modifiedAt).Truncate(time.Minute); elapsed > 0 {
 			age = relativeDuration(elapsed) + " ago"
 		}
 		when = day + ", " + age

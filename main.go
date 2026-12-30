@@ -56,7 +56,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 // parseOptions validates flags and resolves the source path, including the
-// last-opened book when the command has no explicit source.
+// most recently modified saved session when no source is supplied.
 func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	flags := flag.NewFlagSet("lagom", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -96,7 +96,9 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	if flags.NArg() == 1 {
 		source = flags.Arg(0)
 	} else if !resume {
-		source = sessions.LastBookPath()
+		if session, ok := sessions.MostRecentlyModified(); ok {
+			source = session.BookPath
+		}
 		if source == "" {
 			flags.Usage()
 			return nil, 2
@@ -138,9 +140,6 @@ func (options cliOptions) prepareBook(stderr io.Writer) (preparedBook, int) {
 	if err != nil {
 		fmt.Fprintf(stderr, "lagom: %v\n", err)
 		return preparedBook{}, 1
-	}
-	if session.BookPath != "" {
-		sessions.RememberBook(session.BookPath)
 	}
 	// Explicit flags take precedence over the saved playback settings.
 	// CreateOnOpen persists the resolved speed, so -speed and -instant

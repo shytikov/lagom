@@ -133,9 +133,16 @@ func TestSessionUsesArchivedPassageAtTranscriptScrollPosition(t *testing.T) {
 func TestRestoredSessionShowsSavedTime(t *testing.T) {
 	localTime := time.Date(2020, 12, 25, 16, 45, 0, 0, time.Local)
 	_, localOffset := localTime.Zone()
-	savedAt := localTime.In(time.FixedZone("Saved time zone", localOffset+3600))
+	modifiedAt := localTime.In(time.FixedZone("Session file time zone", localOffset+3600))
+	sessionPath := filepath.Join(t.TempDir(), "session.json")
+	if err := os.WriteFile(sessionPath, []byte(`{"version":2}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(sessionPath, modifiedAt, modifiedAt); err != nil {
+		t.Fatal(err)
+	}
 	book := sessionBook()
-	session := sessions.State{Version: sessions.Version, SavedAt: savedAt}
+	session := sessions.State{Version: sessions.Version, CachePath: sessionPath}
 	model := tea.Model(New(book, session, InstantSpeed))
 
 	model = applyWindowSize(model, 80, 20)
@@ -172,11 +179,11 @@ func TestRestoreReceiptUsesLocalCalendarDays(t *testing.T) {
 		{"older", 25*time.Hour + 15*time.Minute, "2026-12-23 23:45"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			savedAt := restoredAt.Add(-test.age).UTC()
+			modifiedAt := restoredAt.Add(-test.age).UTC()
 			model := Model{
-				session:    sessions.State{SavedAt: savedAt},
-				restoredAt: restoredAt,
-				width:      80 + 2*paneMargin,
+				sessionModifiedAt: modifiedAt,
+				restoredAt:        restoredAt,
+				width:             80 + 2*paneMargin,
 			}
 			got := ansi.Strip(model.restoreReceipt())
 			if want := receiptPrefix + "session restored from " + test.want; got != want {

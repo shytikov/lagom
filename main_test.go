@@ -45,13 +45,35 @@ func TestRunRejectsEmptySessionID(t *testing.T) {
 	}
 }
 
-func TestRunRejectsExtraArgumentsWithLastBook(t *testing.T) {
+func TestNoArgumentStartupUsesLatestSavedSession(t *testing.T) {
 	dir := isolateCache(t)
 	bookPath := filepath.Join(dir, "book.epub")
-	if err := os.WriteFile(bookPath, nil, 0600); err != nil {
+	if err := os.WriteFile(bookPath, []byte("book"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	sessions.RememberBook(bookPath)
+	session, err := sessions.ForBook(bookPath).CreateOnOpen(reader.DefaultSpeed, "Example")
+	if err != nil {
+		t.Fatalf("CreateOnOpen: %v", err)
+	}
+	options, code := parseOptions(nil, &bytes.Buffer{})
+	if code != 0 || options == nil {
+		t.Fatalf("parseOptions returned (%v, %d), want valid options", options, code)
+	}
+	if options.source != session.BookPath {
+		t.Fatalf("default source = %q, want most recent session book %q", options.source, session.BookPath)
+	}
+}
+
+func TestNoArgumentStartupRequiresSavedSession(t *testing.T) {
+	isolateCache(t)
+	options, code := parseOptions(nil, &bytes.Buffer{})
+	if options != nil || code != 2 {
+		t.Fatalf("parseOptions returned (%v, %d), want no options and usage error", options, code)
+	}
+}
+
+func TestRunRejectsExtraBookArguments(t *testing.T) {
+	isolateCache(t)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	if code := run([]string{"first.epub", "second.epub"}, &stdout, &stderr); code != 2 {

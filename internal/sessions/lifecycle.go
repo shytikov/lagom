@@ -1,9 +1,6 @@
 package sessions
 
-import (
-	"fmt"
-	"time"
-)
+import "fmt"
 
 // Resolve loads a saved session by ID and checks that its book still matches
 // the content used to create the session.
@@ -64,7 +61,6 @@ func (session State) CreateOnOpen(speed int, bookLabel string) (State, error) {
 		session.Version = Version
 		session.ID = ID(session.CachePath)
 		session.Section = -1
-		session.SavedAt = time.Now()
 	}
 	session.Speed = speed
 	session.BookLabel = bookLabel
