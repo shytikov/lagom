@@ -87,6 +87,8 @@ func wrapParagraphs(sections []publication.Section, width int) [][]wrappedParagr
 			left := strings.TrimLeftFunc(block, unicode.IsSpace)
 			paragraph := strings.TrimRightFunc(left, unicode.IsSpace)
 			start := offset + len(block) - len(left)
+			// SplitSeq removes the separator, so account for its two bytes to keep
+			// paragraph offsets aligned with section headings and saved anchors.
 			offset += len(block) + 2
 			if paragraph == "" {
 				continue
@@ -208,6 +210,7 @@ func splitLongParagraph(text string, width, height int, ends []int) iter.Seq[[]t
 			if !yield(offsetLines(lines, start)) {
 				return
 			}
+			// Drop the separator whitespace so the next page doesn't start with it.
 			start = len(text) - len(strings.TrimLeftFunc(text[end:], unicode.IsSpace))
 		}
 	}
@@ -264,6 +267,7 @@ func wrappedLineLength(text string, width int) int {
 		from, to := graphemes.Positions()
 		// A wrapping space belongs to neither rendered line.
 		if graphemes.Str() == " " && columns == width {
+			// Consume a space at the boundary without showing it on either row.
 			return to
 		}
 		columns += graphemes.Width()

@@ -39,6 +39,8 @@ func (m Model) reviewedPosition() (section, anchor int, ok bool) {
 		return 0, 0, false
 	}
 
+	// Persist the turn at the viewport's top row so reopening returns to what
+	// the reader was reviewing, even when the live page is much farther ahead.
 	selected := -1
 	for i, turn := range m.history {
 		if turn.firstRow < 0 || turn.text == "" {
@@ -66,6 +68,7 @@ func (m Model) reviewedPosition() (section, anchor int, ok bool) {
 	if lineIndex >= len(turn.rowStarts) {
 		lineIndex = len(turn.rowStarts) - 1
 	}
+	// rowStarts maps each wrapped transcript row back to its source byte offset.
 	// The viewport can start on the turn's ETA receipt after its text rows.
 	return turn.section, turn.rowStarts[lineIndex], true
 }
@@ -82,7 +85,8 @@ func (m Model) PersistSession() (bool, error) {
 }
 
 // restoreSession selects the saved page and restores the reading pace.
-// The caller starts revealing that page from its first line.
+// The caller replays from the page start to rebuild transcript history in
+// order; resuming at Revealed would leave the transcript missing earlier text.
 func (m *Model) restoreSession() {
 	session := m.session
 	if session.Version != sessions.Version || session.Section < 0 || session.Section >= len(m.book.Sections) {

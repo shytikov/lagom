@@ -83,6 +83,7 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 		for i, word := range words {
 			words[i] = regexp.QuoteMeta(word)
 		}
+		// Treat the query as literal words with flexible whitespace between them.
 		pattern := regexp.MustCompile(`(?i)` + strings.Join(words, `[\s\p{Z}]+`))
 		return m.findMatch(pattern, false, false)
 	case "backspace", "ctrl+h":
@@ -146,6 +147,7 @@ func (m *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 	}
 	match := m.search.match
 	if repeat && match.section == page.section && match.start >= page.start() && match.start < page.end() {
+		// Advance from the current match edge so n/N never returns the same match.
 		offset = match.end
 		if backward {
 			offset = match.start

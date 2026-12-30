@@ -11,8 +11,8 @@ import (
 	"golang.org/x/net/html"
 )
 
-// documentSection extracts text and heading ranges together, so
-// formatting survives reflow.
+// documentSection extracts text, heading ranges, and semantic formatting so
+// those annotations stay aligned when the reader wraps the text differently.
 func documentSection(data []byte) (publication.Section, error) {
 	section, _, err := documentSectionWithRanges(data)
 	return section, err
@@ -45,6 +45,7 @@ func documentSectionWithRanges(data []byte) (publication.Section, []textRange, e
 
 // documentStyles renders a text-only skeleton with htmlterm and maps each
 // rendered text node's ANSI formatting back onto the normalized text ranges.
+// Replacing long prose with IDs avoids asking htmlterm to lay out full chapters.
 func documentStyles(data []byte, textNodes []textRange, stylesheets []string) ([]publication.StyleSpan, error) {
 	source, _ := xmlSource(data)
 	document, err := html.Parse(source)
@@ -67,10 +68,12 @@ func documentStyles(data []byte, textNodes []textRange, stylesheets []string) ([
 	return mapRenderedMarkerStyles(rendered, textNodes), nil
 }
 
-// mapRenderedMarkerStyles uses the marker IDs retained by htmlterm to map
-// styling back to each original text node, even when CSS hides other nodes.
+// mapRenderedMarkerStyles uses marker IDs because htmlterm may wrap, transform,
+// or hide text; matching rendered words back to the reader's normalized text
+// would lose offsets or attach styles to the wrong passage.
 func mapRenderedMarkerStyles(rendered string, textNodes []textRange) []publication.StyleSpan {
 	var spans []publication.StyleSpan
+	// SGR is stateful: keep style changes until htmlterm emits a reset.
 	style := ""
 	for i := 0; i < len(rendered); {
 		if rendered[i] == '\x1b' && i+1 < len(rendered) && rendered[i+1] == '[' {
@@ -113,7 +116,7 @@ func mapRenderedMarkerStyles(rendered string, textNodes []textRange) []publicati
 }
 
 // markTextNodes replaces visible source text with short IDs while retaining
-// the original element tree and its CSS selectors for htmlterm.
+// the element tree and CSS selectors htmlterm needs to compute inherited styles.
 func markTextNodes(node *html.Node, nextID *int) {
 	if node.Type == html.TextNode {
 		if hasVisibleText(node.Data) {
@@ -152,8 +155,8 @@ func hasVisibleText(value string) bool {
 	return false
 }
 
-// needsCSSFormatting reports whether a stylesheet applies text styling to an
-// element whose formatting is not already represented by its HTML tag.
+// needsCSSFormatting reports whether document CSS adds text styling beyond
+// what the reader already gets from semantic HTML tags.
 func needsCSSFormatting(data []byte, stylesheets []string) bool {
 	classes, tags := cssTextStyleSelectors(stylesheets)
 	source, _ := xmlSource(data)
@@ -195,8 +198,9 @@ func needsCSSFormatting(data []byte, stylesheets []string) bool {
 	return needs
 }
 
-// cssTextStyleSelectors collects simple class and element selectors whose
-// declarations can change terminal text styling.
+// cssTextStyleSelectors is a cheap preflight, not a CSS matcher: if a relevant
+// simple selector is present on a non-semantic element, htmlterm does the full
+// selector matching. Page-wide body colors stay under the reader's palette.
 func cssTextStyleSelectors(stylesheets []string) (map[string]bool, map[string]bool) {
 	classes, tags := make(map[string]bool), make(map[string]bool)
 	for _, stylesheet := range stylesheets {
@@ -246,6 +250,8 @@ func hasTextStyleDeclaration(declarations string) bool {
 }
 
 func semanticElement(name string) bool {
+	// These elements already get reader-native formatting from their HTML tags,
+	// so their ordinary style classes should not trigger a full CSS layout pass.
 	switch name {
 	case "em", "i", "strong", "b", "u", "a", "h1", "h2", "h3", "h4", "h5", "h6":
 		return true
@@ -322,6 +328,8 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 		body.write(node.Data)
 		if end := body.text.Len(); end > start {
 			value := body.text.String()[start:end]
+			// write may emit a pending separator before this node; that separator
+			// belongs to the surrounding prose, not to the element's text style.
 			start += len(value) - len(strings.TrimLeftFunc(value, unicode.IsSpace))
 			body.textNodes = append(body.textNodes, textRange{start: start, end: end})
 		}
@@ -405,6 +413,7 @@ func semanticStyle(node *html.Node) string {
 				return "\x1b[4m"
 			}
 		}
+		// ID-only anchors mark fragment destinations and can wrap whole passages.
 		return ""
 	}
 	switch node.Data {

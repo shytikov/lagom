@@ -194,12 +194,16 @@ func (pkg packageDocument) readSections(files resources, packagePath string, man
 		}
 		if content.Text != "" {
 			stylesheets := readStylesheets(source, files, path.Dir(name))
+			// HTML tags already cover ordinary emphasis. htmlterm does full layout,
+			// so reserve it for CSS that adds styling the tags cannot express.
 			if needsCSSFormatting(source, stylesheets) {
 				content.Styles, err = documentStyles(source, textRanges, stylesheets)
 				if err != nil {
 					return nil, nil, fmt.Errorf("format %q: %w", name, err)
 				}
 			}
+			// Navigation resolves a resource path to one section; keep its first
+			// spine occurrence if a malformed or unusual book repeats the item.
 			if _, exists := sectionPaths[name]; !exists {
 				sectionPaths[name] = len(sections)
 			}
@@ -252,6 +256,7 @@ func readStylesheets(source []byte, files resources, directory string) []string 
 						stylesheets = append(stylesheets, string(css))
 					}
 				}
+				// A missing optional stylesheet must not make readable spine text fail.
 			}
 		}
 		for child := node.FirstChild; child != nil; child = child.NextSibling {
@@ -271,6 +276,7 @@ func (item packageItem) textResource(manifest map[string]packageItem) (packageIt
 		case "application/xhtml+xml", "text/html", "image/svg+xml":
 			return item, true
 		}
+		// A malformed fallback cycle must not trap the spine reader.
 		if item.Fallback == "" || seen[item.Fallback] {
 			break
 		}
@@ -284,7 +290,8 @@ func (item packageItem) textResource(manifest map[string]packageItem) (packageIt
 	return packageItem{}, false
 }
 
-// Manifest hrefs are URLs relative to the package document inside the archive.
+// Manifest hrefs are archive-relative URLs. Rejecting schemes, absolute paths,
+// and paths above the archive root keeps resource reads inside the EPUB.
 func resourcePath(packagePath, href string) (string, error) {
 	ref, err := url.Parse(href)
 	if err != nil || ref.Scheme != "" || ref.Host != "" || ref.Path == "" || strings.HasPrefix(ref.Path, "/") {

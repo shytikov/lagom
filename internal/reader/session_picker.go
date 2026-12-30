@@ -19,6 +19,8 @@ type sessionEntry struct {
 // openSessions saves the current position, loads the saved-session list,
 // and selects the current session when it is present.
 func (m *Model) openSessions() {
+	// Persist before listing: choosing another book replaces this model, and the
+	// old book must keep the position the reader had before opening the picker.
 	m.PersistSession()
 	m.helpOffset = -1
 	m.tocOffset = -1
@@ -65,6 +67,8 @@ func (m *Model) scrollSessions(delta int) {
 
 func (m *Model) sessionsKey(msg tea.KeyPressMsg) tea.Cmd {
 	if m.sessionOpening {
+		// Key repeat can arrive before books.Open finishes. Starting more loads
+		// would let each result replace the reader and replay the saved page.
 		if msg.Code == tea.KeyEscape || msg.String() == "x" || msg.String() == "s" {
 			m.closeSessions()
 		}
@@ -99,6 +103,7 @@ func (m *Model) openSession(index int) tea.Cmd {
 	entry := m.sessionEntries[index]
 	m.sessionOpening = true
 	m.sessionError = ""
+	// The ID makes a late result harmless after Escape or another open request.
 	m.sessionOpenID++
 	id := m.sessionOpenID
 	return func() tea.Msg {

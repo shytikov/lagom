@@ -59,6 +59,7 @@ func (m *Model) startStream(revealImmediately bool) tea.Cmd {
 	}
 	m.resetSeen()
 	m.revealed = m.seen.start
+	// Bump before scheduling so any tick from the previous page or model is stale.
 	m.streamID++
 	m.labelFrame = 0
 	m.streamTokens = 1

@@ -45,6 +45,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	case m.streaming && m.revealed < current.end():
 		m.planStreamBurst()
 	case m.streaming || (!incomplete && m.revealed < current.end()):
+		// A complete old page stays complete if a wider layout adds lines.
 		m.finishStream()
 	}
 	m.anchorStreamView()

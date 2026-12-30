@@ -45,7 +45,7 @@ type State struct {
 	PaceWords   int           `json:"paceWords"`
 	PaceElapsed time.Duration `json:"paceElapsed"`
 	SavedAt     time.Time     `json:"savedAt"`
-	CachePath   string        `json:"-"` // Empty when no persistent save path is available.
+	CachePath   string        `json:"-"` // Derived locally; omit it so saves don't pin a machine-specific cache path.
 }
 
 // SessionID returns the stored short ID or derives it from the cache path.
@@ -283,6 +283,7 @@ func Load(path string) (State, bool) {
 		return State{}, false
 	}
 	session := stored.State
+	// Older session files stored these metadata fields separately from BookLabel.
 	if session.BookLabel == "" && (stored.BookTitle != "" || stored.BookAuthor != "") {
 		session.BookLabel = (publication.Contents{
 			Title: stored.BookTitle, Author: stored.BookAuthor,
@@ -292,8 +293,9 @@ func Load(path string) (State, bool) {
 	return session, true
 }
 
-// Save writes a temporary file beside the target and renames
-// it over the target after the write succeeds.
+// Save writes a temporary file beside the target and renames it over the
+// target after the write succeeds. A failed or interrupted write therefore
+// cannot leave a truncated session at the path readers expect.
 func Save(path string, session State) error {
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {

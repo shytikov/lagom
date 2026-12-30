@@ -58,11 +58,11 @@ type Model struct {
 	tocOffset       int // -1 hides the table of contents.
 	tocEntries      []tocEntry
 	sessionEntries  []sessionEntry
-	sessionOffset   int
+	sessionOffset   int // -1 hides the picker.
 	sessionSelected int
 	sessionError    string
-	sessionOpening  bool
-	sessionOpenID   uint64
+	sessionOpening  bool   // Prevent repeated Enter from launching duplicate book loads.
+	sessionOpenID   uint64 // Rejects results from canceled or superseded loads.
 	speedOverlay    bool
 	speedOverlayID  uint64
 	paperMode       bool
@@ -75,7 +75,7 @@ type Model struct {
 	session    sessions.State
 	restoredAt time.Time
 
-	resizeID uint64
+	resizeID uint64 // Only the latest debounced resize may reflow the pages.
 }
 
 type resizeDebounceMsg struct {
@@ -109,6 +109,8 @@ func New(book publication.Contents, session sessions.State, speed int) Model {
 	sectionStarts := make([]int, len(book.Sections)+1)
 	sectionWords := make([]int, len(book.Sections)+1)
 	wordEnds := make([][]int, len(book.Sections))
+	// Precompute word boundaries once: pagination and ETAs binary-search them
+	// repeatedly as the view resizes and turns finish.
 	for i, section := range book.Sections {
 		sectionStarts[i+1] = sectionStarts[i] + len(section.Text)
 		wordEnds[i] = slices.Collect(wordEndOffsets(section.Text))
@@ -147,6 +149,7 @@ func (Model) Init() tea.Cmd {
 func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case sessionOpenedMsg:
+		// Opening the picker can be canceled or superseded while books.Open runs.
 		if !m.sessionOpening || msg.id != m.sessionOpenID {
 			return m, nil
 		}

@@ -97,8 +97,8 @@ func (m Model) chapterPercent() int {
 	return percentOf(m.visibleSpan().end, len(m.book.Sections[section].Text))
 }
 
-// readingPercent is the percentage of book text revealed so far, using
-// the book-wide byte offset so it is stable across resizes.
+// readingPercent uses the book-wide normalized-text byte offset, the same
+// coordinate system as saved anchors, so resize and reflow do not move it.
 func (m Model) readingPercent() int {
 	section, ok := m.currentSection()
 	if !ok {
