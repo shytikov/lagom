@@ -87,11 +87,11 @@ func Path(path string) (string, error) {
 }
 
 func cacheDir() (string, error) {
-	cacheDir, err := os.UserCacheDir()
+	userCache, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(cacheDir, "lagom"), nil
+	return filepath.Join(userCache, "lagom"), nil
 }
 
 func sessionsDir() (string, error) {
@@ -314,7 +314,7 @@ func LastBookPath() string {
 	if err != nil {
 		return ""
 	}
-	path := string(data)
+	path := strings.TrimSpace(string(data))
 	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
 		return ""
 	}

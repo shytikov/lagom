@@ -37,6 +37,14 @@ func isolateCache(t *testing.T) string {
 	return cache
 }
 
+func TestRunRejectsEmptySessionID(t *testing.T) {
+	isolateCache(t)
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"-session", ""}, &stdout, &stderr); code != 2 {
+		t.Fatalf("exit code = %d, want 2; stderr = %q", code, stderr.String())
+	}
+}
+
 func TestRunRejectsExtraArgumentsWithLastBook(t *testing.T) {
 	dir := isolateCache(t)
 	bookPath := filepath.Join(dir, "book.epub")

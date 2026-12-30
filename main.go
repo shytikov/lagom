@@ -84,6 +84,10 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	}
 
 	resume := flagProvided(flags, "session")
+	if resume && *sessionID == "" {
+		flags.Usage()
+		return nil, 2
+	}
 	if (resume && flags.NArg() != 0) || (!resume && flags.NArg() > 1) {
 		flags.Usage()
 		return nil, 2
@@ -139,6 +143,8 @@ func (options cliOptions) prepareBook(stderr io.Writer) (preparedBook, int) {
 		sessions.RememberBook(session.BookPath)
 	}
 	// Explicit flags take precedence over the saved playback settings.
+	// CreateOnOpen persists the resolved speed, so -speed and -instant
+	// also apply on the next launch.
 	speed := options.speed
 	if session.Version != 0 && !options.speedProvided {
 		speed = session.Speed

@@ -50,24 +50,27 @@ func ForBook(bookPath string) State {
 	return session
 }
 
-// CreateOnOpen creates a fresh session or fills missing book metadata on an
-// existing one without changing its saved reading position.
+// CreateOnOpen creates a fresh session or updates an existing one with
+// the speed and book metadata from this open, without changing its saved
+// reading position. An explicit speed from this open is stored even when
+// the label is unchanged, so -speed and -instant take effect next launch.
 func (session State) CreateOnOpen(speed int, bookLabel string) (State, error) {
 	if session.CachePath == "" {
 		return session, nil
 	}
 	fresh := session.Version == 0
+	changed := fresh || session.Speed != speed || session.BookLabel != bookLabel
 	if fresh {
 		session.Version = Version
 		session.ID = ID(session.CachePath)
 		session.Section = -1
-		session.Speed = speed
 		session.SavedAt = time.Now()
 	}
-	if !fresh && session.BookLabel == bookLabel {
+	session.Speed = speed
+	session.BookLabel = bookLabel
+	if !changed {
 		return session, nil
 	}
-	session.BookLabel = bookLabel
 	if err := Save(session.CachePath, session); err != nil {
 		return session, err
 	}

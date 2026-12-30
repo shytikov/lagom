@@ -123,3 +123,27 @@ func TestSessionID(t *testing.T) {
 		t.Fatalf("ID of non-hash name = %q, want empty", got)
 	}
 }
+
+func TestLastBookPathTrimsWhitespaceFromCacheEntry(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("HOME", cache)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LocalAppData", cache)
+	bookPath := filepath.Join(t.TempDir(), "book.epub")
+	if err := os.WriteFile(bookPath, []byte("book"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := cacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "last-book"), []byte(bookPath+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := LastBookPath(); got != bookPath {
+		t.Fatalf("LastBookPath() = %q, want %q", got, bookPath)
+	}
+}
