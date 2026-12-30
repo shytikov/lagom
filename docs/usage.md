@@ -28,7 +28,7 @@ Each passage is called a *turn*. The bars above and below the title show your pr
 
 ## Saved sessions
 
-Lagom saves your place as soon as you open a book, as you read, and when you quit. Run `lagom` without arguments to reopen your last book if the file is still available.
+Lagom saves your place as soon as you open a book, as you read, and when you quit. Run `lagom` without arguments to reopen the most recently modified saved session.
 
 To switch books while reading, press **s** or click the session ID. Select a book and press **Enter**, or click it. Press **Esc** or **s** to close the list.
 

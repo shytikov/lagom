@@ -42,7 +42,7 @@ The first passage, called a *turn*, starts streaming immediately. Press **Enter*
 
 Press **p** to toggle paper mode or **?** to see all shortcuts. Press **q** twice to quit, or **Ctrl+C** to exit immediately.
 
-Lagom saves your place automatically. Run `lagom` on its own to reopen your last book, or open any book by path to pick up where you left off.
+Lagom saves your place automatically. Run `lagom` on its own to reopen the most recently modified saved session, or open any book by path to pick up where you left off.
 
 ## Documentation
 
