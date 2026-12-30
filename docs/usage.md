@@ -49,6 +49,8 @@ Identical copies of an EPUB share a reading position. Listing sessions merges du
 
 Press **?** in the reader to see the shortcuts. The Vim keys **h**, **j**, **k**, and **l** work like **←**, **↓**, **↑**, and **→** during reading.
 
+Panels such as shortcuts, book information, the table of contents, saved sessions, search, and the quit dialog are floating windows. Drag a window by its title bar to move it, click **×** or outside the window to close it, or press **Esc**.
+
 ### Reading and streaming
 
 | Key | Action |

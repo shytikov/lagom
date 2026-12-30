@@ -19,7 +19,7 @@ The CLI parses the options and identifies the book or saved session to open.
 - `internal/books` chooses a loader based on the file format.
 - `internal/formats/epub` reads the EPUB archive and extracts text, headings, and metadata.
 - `internal/publication` defines `publication.Contents`, the shared representation of a book.
-- `internal/reader` uses Bubble Tea v2 to paginate the text, stream turns, and handle navigation.
+- `internal/reader` uses Bubble Tea v2 to paginate the text, stream turns, and handle navigation. Floating dialogs (shortcuts, book info, table of contents, sessions, search, quit) are rendered as draggable overlay windows in `dialog_window.go`, on top of the panel logic in the other reader files.
 - `internal/sessions` stores reading positions, preferences, session IDs, and the path to the last book you opened.
 
 The reader works directly with `publication.Contents`. To support another format, add a loader that returns this type and register it in `internal/books`.
@@ -30,7 +30,7 @@ Lagom aims for WCAG AAA text contrast. When changing colors, check the default p
 
 ## Checks
 
-Run both commands from the repository root.
+Run both commands from the repository root. `make test` runs the test suite; add `go test -race ./...` when touching the reader's update loop or session persistence, and `gofmt -l .` should print nothing.
 
 ```sh
 go test ./...
