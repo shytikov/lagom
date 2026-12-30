@@ -45,7 +45,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if m.sessionOffset >= 0 {
 		if msg.String() == "s" {
-			m.sessionOffset = -1
+			m.closeSessions()
 			return nil
 		}
 		return m.sessionsKey(msg)

@@ -33,6 +33,51 @@ func TestSessionShortcutTogglesPicker(t *testing.T) {
 	}
 }
 
+func TestSessionPickerIgnoresRepeatedEnterWhileOpening(t *testing.T) {
+	model := applyWindowSize(New(publication.Contents{Title: "Current", Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed), 80, 20).(Model)
+	model.sessionEntries = []sessionEntry{{state: sessions.State{BookPath: filepath.Join(t.TempDir(), "book.epub")}, label: "saved book"}}
+	model.sessionOffset = 0
+
+	cmd := model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if cmd == nil || !model.sessionOpening {
+		t.Fatal("Enter should start one session load and mark the picker as opening")
+	}
+	openID := model.sessionOpenID
+	if repeated := model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEnter}); repeated != nil {
+		t.Fatal("repeated Enter should not start another session load")
+	}
+
+	model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if model.sessionOpening || model.sessionOffset >= 0 {
+		t.Fatal("Escape should close the picker and cancel its pending open")
+	}
+	updated, _ := model.Update(sessionOpenedMsg{
+		id: openID, book: publication.Contents{Title: "Stale", Sections: plainSections("Old page.")},
+	})
+	if got := updated.(Model); got.book.Title != "Current" {
+		t.Fatalf("a canceled open replaced the current book with %q", got.book.Title)
+	}
+}
+
+func TestOpeningSessionRejectsTicksFromReplacedReader(t *testing.T) {
+	model := applyWindowSize(New(sessionBook(), sessions.State{}, DefaultSpeed), 80, 20).(Model)
+	oldStreamID := model.streamID
+	model.sessionOpening = true
+	model.sessionOpenID = 1
+	updated, _ := model.Update(sessionOpenedMsg{
+		id: 1, book: sessionBook(), session: sessions.State{Speed: DefaultSpeed},
+	})
+	reopened := updated.(Model)
+	if reopened.streamID == oldStreamID {
+		t.Fatalf("new reader reused pending stream ID %d", oldStreamID)
+	}
+	before := reopened.revealed
+	updated, _ = reopened.Update(streamTickMsg(oldStreamID))
+	if got := updated.(Model); got.revealed != before {
+		t.Fatalf("old reader tick revealed text in reopened book: offset %d became %d", before, got.revealed)
+	}
+}
+
 func TestSessionRoundTripReplaysSavedPageAtDifferentSize(t *testing.T) {
 	book := sessionBook()
 	model := tea.Model(New(book, sessions.State{}, DefaultSpeed))

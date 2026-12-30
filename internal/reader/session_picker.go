@@ -23,6 +23,8 @@ func (m *Model) openSessions() {
 	m.helpOffset = -1
 	m.tocOffset = -1
 	m.sessionError = ""
+	m.sessionOpening = false
+	m.sessionOpenID++
 	m.sessionEntries = nil
 	m.sessionSelected = 0
 	currentID := m.session.SessionID()
@@ -38,7 +40,7 @@ func (m *Model) openSessions() {
 }
 
 func (m Model) sessionViewport() modalViewport {
-	return m.scrollableModal(len(m.sessionEntries) + boolInt(m.sessionError != ""))
+	return m.scrollableModal(len(m.sessionEntries) + boolInt(m.sessionError != "") + boolInt(m.sessionOpening))
 }
 
 func boolInt(value bool) int {
@@ -62,17 +64,30 @@ func (m *Model) scrollSessions(delta int) {
 }
 
 func (m *Model) sessionsKey(msg tea.KeyPressMsg) tea.Cmd {
+	if m.sessionOpening {
+		if msg.Code == tea.KeyEscape || msg.String() == "x" || msg.String() == "s" {
+			m.closeSessions()
+		}
+		return nil
+	}
 	v := m.sessionViewport()
 	bottom := max(0, len(m.sessionEntries)-1)
 	cmd := v.handleKey(msg, &m.sessionSelected, bottom, func() tea.Cmd {
 		return m.openSession(m.sessionSelected)
 	})
 	if m.sessionSelected < 0 {
-		m.sessionOffset = -1
+		m.closeSessions()
 	} else if m.sessionOffset >= 0 {
 		m.keepSessionSelectionVisible()
 	}
 	return cmd
+}
+
+// closeSessions closes the picker and invalidates any pending open request.
+func (m *Model) closeSessions() {
+	m.sessionOffset = -1
+	m.sessionOpening = false
+	m.sessionOpenID++
 }
 
 // openSession returns a Bubble Tea command that loads the selected book
@@ -82,9 +97,13 @@ func (m *Model) openSession(index int) tea.Cmd {
 		return nil
 	}
 	entry := m.sessionEntries[index]
+	m.sessionOpening = true
+	m.sessionError = ""
+	m.sessionOpenID++
+	id := m.sessionOpenID
 	return func() tea.Msg {
 		book, err := books.Open(entry.state.BookPath)
-		return sessionOpenedMsg{book: book, session: entry.state, err: err}
+		return sessionOpenedMsg{id: id, book: book, session: entry.state, err: err}
 	}
 }
 
@@ -94,7 +113,7 @@ func (m *Model) sessionClick(x, y int) tea.Cmd {
 	v := m.sessionViewport()
 	box := v.box
 	if box.dismissesOnClick(x, y) {
-		m.sessionOffset = -1
+		m.closeSessions()
 		m.sessionError = ""
 		return nil
 	}
@@ -125,6 +144,9 @@ func (m Model) overlaySessions(rows []string) []string {
 	}
 	if m.sessionError != "" {
 		body = append(body, readerDimStyle.Render(ansi.Truncate("Could not open session: "+m.sessionError, inner, "…")))
+	}
+	if m.sessionOpening {
+		body = append(body, readerDimStyle.Render(ansi.Truncate("Opening session…", inner, "…")))
 	}
 	if len(body) == 0 {
 		body = append(body, readerDimStyle.Render("No saved sessions"))

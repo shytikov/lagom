@@ -61,6 +61,8 @@ type Model struct {
 	sessionOffset   int
 	sessionSelected int
 	sessionError    string
+	sessionOpening  bool
+	sessionOpenID   uint64
 	speedOverlay    bool
 	speedOverlayID  uint64
 	paperMode       bool
@@ -82,6 +84,7 @@ type resizeDebounceMsg struct {
 }
 
 type sessionOpenedMsg struct {
+	id      uint64
 	book    publication.Contents
 	session sessions.State
 	err     error
@@ -144,12 +147,17 @@ func (Model) Init() tea.Cmd {
 func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case sessionOpenedMsg:
+		if !m.sessionOpening || msg.id != m.sessionOpenID {
+			return m, nil
+		}
 		if msg.err != nil {
+			m.sessionOpening = false
 			m.sessionError = msg.err.Error()
 			return m, nil
 		}
 		if msg.session.BookPath != "" {
 			if currentPath, err := sessions.Path(msg.session.BookPath); err != nil || currentPath != msg.session.CachePath {
+				m.sessionOpening = false
 				m.sessionError = "book has changed since this session was saved"
 				return m, nil
 			}
@@ -159,6 +167,9 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// out-of-range value to instant mode, preserving a saved
 		// instant (0) speed instead of falling back to the current one.
 		next := New(msg.book, msg.session, msg.session.Speed)
+		// Keep pending ticks from this model from matching the first stream
+		// started by the replacement model.
+		next.streamID = m.streamID
 		cmd := next.applyResize(m.width, m.height)
 		return next, cmd
 	case tea.WindowSizeMsg:
