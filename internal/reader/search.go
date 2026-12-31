@@ -278,6 +278,6 @@ func (m Model) overlaySearch(rows []string) []string {
 			break
 		}
 	}
-	body := []string{m.renderPrompt() + query + m.renderCursor()}
+	body := []string{query + m.renderCursor()}
 	return box.overlay(rows, renderOverlayBox(body, inner, m.palette(), box.width, m.readingPercent()))
 }

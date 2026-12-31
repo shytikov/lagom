@@ -143,7 +143,7 @@ func (m Model) overlayTOC(rows []string) []string {
 		indent := min(inner-2, entry.depth*2)
 		prefix := strings.Repeat(" ", indent)
 		if start+i == m.tocSelected {
-			prefix += m.renderPrompt()
+			prefix += m.renderCursor() + " "
 		} else {
 			prefix += strings.Repeat(" ", indentLength)
 		}
