@@ -25,7 +25,7 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 		t.Fatal("t should open the table of contents")
 	}
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "/toc", "×", "Chapter 1 of 3", "Chapter 2 of 3", "Chapter 3 of 3"} {
+	for _, want := range []string{"╭", "Chapter 1 of 3", "Chapter 2 of 3", "Chapter 3 of 3"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("table of contents should contain %q, got %q", want, view)
 		}

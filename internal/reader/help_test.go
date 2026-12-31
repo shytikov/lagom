@@ -12,7 +12,7 @@ import (
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-func TestHelpPanelClosesWithGlyphOrOutsideClick(t *testing.T) {
+func TestHelpPanelClosesOnOutsideClick(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("?"))
@@ -22,7 +22,7 @@ func TestHelpPanelClosesWithGlyphOrOutsideClick(t *testing.T) {
 	}
 	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "/help", "×", "Space / PgDn"} {
+	for _, want := range []string{"╭", "Space / PgDn"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("floating help box should contain %q, got %q", want, view)
 		}
@@ -44,19 +44,6 @@ func TestHelpPanelClosesWithGlyphOrOutsideClick(t *testing.T) {
 	if model.(Model).helpOffset < 0 {
 		t.Fatal("clicking inside the help box should not close it")
 	}
-	// Clicking the custom close glyph closes the dialog.
-	closeX, closeY := -1, -1
-	for row, line := range strings.Split(view, "\n") {
-		if column := strings.Index(line, "×"); column >= 0 {
-			closeX, closeY = column+1, row
-			break
-		}
-	}
-	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: closeX, Y: closeY})
-	if model.(Model).helpOffset >= 0 {
-		t.Fatal("clicking the custom close glyph should close the help box")
-	}
-
 	// Reopen and close with x.
 	model, _ = model.Update(textKey("?"))
 	model, _ = model.Update(textKey("x"))
@@ -137,7 +124,7 @@ func TestShortcutsScrollInNarrowPane(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	model, _ = model.Update(textKey("?"))
-	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "/help") || !strings.Contains(view, "Space / PgDn") {
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "Space / PgDn") {
 		t.Fatalf("opening help should show the first shortcuts, got %q", view)
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnd})

@@ -23,7 +23,7 @@ func TestBookTitleClickOpensBookInfo(t *testing.T) {
 		Button: tea.MouseLeft, X: paneMargin + indentLength, Y: r.height - composerRows + 1,
 	})
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"/info", "Title:", "Author:", "Example", "A. Writer", "A short description."} {
+	for _, want := range []string{"Title:", "Author:", "Example", "A. Writer", "A short description."} {
 		if !strings.Contains(view, want) {
 			t.Errorf("book info is missing %q", want)
 		}

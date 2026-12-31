@@ -7,10 +7,9 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// modalBoxWidth caps a floating window at 58 cells, or the frame width
-// on narrow terminals.
+// modalBoxWidth matches the reader prompt's available width.
 func (m Model) modalBoxWidth() int {
-	return min(m.frameWidth(), 58)
+	return m.frameWidth()
 }
 
 // modalInnerWidth is the content width inside a box's border and padding.
@@ -18,26 +17,27 @@ func modalInnerWidth(width int) int {
 	return max(8, width-4)
 }
 
-// modalBodyRow follows the top border, title, and divider.
-const modalBodyRow = 3
+// modalBodyRow is the first row inside a panel, below its top border.
+const modalBodyRow = 1
 
 // modalViewport shares the layout used by drawing, scrolling, and hit tests.
 type modalViewport struct {
-	box     rect
-	rows    int
-	visible int
+	box             rect
+	rows            int
+	visible         int
+	progressPercent int
 }
 
 // scrollableModal sizes a panel and its viewport together so drawing,
 // keyboard scrolling, and mouse hit testing use the same bounds.
 func (m Model) scrollableModal(rows int) modalViewport {
-	const bordersAndHeader = modalBodyRow + 1
-	// Use the spacer above the composer when the divider would displace a body row.
-	height := min(m.transcriptHeight()+composerGap, rows+bordersAndHeader)
+	const borderRows = modalBodyRow + 1
+	height := min(m.transcriptHeight()+composerGap, rows+borderRows)
 	return modalViewport{
-		box:     m.modalRect(m.modalBoxWidth(), height),
-		rows:    rows,
-		visible: max(1, height-bordersAndHeader),
+		box:             m.modalRect(m.modalBoxWidth(), height),
+		rows:            rows,
+		visible:         max(1, height-borderRows),
+		progressPercent: m.readingPercent(),
 	}
 }
 
@@ -50,9 +50,9 @@ func (v modalViewport) window(offset int) (start, end int) {
 	return start, min(v.rows, start+v.visible)
 }
 
-func (v modalViewport) overlay(rows []string, name string, body []string, palette readerPalette) []string {
-	header := palette.boxHeader(name, modalInnerWidth(v.box.width))
-	return v.box.overlay(rows, renderModalBox(append([]string{header}, body...)))
+func (v modalViewport) overlay(rows []string, body []string, palette readerPalette) []string {
+	box := renderModalBox(body, modalInnerWidth(v.box.width), palette, v.box.width, v.progressPercent)
+	return v.box.overlay(rows, box)
 }
 
 // rect is a box in frame coordinates (terminal column minus the side
@@ -63,13 +63,12 @@ type rect struct {
 	width, height int
 }
 
-// modalRect centers a box of the given size over the transcript area,
-// in frame coordinates. It is pure so mouse clicks can hit-test the
-// same rectangle View renders.
+// modalRect places a box above the prompt row, in frame coordinates.
+// It is pure so mouse clicks hit-test the same rectangle View renders.
 func (m Model) modalRect(width, height int) rect {
 	return rect{
-		x:     (m.frameWidth() - width) / 2,
-		y:     max(0, (m.transcriptHeight()-height)/2),
+		x:     0,
+		y:     max(0, m.height-composerRows+1-height),
 		width: width, height: height,
 	}
 }
@@ -80,50 +79,31 @@ func scrollModalOffset(offset, delta, bottom int) int {
 	return min(max(0, offset+delta), bottom)
 }
 
-func (palette readerPalette) boxHeader(title string, inner int) string {
-	header := readerHeaderStyle.Render(title)
-	return header + strings.Repeat(" ", max(1, inner-ansi.StringWidth(header)-1)) + palette.accent.Render("×")
-}
-
-func renderModalBox(body []string) []string {
-	inner := 0
+func renderModalBox(body []string, inner int, palette readerPalette, frameWidth, progressPercent int) []string {
 	for _, row := range body {
 		inner = max(inner, ansi.StringWidth(row))
 	}
 	rule := strings.Repeat("─", inner+2)
-	side := readerDimStyle.Render("│")
-	lines := []string{readerDimStyle.Render("╭" + rule + "╮")}
-	for i, row := range body {
+	side := palette.accent.Render("│")
+	lines := []string{palette.accent.Render("╭" + rule + "╮")}
+	for _, row := range body {
 		padding := strings.Repeat(" ", inner-ansi.StringWidth(row)+1)
 		lines = append(lines, side+" "+row+padding+side)
-		if i == 0 {
-			lines = append(lines, readerDimStyle.Render("├"+rule+"┤"))
-		}
 	}
-	return append(lines, readerDimStyle.Render("╰"+rule+"╯"))
+	bottom := []rune("╰" + rule + "╯")
+	position := progressMarkerPosition(frameWidth, progressPercent)
+	if position >= 0 && position < len(bottom) {
+		bottom[position] = progressMarkerRune(frameWidth, progressPercent, '├', '┤')
+	}
+	return append(lines, palette.accent.Render(string(bottom)))
 }
 
 func (at rect) overlay(rows, box []string) []string {
-	right := at.x + at.width
 	for i, line := range box {
-		if at.y+i >= len(rows) {
-			break
+		row := at.y + i
+		if row >= 0 && row < len(rows) {
+			rows[row] = line
 		}
-		row := rows[at.y+i]
-		left := ansi.Cut(row, 0, at.x)
-		if gap := at.x - ansi.StringWidth(left); gap > 0 {
-			left += strings.Repeat(" ", gap)
-		}
-
-		var tail string
-		if rowWidth := ansi.StringWidth(row); rowWidth > right {
-			tail = ansi.TruncateLeft(row, right, "")
-			if overlap := right + ansi.StringWidth(tail) - rowWidth; overlap > 0 {
-				_, width := ansi.FirstGraphemeCluster(ansi.Strip(tail), ansi.GraphemeWidth)
-				tail = strings.Repeat(" ", max(0, width-overlap)) + ansi.TruncateLeft(tail, width, "")
-			}
-		}
-		rows[at.y+i] = left + line + tail
 	}
 	return rows
 }
@@ -133,15 +113,9 @@ func (b rect) contains(x, y int) bool {
 	return x >= b.x && x < b.x+b.width && y >= b.y && y < b.y+b.height
 }
 
-// isClose reports whether a click landed on the close button in the
-// top-right of the box.
-func (b rect) isClose(x, y int) bool {
-	return y >= b.y && y <= b.y+1 && x >= b.x+b.width-3 && x < b.x+b.width
-}
-
-// dismissesOnClick reports whether the click hit the close button or fell outside the box.
+// dismissesOnClick reports whether a click fell outside the box.
 func (b rect) dismissesOnClick(x, y int) bool {
-	return b.isClose(x, y) || !b.contains(x, y)
+	return !b.contains(x, y)
 }
 
 // handleKey applies navigation keys to an open panel.

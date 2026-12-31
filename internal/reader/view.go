@@ -287,14 +287,19 @@ func (palette readerPalette) progressBar(width, percent int) string {
 	if width > 1 {
 		bar[width-1] = '╴'
 	}
-	marker := '┬'
-	if position == 0 {
-		marker = '┌'
-	} else if position == width-1 {
-		marker = '┐'
-	}
-	bar[position] = marker
+	bar[position] = progressMarkerRune(width, percent, '┌', '┐')
 	return palette.accent.Render(string(bar))
+}
+
+func progressMarkerRune(width, percent int, left, right rune) rune {
+	position := progressMarkerPosition(width, percent)
+	if position == 0 {
+		return left
+	}
+	if position == width-1 {
+		return right
+	}
+	return '┬'
 }
 
 func progressMarkerPosition(width, percent int) int {

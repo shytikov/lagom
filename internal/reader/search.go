@@ -262,17 +262,15 @@ func (m *Model) applySearchResult(result searchResultMsg) {
 }
 
 func (m Model) searchBoxRect() rect {
-	const searchFieldWidth = 32
-	inner := max(searchFieldWidth, ansi.StringWidth("/search"), ansi.StringWidth("[Enter] Find · Esc"))
-	width := min(m.modalBoxWidth(), inner+4)
+	width := m.modalBoxWidth()
 	height := min(modalBodyRow+4, m.transcriptHeight()+composerGap)
 	return m.modalRect(width, height)
 }
 
 func (m Model) overlaySearch(rows []string) []string {
 	box := m.searchBoxRect()
-	inner := modalInnerWidth(box.width)
 	query := m.search.draft
+	inner := modalInnerWidth(box.width)
 	for cut := max(0, ansi.StringWidth(query)-(inner-3)); cut > 0; cut++ {
 		tail := ansi.TruncateLeft(query, cut, "")
 		if ansi.StringWidth(tail) <= inner-3 {
@@ -288,10 +286,9 @@ func (m Model) overlaySearch(rows []string) []string {
 		status = "No matches"
 	}
 	body := []string{
-		m.palette().boxHeader("/search", inner),
 		m.renderPrompt() + query + m.renderCursor(),
 		"",
 		status,
 	}
-	return box.overlay(rows, renderModalBox(body))
+	return box.overlay(rows, renderModalBox(body, inner, m.palette(), box.width, m.readingPercent()))
 }

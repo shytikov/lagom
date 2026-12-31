@@ -117,5 +117,5 @@ func (m Model) overlayHelp(rows []string) []string {
 	lines := m.cachedHelpRows()
 	viewport := m.scrollableModal(len(lines))
 	start, end := viewport.window(m.helpOffset)
-	return viewport.overlay(rows, "/help", lines[start:end], m.palette())
+	return viewport.overlay(rows, lines[start:end], m.palette())
 }

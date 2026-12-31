@@ -11,21 +11,24 @@ import (
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-func TestSearchDialogUsesCompactModalLayout(t *testing.T) {
+func TestSearchDialogMatchesPromptWidth(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 24)
 	model, _ = model.Update(textKey("/"))
 	r := model.(Model)
 	box := r.searchBoxRect()
-	if box.width >= r.modalBoxWidth() {
-		t.Fatalf("search dialog width = %d, want compact width below %d", box.width, r.modalBoxWidth())
+	if box.width != r.frameWidth() {
+		t.Fatalf("search dialog width = %d, want prompt width %d", box.width, r.frameWidth())
+	}
+	if box.y+box.height != r.height-composerRows+1 {
+		t.Fatalf("search dialog bottom = %d, want prompt row %d", box.y+box.height, r.height-composerRows+1)
 	}
 	wantHeight := min(modalBodyRow+2, r.transcriptHeight()+composerGap)
 	if box.height != wantHeight {
 		t.Fatalf("search dialog height = %d, want compact dialog height %d", box.height, wantHeight)
 	}
 	view := ansi.Strip(r.View().Content)
-	for _, want := range []string{"/search", "❯ █", "[Enter] Find", "Esc"} {
+	for _, want := range []string{"❯ █", "[Enter] Find", "Esc"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("search dialog should contain %q, got %q", want, view)
 		}
