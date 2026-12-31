@@ -23,6 +23,27 @@ func (m Model) progressBar(percent int) string {
 	return m.palette().accent.Render(string(bar))
 }
 
+func progressMarkerRune(position, width int, left, right rune) rune {
+	if position == 0 {
+		return left
+	}
+	if position == width-1 {
+		return right
+	}
+	return '┬'
+}
+
+func progressMarkerPosition(width, percent int) int {
+	return min(width-1, max(0, percent*width/100))
+}
+
+func speedProgressJunction(width, percent int) string {
+	if progressMarkerPosition(width, percent) == width-1 {
+		return "┤"
+	}
+	return "┘"
+}
+
 // pageContaining finds the last page in section starting at or before
 // anchor, or that section's first page when anchor precedes it. A section
 // with no pages can yield a neighboring section's page.

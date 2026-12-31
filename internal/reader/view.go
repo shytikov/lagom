@@ -276,27 +276,6 @@ func renderRows(rows []string) string {
 	return strings.Join(rows, "\n")
 }
 
-func progressMarkerRune(position, width int, left, right rune) rune {
-	if position == 0 {
-		return left
-	}
-	if position == width-1 {
-		return right
-	}
-	return '┬'
-}
-
-func progressMarkerPosition(width, percent int) int {
-	return min(width-1, max(0, percent*width/100))
-}
-
-func speedProgressJunction(width, percent int) string {
-	if progressMarkerPosition(width, percent) == width-1 {
-		return "┤"
-	}
-	return "┘"
-}
-
 // footer shows the current chapter on the left and the most useful
 // next action on the right, right-aligned within width. The chapter
 // is indented two spaces to line up under the book title, after the
