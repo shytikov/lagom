@@ -7,13 +7,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	bov "github.com/madicen/bubble-overlay"
 
 	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
-func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
+func TestHelpPanelClosesWithGlyphOrOutsideClick(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("?"))
@@ -23,7 +22,7 @@ func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
 	}
 	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "Keyboard shortcuts", "×", bov.CloseButtonGlyph, "Space / PgDn"} {
+	for _, want := range []string{"╭", "Keyboard shortcuts", "×", "Space / PgDn"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("floating help box should contain %q, got %q", want, view)
 		}
@@ -70,31 +69,6 @@ func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: paneMargin, Y: 23})
 	if model.(Model).helpOffset >= 0 {
 		t.Fatal("clicking outside the help box should close it")
-	}
-}
-
-func TestHelpWindowCanBeDragged(t *testing.T) {
-	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
-	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	model, _ = model.Update(textKey("?"))
-	findTitle := func(content string) (int, int) {
-		for y, line := range strings.Split(ansi.Strip(content), "\n") {
-			if x := strings.Index(line, "Keyboard shortcuts"); x >= 0 {
-				return x, y
-			}
-		}
-		return -1, -1
-	}
-	beforeX, beforeY := findTitle(model.View().Content)
-	if beforeX < 0 {
-		t.Fatal("help title not found")
-	}
-	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: beforeX + 2, Y: beforeY})
-	model, _ = model.Update(tea.MouseMotionMsg{Button: tea.MouseLeft, X: beforeX + 8, Y: beforeY + 2})
-	model, _ = model.Update(tea.MouseReleaseMsg{Button: tea.MouseLeft, X: beforeX + 8, Y: beforeY + 2})
-	afterX, afterY := findTitle(model.View().Content)
-	if afterX != beforeX+6 || afterY != beforeY+2 {
-		t.Fatalf("drag moved help title from (%d,%d) to (%d,%d)", beforeX, beforeY, afterX, afterY)
 	}
 }
 

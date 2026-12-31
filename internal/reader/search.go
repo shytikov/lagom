@@ -268,3 +268,30 @@ func (m Model) searchBoxRect() rect {
 	height := min(modalBodyRow+4, m.transcriptHeight()+composerGap)
 	return m.modalRect(width, height)
 }
+
+func (m Model) overlaySearch(rows []string) []string {
+	box := m.searchBoxRect()
+	inner := modalInnerWidth(box.width)
+	query := m.search.draft
+	for cut := max(0, ansi.StringWidth(query)-(inner-3)); cut > 0; cut++ {
+		tail := ansi.TruncateLeft(query, cut, "")
+		if ansi.StringWidth(tail) <= inner-3 {
+			query = tail
+			break
+		}
+	}
+	status := m.palette().accent.Render("[Enter] Find") + " · Esc"
+	switch {
+	case m.search.cancel != nil:
+		status = "Searching…"
+	case m.search.noMatch:
+		status = "No matches"
+	}
+	body := []string{
+		m.palette().boxHeader("Search book", inner),
+		m.renderPrompt() + query + m.renderCursor(),
+		"",
+		status,
+	}
+	return box.overlay(rows, renderModalBox(body))
+}

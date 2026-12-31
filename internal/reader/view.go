@@ -58,7 +58,6 @@ func (m Model) View() tea.View {
 	if m.loading {
 		return m.teaView(m.loadingContent())
 	}
-	m.syncDialogWindow()
 	if m.width == 0 || m.height == 0 {
 		return m.teaView("")
 	}
@@ -85,11 +84,22 @@ func (m Model) View() tea.View {
 	if m.speedOverlay {
 		rows = m.overlaySpeed(rows)
 	}
-	content := renderRows(rows)
-	if m.dialogWindowOpen() {
-		content = m.dialogWindow.stack.CompositeView(content, m.width, m.height).Content
+	if m.infoOffset >= 0 {
+		rows = m.overlayBookInfo(rows)
 	}
-	return m.teaView(content)
+	if m.tocOffset >= 0 {
+		rows = m.overlayTOC(rows)
+	}
+	if m.sessionOffset >= 0 {
+		rows = m.overlaySessions(rows)
+	}
+	if m.helpOffset >= 0 {
+		rows = m.overlayHelp(rows)
+	}
+	if m.search.open {
+		rows = m.overlaySearch(rows)
+	}
+	return m.teaView(renderRows(rows))
 }
 
 func (m Model) loadingContent() string {

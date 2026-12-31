@@ -19,7 +19,7 @@ The CLI parses the options and identifies the book or saved session to open.
 - `internal/books` chooses a loader based on the file format.
 - `internal/formats/epub` reads the EPUB archive and extracts text, headings, and metadata.
 - `internal/publication` defines `publication.Contents`, the shared representation of a book.
-- `internal/reader` uses Bubble Tea v2 to paginate the text, stream turns, and handle navigation. Floating dialogs (shortcuts, book info, table of contents, sessions, search, quit) are rendered as draggable overlay windows in `dialog_window.go`, on top of the panel logic in the other reader files.
+- `internal/reader` uses Bubble Tea v2 to paginate the text, stream turns, and handle navigation. Floating panels (shortcuts, book info, table of contents, sessions, and search) are rendered in place by the reader's modal helpers.
 - `internal/sessions` stores reading positions, preferences, and session IDs. No-argument startup chooses the session file with the newest modification time.
 
 The reader works directly with `publication.Contents`. To support another format, add a loader that returns this type and register it in `internal/books`.

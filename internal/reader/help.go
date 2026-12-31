@@ -28,6 +28,16 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"q / Ctrl+C", "Quit immediately"},
 }
 
+func (m *Model) openHelpWindow() {
+	if m.helpOffset >= 0 {
+		m.helpOffset = -1
+		return
+	}
+	m.helpOffset = 0
+	m.tocOffset = -1
+	m.prepareHelpRows()
+}
+
 // helpRows formats the shortcuts for width. Wide panes use a fixed-width
 // key column. Narrow panes wrap each shortcut and its description together.
 func helpRows(width int) []string {
@@ -101,4 +111,11 @@ func (m *Model) helpClick(x, y int) {
 	if box.dismissesOnClick(x, y) {
 		m.helpOffset = -1
 	}
+}
+
+func (m Model) overlayHelp(rows []string) []string {
+	lines := m.cachedHelpRows()
+	viewport := m.scrollableModal(len(lines))
+	start, end := viewport.window(m.helpOffset)
+	return viewport.overlay(rows, "Keyboard shortcuts", lines[start:end], m.palette())
 }

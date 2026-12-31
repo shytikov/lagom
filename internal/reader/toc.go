@@ -1,7 +1,11 @@
 package reader
 
 import (
+	"strings"
+
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/shytikov/lagom/internal/publication"
 )
@@ -129,4 +133,29 @@ func (m *Model) tocClick(x, y int) tea.Cmd {
 		return nil
 	}
 	return m.jumpToTOCEntry(m.tocOffset + row)
+}
+
+func (m Model) overlayTOC(rows []string) []string {
+	viewport := m.tocViewport()
+	start, end := viewport.window(m.tocOffset)
+	inner := modalInnerWidth(viewport.box.width)
+	body := make([]string, 0, end-start)
+	for i, entry := range m.tocEntries[start:end] {
+		indent := min(inner-2, entry.depth*2)
+		prefix := strings.Repeat(" ", indent)
+		if start+i == m.tocSelected {
+			prefix += m.renderPrompt()
+		} else {
+			prefix += strings.Repeat(" ", indentLength)
+		}
+		label := ansi.Truncate(entry.label, inner-ansi.StringWidth(prefix), "…")
+		if entry.page < 0 {
+			label = readerDimStyle.Render(label)
+		}
+		body = append(body, prefix+label)
+	}
+	if len(body) == 0 {
+		body = append(body, readerDimStyle.Render("No chapters"))
+	}
+	return viewport.overlay(rows, "Table of contents", body, m.palette())
 }
