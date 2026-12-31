@@ -75,12 +75,6 @@ func (m Model) View() tea.View {
 	for len(rows) < m.height-composerRows {
 		rows = append(rows, "")
 	}
-	if m.infoOffset >= 0 || m.helpOffset >= 0 || m.tocOffset >= 0 || m.sessionOffset >= 0 || m.search.open || m.confirmQuit || m.speedOverlay {
-		// Mute the whole transcript behind the modal; the composer
-		// and the box itself stay bright.
-		muteRows(rows)
-	}
-
 	rows = append(rows,
 		m.palette().progressBar(width, m.readingPercent()),
 		m.promptRow(width),
@@ -240,25 +234,6 @@ func (m Model) teaView(content string) tea.View {
 	view.ForegroundColor = m.palette().foreground
 	view.BackgroundColor = m.palette().background
 	return view
-}
-
-// muteRows strips existing styling from each row and re-renders it
-// dimmed, so the transcript recedes behind a modal window.
-func muteRows(rows []string) {
-	for i, row := range rows {
-		if row == "" {
-			continue
-		}
-		plain := ansi.Strip(row)
-		style := readerDimStyle
-		switch {
-		case strings.HasPrefix(plain, receiptPrefix):
-			style = readerReceiptStyle
-		case strings.HasPrefix(plain, promptPrefix):
-			style = readerDimStyle.Bold(true)
-		}
-		rows[i] = style.Render(plain)
-	}
 }
 
 // renderRows applies the side margin to non-empty rows and joins them.

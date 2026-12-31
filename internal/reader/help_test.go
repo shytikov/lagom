@@ -97,49 +97,7 @@ func TestHelpWindowCanBeDragged(t *testing.T) {
 	}
 }
 
-func TestMuteRowsRestylesWithoutRewriting(t *testing.T) {
-	dimStyle := readerDimStyle
-	prompt := "❯ A Sample Book • Ada Reader"
-	rows := []string{"\x1b[1;31mhello\x1b[0m", "", "plain", prompt}
-	muteRows(rows)
-	if rows[0] == "\x1b[1;31mhello\x1b[0m" || ansi.Strip(rows[0]) != "hello" {
-		t.Fatalf("muteRows should restyle the first row, got %q", rows[0])
-	}
-	if rows[1] != "" {
-		t.Fatalf("muteRows should leave empty rows alone, got %q", rows[1])
-	}
-	if rows[2] == "plain" || ansi.Strip(rows[2]) != "plain" {
-		t.Fatalf("muteRows should restyle plain rows, got %q", rows[2])
-	}
-	if rows[3] != dimStyle.Bold(true).Render(prompt) {
-		t.Fatalf("muteRows should keep prompt rows bold, got %q", rows[3])
-	}
-}
-
-func TestMuteRowsStylesReceiptPrefix(t *testing.T) {
-	model := Model{width: 17 + 2*paneMargin}
-	model.appendTurnETA(&readingTurn{finishChapterIn: time.Minute, finishBookIn: 90 * time.Minute})
-	rows := model.historyLines
-	if len(rows) < 2 {
-		t.Fatalf("test requires a wrapped ETA, got %q", rows)
-	}
-	plain := make([]string, len(rows))
-	for i, row := range rows {
-		plain[i] = ansi.Strip(row)
-	}
-	muteRows(rows)
-	for i, row := range rows {
-		want := readerDimStyle.Render(plain[i])
-		if i == 0 {
-			want = readerReceiptStyle.Render(plain[i])
-		}
-		if row != want {
-			t.Errorf("muted ETA row %d = %q, want %q", i, row, want)
-		}
-	}
-}
-
-func TestModalMutesTranscript(t *testing.T) {
+func TestModalDimsBackground(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m := model.(Model)

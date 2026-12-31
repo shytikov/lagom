@@ -204,8 +204,6 @@ func (m Model) dialogContent() (kind dialogKind, title string, rows []string, wi
 
 func dialogWindowConfig(title string) bov.OverlayConfig {
 	config := bov.DefaultOverlayConfig()
-	// The reader already mutes transcript rows and keeps the composer bright.
-	config.DimOpacity = 0
 	config.CloseOnEscape = true
 	config.CloseOnClickOutside = true
 	config.WindowChrome = bov.WindowChrome{
