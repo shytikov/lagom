@@ -42,7 +42,7 @@ func (m *Model) openSessions() {
 }
 
 func (m Model) sessionViewport() modalViewport {
-	return m.scrollableModal(len(m.sessionEntries) + boolInt(m.sessionError != "") + boolInt(m.sessionOpening))
+	return m.scrollableModal(len(m.sessionEntries) + boolInt(m.sessionError != ""))
 }
 
 func boolInt(value bool) int {
@@ -149,9 +149,6 @@ func (m Model) overlaySessions(rows []string) []string {
 	}
 	if m.sessionError != "" {
 		body = append(body, readerDimStyle.Render(ansi.Truncate("Could not open session: "+m.sessionError, inner, "…")))
-	}
-	if m.sessionOpening {
-		body = append(body, readerDimStyle.Render(ansi.Truncate("Opening session…", inner, "…")))
 	}
 	if len(body) == 0 {
 		body = append(body, readerDimStyle.Render("No saved sessions"))
