@@ -355,10 +355,7 @@ func (m *Model) applyResize(width, height int) tea.Cmd {
 		// The compact view only exposes quit controls; stale panels would
 		// otherwise reappear when the terminal grows again.
 		m.closeSearch()
-		m.infoOffset = -1
-		m.helpOffset = -1
-		m.sessionOffset = -1
-		m.tocOffset = -1
+		m.closePanels()
 	}
 	if m.fits() && (!wasFit || oldWidth != m.width) {
 		// Keep a turn selected by the arrow keys aligned after rewrapping.

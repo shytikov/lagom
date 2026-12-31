@@ -11,9 +11,10 @@ import (
 var shortcutLabels = []struct{ keys, action string }{
 	{"Space / PgDn", "Show or review the next turn"},
 	{"Backspace / PgUp", "Show or review the previous turn"},
+	{"Ctrl+H", "Go back one page"},
 	{"Enter", "Finish streaming or show the next turn"},
 	{"- / + / =", "- slower, + faster, = default speed"},
-	{"Wheel up / down", "Scroll the transcript"},
+	{"Wheel up / down", "Scroll the transcript or open panel"},
 	{"Home / End", "Jump to the first or latest turn"},
 	{"r", "Re-stream the current turn"},
 	{"t", "Open or close table of contents"},
@@ -24,7 +25,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"n / N", "Next / previous search match"},
 	{"Esc", "Close dialog or return to the live turn"},
 	{"?", "Open or close shortcuts"},
-	{"Esc / x", "Close shortcuts"},
+	{"Esc / x", "Close a panel"},
 	{"q / Ctrl+C", "Quit immediately"},
 }
 
@@ -33,8 +34,8 @@ func (m *Model) openHelpWindow() {
 		m.helpOffset = -1
 		return
 	}
+	m.closePanels()
 	m.helpOffset = 0
-	m.tocOffset = -1
 	m.prepareHelpRows()
 }
 

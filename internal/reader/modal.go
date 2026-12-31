@@ -28,6 +28,11 @@ type modalViewport struct {
 	progressPercent int
 }
 
+// closePanels hides the book info, help, TOC, and session panels.
+func (m *Model) closePanels() {
+	m.infoOffset, m.helpOffset, m.tocOffset, m.sessionOffset = -1, -1, -1, -1
+}
+
 // scrollableModal sizes a panel and its viewport together so drawing,
 // keyboard scrolling, and mouse hit testing use the same bounds.
 func (m Model) scrollableModal(rows int) modalViewport {
@@ -43,6 +48,10 @@ func (m Model) scrollableModal(rows int) modalViewport {
 
 func (v modalViewport) lastOffset() int {
 	return max(0, v.rows-v.visible)
+}
+
+func (v modalViewport) offsetForSelection(offset, selected int) int {
+	return min(v.lastOffset(), selected, max(offset, selected-v.visible+1))
 }
 
 func (v modalViewport) window(offset int) (start, end int) {

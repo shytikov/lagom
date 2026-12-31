@@ -62,11 +62,10 @@ func (m Model) tocViewport() modalViewport {
 	return m.scrollableModal(len(m.tocEntries))
 }
 
-// openTOC closes the help and session panels, then selects the current
-// chapter in the table of contents.
+// openTOC closes other panels, then selects the current chapter in the
+// table of contents.
 func (m *Model) openTOC() {
-	m.helpOffset = -1
-	m.sessionOffset = -1
+	m.closePanels()
 	m.tocOffset, m.tocSelected = 0, 0
 	section, ok := m.currentSection()
 	for i, entry := range m.tocEntries {
@@ -80,7 +79,7 @@ func (m *Model) openTOC() {
 
 func (m *Model) keepTOCSelectionVisible() {
 	v := m.tocViewport()
-	m.tocOffset = min(v.lastOffset(), m.tocSelected, max(m.tocOffset, m.tocSelected-v.visible+1))
+	m.tocOffset = v.offsetForSelection(m.tocOffset, m.tocSelected)
 }
 
 func (m *Model) scrollTOC(delta int) {

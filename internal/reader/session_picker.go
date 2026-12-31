@@ -22,8 +22,7 @@ func (m *Model) openSessions() {
 	// Persist before listing: choosing another book replaces this model, and the
 	// old book must keep the position the reader had before opening the picker.
 	m.PersistSession()
-	m.helpOffset = -1
-	m.tocOffset = -1
+	m.closePanels()
 	m.sessionError = ""
 	m.sessionOpening = false
 	m.sessionOpenID++
@@ -54,7 +53,7 @@ func boolInt(value bool) int {
 
 func (m *Model) keepSessionSelectionVisible() {
 	v := m.sessionViewport()
-	m.sessionOffset = min(v.lastOffset(), m.sessionSelected, max(m.sessionOffset, m.sessionSelected-v.visible+1))
+	m.sessionOffset = v.offsetForSelection(m.sessionOffset, m.sessionSelected)
 }
 
 func (m *Model) scrollSessions(delta int) {

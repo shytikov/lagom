@@ -7,9 +7,7 @@ import (
 )
 
 func (m *Model) openBookInfo() {
-	m.helpOffset = -1
-	m.tocOffset = -1
-	m.sessionOffset = -1
+	m.closePanels()
 	m.infoOffset = 0
 }
 

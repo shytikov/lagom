@@ -60,7 +60,7 @@ func (m *Model) openSearch() {
 	m.search.open = true
 	m.search.draft = ""
 	m.search.noMatch = false
-	m.helpOffset, m.tocOffset, m.sessionOffset = -1, -1, -1
+	m.closePanels()
 }
 
 func (m *Model) closeSearch() {
