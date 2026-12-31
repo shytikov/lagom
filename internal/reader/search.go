@@ -261,16 +261,16 @@ func (m *Model) applySearchResult(result searchResultMsg) {
 	m.PersistSession()
 }
 
-func (m Model) searchBoxRect() rect {
-	width := m.modalBoxWidth()
-	height := min(modalBodyRow+2, m.transcriptHeight()+composerGap)
-	return m.modalRect(width, height)
+func (m Model) searchBoxRect() overlayRect {
+	width := m.overlayWidth()
+	height := min(overlayBodyRow+2, m.transcriptHeight()+composerGap)
+	return m.overlayBounds(width, height)
 }
 
 func (m Model) overlaySearch(rows []string) []string {
 	box := m.searchBoxRect()
 	query := m.search.draft
-	inner := modalInnerWidth(box.width)
+	inner := overlayInnerWidth(box.width)
 	for cut := max(0, ansi.StringWidth(query)-(inner-3)); cut > 0; cut++ {
 		tail := ansi.TruncateLeft(query, cut, "")
 		if ansi.StringWidth(tail) <= inner-3 {
@@ -279,5 +279,5 @@ func (m Model) overlaySearch(rows []string) []string {
 		}
 	}
 	body := []string{m.renderPrompt() + query + m.renderCursor()}
-	return box.overlay(rows, renderModalBox(body, inner, m.palette(), box.width, m.readingPercent()))
+	return box.overlay(rows, renderOverlayBox(body, inner, m.palette(), box.width, m.readingPercent()))
 }

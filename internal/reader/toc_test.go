@@ -100,7 +100,7 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 	if r = model.(Model); r.current != 0 || r.tocOffset != 0 || r.tocSelected != 1 {
 		t.Fatal("clicking the bottom border should leave the table of contents open")
 	}
-	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + modalBodyRow + 1, Button: tea.MouseLeft})
+	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + overlayBodyRow + 1, Button: tea.MouseLeft})
 	if r = model.(Model); r.current != 1 || r.historyTop >= 0 || r.tocOffset >= 0 {
 		t.Fatal("clicking a chapter should return to the live view at that chapter")
 	}

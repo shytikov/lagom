@@ -59,22 +59,22 @@ func TestHelpPanelClosesOnOutsideClick(t *testing.T) {
 	}
 }
 
-func TestModalMutesTranscript(t *testing.T) {
+func TestOverlayMutesTranscript(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m := model.(Model)
 	m.finishStream()
 	model = m
 	before := model.View().Content
-	// Opening a modal changes the transcript's styling (and adds the
+	// Opening an overlay changes the transcript's styling (and adds the
 	// box); closing it restores the original view exactly.
 	model, _ = model.Update(textKey("?"))
 	if got := model.View().Content; got == before {
-		t.Fatal("opening a modal should restyle the transcript")
+		t.Fatal("opening an overlay should restyle the transcript")
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	if got := model.View().Content; got != before {
-		t.Fatalf("closing the modal should restore the view, got %q, want %q", got, before)
+		t.Fatalf("closing the overlay should restore the view, got %q, want %q", got, before)
 	}
 }
 

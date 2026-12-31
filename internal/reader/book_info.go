@@ -20,8 +20,8 @@ func (m Model) clickedBookTitle(x, y int) bool {
 	return x >= start && x < start+ansi.StringWidth(label)
 }
 
-func (m Model) bookInfoLayout() ([]string, modalViewport) {
-	width := modalInnerWidth(m.modalBoxWidth())
+func (m Model) bookInfoLayout() ([]string, overlayViewport) {
+	width := overlayInnerWidth(m.overlayWidth())
 	metadata := m.book.Metadata
 	fields := []struct{ label, value string }{
 		{"Title", m.book.Title},
@@ -66,12 +66,12 @@ func (m Model) bookInfoLayout() ([]string, modalViewport) {
 		rows = append(rows, "")
 		appendText(metadata.Description)
 	}
-	return rows, m.scrollableModal(len(rows))
+	return rows, m.scrollableOverlay(len(rows))
 }
 
 func (m *Model) scrollBookInfo(delta int) {
 	_, viewport := m.bookInfoLayout()
-	m.infoOffset = scrollModalOffset(m.infoOffset, delta, viewport.lastOffset())
+	m.infoOffset = scrollOverlayOffset(m.infoOffset, delta, viewport.lastOffset())
 }
 
 func (m Model) overlayBookInfo(rows []string) []string {

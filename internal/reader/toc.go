@@ -58,8 +58,8 @@ func (m *Model) layoutTOC() {
 	}
 }
 
-func (m Model) tocViewport() modalViewport {
-	return m.scrollableModal(len(m.tocEntries))
+func (m Model) tocViewport() overlayViewport {
+	return m.scrollableOverlay(len(m.tocEntries))
 }
 
 // openTOC closes other panels, then selects the current chapter in the
@@ -84,7 +84,7 @@ func (m *Model) keepTOCSelectionVisible() {
 
 func (m *Model) scrollTOC(delta int) {
 	v := m.tocViewport()
-	m.tocOffset = scrollModalOffset(m.tocOffset, delta, v.lastOffset())
+	m.tocOffset = scrollOverlayOffset(m.tocOffset, delta, v.lastOffset())
 	m.tocSelected = min(max(m.tocOffset, m.tocSelected), max(0, len(m.tocEntries)-1), m.tocOffset+v.visible-1)
 }
 
@@ -127,7 +127,7 @@ func (m *Model) tocClick(x, y int) tea.Cmd {
 		m.tocOffset = -1
 		return nil
 	}
-	row := y - box.y - modalBodyRow
+	row := y - box.y - overlayBodyRow
 	if row < 0 || row >= viewport.visible || x == box.x || x == box.x+box.width-1 {
 		return nil
 	}
@@ -137,7 +137,7 @@ func (m *Model) tocClick(x, y int) tea.Cmd {
 func (m Model) overlayTOC(rows []string) []string {
 	viewport := m.tocViewport()
 	start, end := viewport.window(m.tocOffset)
-	inner := modalInnerWidth(viewport.box.width)
+	inner := overlayInnerWidth(viewport.box.width)
 	body := make([]string, 0, end-start)
 	for i, entry := range m.tocEntries[start:end] {
 		indent := min(inner-2, entry.depth*2)

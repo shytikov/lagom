@@ -66,7 +66,7 @@ func helpRows(width int) []string {
 // prepareHelpRows returns the help rows for the current box inner width,
 // rebuilding the cache when the width changes.
 func (m *Model) prepareHelpRows() []string {
-	width := modalInnerWidth(m.modalBoxWidth())
+	width := overlayInnerWidth(m.overlayWidth())
 	if m.helpRowsCache == nil || m.helpRowsWidth != width {
 		m.helpRowsCache = helpRows(width)
 		m.helpRowsWidth = width
@@ -78,14 +78,14 @@ func (m *Model) prepareHelpRows() []string {
 // Callers that open the panel prepare the cache first; a miss here just
 // recomputes rows for this render.
 func (m Model) cachedHelpRows() []string {
-	if m.helpRowsCache != nil && m.helpRowsWidth == modalInnerWidth(m.modalBoxWidth()) {
+	if m.helpRowsCache != nil && m.helpRowsWidth == overlayInnerWidth(m.overlayWidth()) {
 		return m.helpRowsCache
 	}
-	return helpRows(modalInnerWidth(m.modalBoxWidth()))
+	return helpRows(overlayInnerWidth(m.overlayWidth()))
 }
 
-func (m Model) helpBoxRect() rect {
-	return m.scrollableModal(len(m.cachedHelpRows())).box
+func (m Model) helpBoxRect() overlayRect {
+	return m.scrollableOverlay(len(m.cachedHelpRows())).box
 }
 
 // scrollHelp moves the help viewport by delta rows, clamped to the
@@ -94,13 +94,13 @@ func (m *Model) scrollHelp(delta int) {
 	if !m.fits() {
 		return
 	}
-	viewport := m.scrollableModal(len(m.prepareHelpRows()))
-	m.helpOffset = scrollModalOffset(m.helpOffset, delta, viewport.lastOffset())
+	viewport := m.scrollableOverlay(len(m.prepareHelpRows()))
+	m.helpOffset = scrollOverlayOffset(m.helpOffset, delta, viewport.lastOffset())
 }
 
 // helpKey scrolls or closes the shortcuts panel.
 func (m *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
-	viewport := m.scrollableModal(len(m.prepareHelpRows()))
+	viewport := m.scrollableOverlay(len(m.prepareHelpRows()))
 	return viewport.handleKey(msg, &m.helpOffset, viewport.lastOffset(), nil)
 }
 
@@ -116,7 +116,7 @@ func (m *Model) helpClick(x, y int) {
 
 func (m Model) overlayHelp(rows []string) []string {
 	lines := m.cachedHelpRows()
-	viewport := m.scrollableModal(len(lines))
+	viewport := m.scrollableOverlay(len(lines))
 	start, end := viewport.window(m.helpOffset)
 	return viewport.overlay(rows, lines[start:end], m.palette())
 }

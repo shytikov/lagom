@@ -23,7 +23,7 @@ func TestSearchDialogMatchesPromptWidth(t *testing.T) {
 	if box.y+box.height != r.height-composerRows+1 {
 		t.Fatalf("search dialog bottom = %d, want prompt row %d", box.y+box.height, r.height-composerRows+1)
 	}
-	wantHeight := min(modalBodyRow+2, r.transcriptHeight()+composerGap)
+	wantHeight := min(overlayBodyRow+2, r.transcriptHeight()+composerGap)
 	if box.height != wantHeight {
 		t.Fatalf("search dialog height = %d, want compact dialog height %d", box.height, wantHeight)
 	}

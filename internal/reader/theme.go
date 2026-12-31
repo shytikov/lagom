@@ -13,7 +13,7 @@ type readerPalette struct {
 	background color.Color
 }
 
-// readerHeaderStyle emphasizes book and modal headings.
+// readerHeaderStyle emphasizes book and overlay content.
 var readerHeaderStyle = lipgloss.NewStyle().Bold(true)
 
 // readerDimStyle de-emphasizes supporting text.

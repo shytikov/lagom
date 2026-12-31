@@ -40,8 +40,8 @@ func (m *Model) openSessions() {
 	m.keepSessionSelectionVisible()
 }
 
-func (m Model) sessionViewport() modalViewport {
-	return m.scrollableModal(len(m.sessionEntries) + boolInt(m.sessionError != ""))
+func (m Model) sessionViewport() overlayViewport {
+	return m.scrollableOverlay(len(m.sessionEntries) + boolInt(m.sessionError != ""))
 }
 
 func boolInt(value bool) int {
@@ -58,7 +58,7 @@ func (m *Model) keepSessionSelectionVisible() {
 
 func (m *Model) scrollSessions(delta int) {
 	v := m.sessionViewport()
-	m.sessionOffset = scrollModalOffset(m.sessionOffset, delta, v.lastOffset())
+	m.sessionOffset = scrollOverlayOffset(m.sessionOffset, delta, v.lastOffset())
 	if len(m.sessionEntries) > 0 {
 		m.sessionSelected = min(max(m.sessionOffset, m.sessionSelected), len(m.sessionEntries)-1, m.sessionOffset+v.visible-1)
 	}
@@ -121,7 +121,7 @@ func (m *Model) sessionClick(x, y int) tea.Cmd {
 		m.sessionError = ""
 		return nil
 	}
-	row := y - box.y - modalBodyRow
+	row := y - box.y - overlayBodyRow
 	if row < 0 || row >= v.visible || x == box.x || x == box.x+box.width-1 {
 		return nil
 	}
@@ -136,7 +136,7 @@ func (m *Model) sessionClick(x, y int) tea.Cmd {
 func (m Model) overlaySessions(rows []string) []string {
 	v := m.sessionViewport()
 	start, end := v.window(m.sessionOffset)
-	inner := modalInnerWidth(v.box.width)
+	inner := overlayInnerWidth(v.box.width)
 	body := make([]string, 0, end-start+1)
 	for i, entry := range m.sessionEntries[start:min(end, len(m.sessionEntries))] {
 		label := ansi.Truncate(entry.label, inner-2, "…")

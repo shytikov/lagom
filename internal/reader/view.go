@@ -72,7 +72,7 @@ func (m Model) View() tea.View {
 		rows = append(rows, "")
 	}
 	if m.infoOffset >= 0 || m.helpOffset >= 0 || m.tocOffset >= 0 || m.sessionOffset >= 0 || m.search.open || m.speedOverlay {
-		// Mute the transcript behind the modal while keeping the composer bright.
+		// Mute the transcript behind the overlay while keeping the composer bright.
 		muteRows(rows)
 	}
 	rows = append(rows,
@@ -247,7 +247,7 @@ func (m Model) teaView(content string) tea.View {
 	return view
 }
 
-// muteRows restyles transcript rows so they recede behind a modal.
+// muteRows restyles transcript rows so they recede behind an overlay.
 func muteRows(rows []string) {
 	for i, row := range rows {
 		if row == "" {
