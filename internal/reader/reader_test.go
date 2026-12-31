@@ -468,7 +468,7 @@ func TestProgressBarMarksPositionWithJunction(t *testing.T) {
 		if len(runs) != step.width || markerIndex != step.marker {
 			t.Fatalf("progressBar(%d, %d) = %q, want a junction marker at %d", step.width, step.percent, got, step.marker)
 		}
-		if strings.Trim(got, "─┬┐┌╴") != "" {
+		if strings.Trim(got, "─┬┐┌╶╴") != "" {
 			t.Fatalf("progressBar(%d, %d) = %q, want only line characters and the marker", step.width, step.percent, got)
 		}
 		wantMarker := '┬'
@@ -481,6 +481,9 @@ func TestProgressBarMarksPositionWithJunction(t *testing.T) {
 			t.Fatalf("progressBar(%d, %d) marker = %q, want %q", step.width, step.percent, string(runs[markerIndex]), string(wantMarker))
 		}
 		wantBefore := strings.Repeat("─", markerIndex)
+		if markerIndex > 0 {
+			wantBefore = "╶" + strings.Repeat("─", markerIndex-1)
+		}
 		if before := string(runs[:markerIndex]); before != wantBefore {
 			t.Fatalf("progressBar(%d, %d) = %q, want %q before the marker", step.width, step.percent, got, wantBefore)
 		}

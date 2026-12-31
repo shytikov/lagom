@@ -285,6 +285,7 @@ func (palette readerPalette) progressBar(width, percent int) string {
 	position := progressMarkerPosition(width, percent)
 	bar := []rune(strings.Repeat("─", width))
 	if width > 1 {
+		bar[0] = '╶'
 		bar[width-1] = '╴'
 	}
 	bar[position] = progressMarkerRune(width, percent, '┌', '┐')
