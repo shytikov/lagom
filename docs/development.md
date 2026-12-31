@@ -30,11 +30,13 @@ Lagom aims for WCAG AAA text contrast. When changing colors, check the default p
 
 ## Checks
 
-Run both commands from the repository root. `make test` runs the test suite; add `go test -race ./...` when touching the reader's update loop or session persistence, and `gofmt -l .` should print nothing.
+Run the test suite and vet from the repository root. `make test` is equivalent to `go test ./...`. When touching the reader's update loop or session persistence, also run the race-enabled suite. `gofmt -l .` should print nothing.
 
 ```sh
-go test ./...
+make test
 go vet ./...
+go test -race ./...
+gofmt -l .
 ```
 
 ## Build release archives

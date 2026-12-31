@@ -49,7 +49,7 @@ Identical copies of an EPUB share a reading position. Listing sessions merges du
 
 Press **?** in the reader to see the shortcuts. The Vim keys **h**, **j**, **k**, and **l** work like **←**, **↓**, **↑**, and **→** during reading.
 
-Panels such as shortcuts, book information, the table of contents, saved sessions, and search open above the prompt. Click outside a panel to close it, or press **Esc**.
+Panels such as shortcuts, book information, the table of contents, saved sessions, and search span the prompt width and open above it. Click outside a panel to close it, or press **Esc**.
 
 ### Reading and streaming
 
@@ -57,6 +57,7 @@ Panels such as shortcuts, book information, the table of contents, saved session
 |---|---|
 | **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Go to the next turn |
 | **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Go back one turn |
+| **Ctrl+H** | Go back one page |
 | **Enter** | Reveal the rest of the turn, or advance if it’s already visible |
 | **-**, **+**, **=** | Slow down / speed up / reset to default speed, even mid-turn |
 | **Home** | Jump to the beginning of the history |
