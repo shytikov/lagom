@@ -20,8 +20,9 @@ func TestSearchDialogUsesCompactModalLayout(t *testing.T) {
 	if box.width >= r.modalBoxWidth() {
 		t.Fatalf("search dialog width = %d, want compact width below %d", box.width, r.modalBoxWidth())
 	}
-	if box.height != r.quitBoxRect().height {
-		t.Fatalf("search dialog height = %d, want quit dialog height %d", box.height, r.quitBoxRect().height)
+	wantHeight := min(modalBodyRow+2, r.transcriptHeight()+composerGap)
+	if box.height != wantHeight {
+		t.Fatalf("search dialog height = %d, want compact dialog height %d", box.height, wantHeight)
 	}
 	view := ansi.Strip(r.View().Content)
 	for _, want := range []string{"Search book", "❯ █", "[Enter] Find", "Esc"} {
@@ -45,11 +46,7 @@ func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Sections: sections}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
-	model, _ = model.Update(textKey("q"))
-	if r := model.(Model); !r.search.open || r.confirmQuit || r.search.draft != "q" {
-		t.Fatalf("q should type into the search box, got %+v", r.search)
-	}
-	model, _ = model.Update(tea.PasteMsg{Content: "uiet [x]"})
+	model, _ = model.Update(tea.PasteMsg{Content: "quiet [x]"})
 	expect := func(key tea.KeyPressMsg, section int, text string) {
 		t.Helper()
 		var cmd tea.Cmd
@@ -136,18 +133,14 @@ func TestSearchKeepsMatchInViewAfterReflow(t *testing.T) {
 	}
 }
 
-func TestShrinkWithSearchOpenAllowsQuit(t *testing.T) {
+func TestQuitExitsWithSearchOpen(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Sections: plainSections("A passage.")}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("/"))
 	model = applyWindowSize(model, minWidth-1, minHeight)
-	model, _ = model.Update(textKey("q"))
-	if !model.(Model).confirmQuit {
-		t.Fatal("the compact view's quit key was swallowed by the hidden search field")
-	}
 	_, cmd := model.Update(textKey("q"))
 	if cmd == nil {
-		t.Fatal("second q should confirm quitting")
+		t.Fatal("q should quit immediately while search is open")
 	}
 	if _, ok := cmd().(tea.QuitMsg); !ok {
 		t.Fatal("expected quit command")

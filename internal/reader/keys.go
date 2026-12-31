@@ -2,23 +2,15 @@ package reader
 
 import tea "charm.land/bubbletea/v2"
 
-// handleKey gives open quit and search dialogs first access to keys.
+// handleKey handles exit keys before routing input to open dialogs.
 // Other global shortcuts run before navigation in the help, contents,
 // history, or live reading view.
 func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
-	if isInterruptKey(msg) {
+	if isExitKey(msg) {
 		return tea.Quit
-	}
-	if m.confirmQuit {
-		return m.confirmQuitKey(msg)
 	}
 	if m.search.open {
 		return m.searchKey(msg)
-	}
-	if isQuitKey(msg) {
-		m.confirmQuit = true
-		m.quitSelected = true
-		return nil
 	}
 	if msg.String() == "p" {
 		m.paperMode = !m.paperMode
@@ -136,13 +128,14 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	return nil
 }
 
-// isQuitKey reports whether a keypress is q; Ctrl+C is handled by isInterruptKey.
-func isQuitKey(msg tea.KeyPressMsg) bool {
-	return msg.String() == "q"
-}
-
-func isInterruptKey(msg tea.KeyPressMsg) bool {
-	return msg.String() == "ctrl+c"
+// isExitKey reports whether a keypress should exit immediately.
+func isExitKey(msg tea.KeyPressMsg) bool {
+	switch msg.String() {
+	case "q", "ctrl+c":
+		return true
+	default:
+		return false
+	}
 }
 
 // historyJump maps g to the top of history and G to the bottom.

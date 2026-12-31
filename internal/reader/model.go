@@ -70,8 +70,6 @@ type Model struct {
 	paperMode       bool
 	helpRowsWidth   int
 	helpRowsCache   []string
-	confirmQuit     bool // Quit confirmation dialog is open.
-	quitSelected    bool // Quit has focus instead of Stay.
 	search          bookSearch
 	loading         bool
 	startupErr      error
@@ -288,13 +286,13 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		if m.loading {
-			if isInterruptKey(msg) {
+			if isExitKey(msg) {
 				return m, tea.Quit
 			}
 			return m, nil
 		}
 		if m.dialogWindowOpen() {
-			if isInterruptKey(msg) {
+			if isExitKey(msg) {
 				return m, tea.Quit
 			}
 			stackCmd := m.dialogWindow.stack.Update(msg)
@@ -321,12 +319,6 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		return nil
 	}
 	x := msg.X - paneMargin
-	if m.confirmQuit {
-		if m.quitClick(x, msg.Y) {
-			return tea.Quit
-		}
-		return nil
-	}
 	if m.search.open {
 		if m.searchBoxRect().dismissesOnClick(x, msg.Y) {
 			m.closeSearch()
@@ -365,7 +357,7 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 // mouseWheel scrolls the topmost open panel, or the transcript when no
 // panel is open.
 func (m *Model) mouseWheel(msg tea.MouseWheelMsg) {
-	if m.confirmQuit || m.search.open || !m.fits() {
+	if m.search.open || !m.fits() {
 		return
 	}
 	delta := 3

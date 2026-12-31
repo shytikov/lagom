@@ -13,7 +13,6 @@ import (
 type dialogKind string
 
 const (
-	dialogQuit     dialogKind = "quit"
 	dialogSearch   dialogKind = "search"
 	dialogSessions dialogKind = "sessions"
 	dialogTOC      dialogKind = "toc"
@@ -121,17 +120,6 @@ func renderDialogBody(title string, rows []string, width int, palette readerPale
 
 func (m Model) dialogContent() (kind dialogKind, title string, rows []string, width int, box rect) {
 	switch {
-	case m.confirmQuit:
-		width = modalInnerWidth(m.quitBoxWidth())
-		gap := min(6, width-len("[q] Quit")-len("[Esc] Stay"))
-		quit, stay := "[q] Quit", "[Esc] Stay"
-		if m.quitSelected {
-			quit = m.palette().accent.Render(quit)
-		} else {
-			stay = m.palette().accent.Render(stay)
-		}
-		rows = []string{ansi.Truncate("Stop reading and exit?", width, "…"), "", quit + strings.Repeat(" ", gap) + stay}
-		return dialogQuit, "Quit", rows, width, m.quitBoxRect()
 	case m.search.open:
 		box := m.searchBoxRect()
 		width = modalInnerWidth(box.width)
@@ -305,8 +293,6 @@ func (m *Model) closeActiveDialog() {
 		return
 	}
 	switch m.dialogWindow.kind {
-	case dialogQuit:
-		m.confirmQuit = false
 	case dialogSearch:
 		m.closeSearch()
 	case dialogSessions:

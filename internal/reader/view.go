@@ -64,9 +64,6 @@ func (m Model) View() tea.View {
 	}
 	if !m.fits() {
 		hint := "Enlarge terminal · q quit"
-		if m.confirmQuit {
-			hint = "q confirm · esc cancel"
-		}
 		return m.teaView(ansi.Truncate(hint, m.width, "…"))
 	}
 	width := m.frameWidth()
@@ -332,8 +329,6 @@ func (m Model) sectionLabel(sectionIndex int) string {
 func (m Model) controls(width int) string {
 	var labels []string
 	switch {
-	case m.confirmQuit:
-		labels = []string{"q quit · esc stay", "q · esc"}
 	case m.search.open:
 		labels = []string{"esc close", "esc"}
 	case m.search.cancel != nil:

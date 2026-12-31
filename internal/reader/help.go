@@ -25,8 +25,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"Esc", "Close dialog or return to the live turn"},
 	{"?", "Open or close shortcuts"},
 	{"Esc / x", "Close shortcuts"},
-	{"q", "Open the quit dialog"},
-	{"Ctrl+C", "Quit immediately"},
+	{"q / Ctrl+C", "Quit immediately"},
 }
 
 // helpRows formats the shortcuts for width. Wide panes use a fixed-width

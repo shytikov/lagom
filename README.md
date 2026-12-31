@@ -40,7 +40,7 @@ lagom "path/to/book.epub"
 
 The first passage, called a *turn*, starts streaming immediately. Press **Enter** to reveal the rest, **Space** to advance, or **↑** to revisit the previous turn.
 
-Press **p** to toggle paper mode or **?** to see all shortcuts. Press **q** twice to quit, or **Ctrl+C** to exit immediately.
+Press **p** to toggle paper mode or **?** to see all shortcuts. Press **q** or **Ctrl+C** to quit immediately.
 
 Lagom saves your place automatically. Run `lagom` on its own to reopen the most recently modified saved session, or open any book by path to pick up where you left off.
 

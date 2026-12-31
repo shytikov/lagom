@@ -49,7 +49,7 @@ Identical copies of an EPUB share a reading position. Listing sessions merges du
 
 Press **?** in the reader to see the shortcuts. The Vim keys **h**, **j**, **k**, and **l** work like **←**, **↓**, **↑**, and **→** during reading.
 
-Panels such as shortcuts, book information, the table of contents, saved sessions, search, and the quit dialog are floating windows. Drag a window by its title bar to move it, click **×** or outside the window to close it, or press **Esc**.
+Panels such as shortcuts, book information, the table of contents, saved sessions, and search are floating windows. Drag a window by its title bar to move it, click **×** or outside the window to close it, or press **Esc**.
 
 ### Reading and streaming
 
@@ -70,8 +70,7 @@ Panels such as shortcuts, book information, the table of contents, saved session
 | **/**, **Ctrl+F** | Search the book |
 | **n** | Jump to the next search match |
 | **N** | Jump to the previous search match |
-| **q** | Open the quit dialog. Press **Tab** to switch between Stay and Quit and **Enter** to activate the selection. Press **q** again to quit, or **Esc** to stay. |
-| **Ctrl+C** | Quit immediately |
+| **q**, **Ctrl+C** | Quit immediately |
 
 ### Review earlier turns
 
