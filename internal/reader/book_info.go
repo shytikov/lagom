@@ -79,5 +79,5 @@ func (m *Model) scrollBookInfo(delta int) {
 func (m Model) overlayBookInfo(rows []string) []string {
 	body, viewport := m.bookInfoLayout()
 	start, end := viewport.window(m.infoOffset)
-	return viewport.overlay(rows, "Book info", body[start:end], m.palette())
+	return viewport.overlay(rows, "/info", body[start:end], m.palette())
 }

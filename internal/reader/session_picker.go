@@ -156,5 +156,5 @@ func (m Model) overlaySessions(rows []string) []string {
 	if len(body) == 0 {
 		body = append(body, readerDimStyle.Render("No saved sessions"))
 	}
-	return v.overlay(rows, "Sessions", body, m.palette())
+	return v.overlay(rows, "/sessions", body, m.palette())
 }

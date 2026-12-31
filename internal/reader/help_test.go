@@ -22,7 +22,7 @@ func TestHelpPanelClosesWithGlyphOrOutsideClick(t *testing.T) {
 	}
 	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "Keyboard shortcuts", "×", "Space / PgDn"} {
+	for _, want := range []string{"╭", "/help", "×", "Space / PgDn"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("floating help box should contain %q, got %q", want, view)
 		}
@@ -137,7 +137,7 @@ func TestShortcutsScrollInNarrowPane(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("A page.", "Next page.")}, sessions.State{}, DefaultSpeed))
 	model, _ = model.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
 	model, _ = model.Update(textKey("?"))
-	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "Keyboard shortcuts") || !strings.Contains(view, "Space / PgDn") {
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "/help") || !strings.Contains(view, "Space / PgDn") {
 		t.Fatalf("opening help should show the first shortcuts, got %q", view)
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEnd})

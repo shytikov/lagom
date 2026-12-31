@@ -157,5 +157,5 @@ func (m Model) overlayTOC(rows []string) []string {
 	if len(body) == 0 {
 		body = append(body, readerDimStyle.Render("No chapters"))
 	}
-	return viewport.overlay(rows, "Table of contents", body, m.palette())
+	return viewport.overlay(rows, "/toc", body, m.palette())
 }
