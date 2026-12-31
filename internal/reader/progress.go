@@ -2,8 +2,26 @@ package reader
 
 import (
 	"sort"
+	"strings"
 	"time"
 )
+
+// progressBar shows progress at the given percentage, using the frame width
+// and palette from the model.
+func (m Model) progressBar(percent int) string {
+	width := m.frameWidth()
+	if width <= 0 {
+		return ""
+	}
+	position := progressMarkerPosition(width, percent)
+	bar := []rune(strings.Repeat("─", width))
+	if width > 1 {
+		bar[0] = '╶'
+		bar[width-1] = '╴'
+	}
+	bar[position] = progressMarkerRune(position, width, '┌', '┐')
+	return m.palette().accent.Render(string(bar))
+}
 
 // pageContaining finds the last page in section starting at or before
 // anchor, or that section's first page when anchor precedes it. A section

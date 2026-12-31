@@ -433,7 +433,7 @@ func TestFooterIndentsChapterAndStaysWithinWidth(t *testing.T) {
 		{Text: long + "Body.", Headings: []publication.Heading{{Start: 0, End: len(long), Level: 1}}},
 	}}, sessions.State{}, DefaultSpeed)
 	model.resize(minWidth, minHeight)
-	footer := ansi.Strip(model.footer(minWidth))
+	footer := ansi.Strip(model.footer())
 	if !strings.HasPrefix(footer, "  ") {
 		t.Fatalf("footer = %q, want two-space indent", footer)
 	}
@@ -451,7 +451,8 @@ func TestProgressBarMarksPositionWithJunction(t *testing.T) {
 	}{
 		{10, 0, 0}, {10, 50, 5}, {10, 100, 9}, {10, -5, 0}, {10, 250, 9}, {0, 50, -1},
 	} {
-		got := ansi.Strip(Model{}.palette().progressBar(step.width, step.percent))
+		model := Model{width: step.width + 2*paneMargin}
+		got := ansi.Strip(model.progressBar(step.percent))
 		if step.width == 0 {
 			if got != "" {
 				t.Fatalf("progressBar(0, %d) = %q, want empty", step.percent, got)
@@ -531,7 +532,7 @@ func TestSpeedOverlayConnectsLabelToVerticalBar(t *testing.T) {
 	for i := range rows {
 		rows[i] = strings.Repeat(" ", model.frameWidth())
 	}
-	rows[model.height-composerRows] = model.palette().progressBar(model.frameWidth(), 50)
+	rows[model.height-composerRows] = model.progressBar(50)
 	rows = model.overlaySpeed(rows)
 
 	foundLabel := false

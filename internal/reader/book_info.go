@@ -15,13 +15,13 @@ func (m Model) clickedBookTitle(x, y int) bool {
 	if y != m.height-composerRows+1 || m.book.Title == "" {
 		return false
 	}
-	label, _ := m.promptLabels(m.frameWidth())
+	label, _ := m.promptLabels()
 	start := paneMargin + indentLength
 	return x >= start && x < start+ansi.StringWidth(label)
 }
 
 func (m Model) bookInfoLayout() ([]string, overlayViewport) {
-	width := overlayInnerWidth(m.overlayWidth())
+	width := overlayInnerWidth(m.frameWidth())
 	metadata := m.book.Metadata
 	fields := []struct{ label, value string }{
 		{"Title", m.book.Title},

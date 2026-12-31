@@ -65,7 +65,6 @@ func (m Model) View() tea.View {
 		hint := "Enlarge terminal · q quit"
 		return m.teaView(ansi.Truncate(hint, m.width, "…"))
 	}
-	width := m.frameWidth()
 	rows := make([]string, 0, m.height)
 	rows = m.appendTranscript(rows)
 	for len(rows) < m.height-composerRows {
@@ -76,10 +75,10 @@ func (m Model) View() tea.View {
 		muteRows(rows)
 	}
 	rows = append(rows,
-		m.palette().progressBar(width, m.readingPercent()),
-		m.promptRow(width),
-		m.palette().progressBar(width, m.chapterPercent()),
-		m.footer(width),
+		m.progressBar(m.readingPercent()),
+		m.promptRow(),
+		m.progressBar(m.chapterPercent()),
+		m.footer(),
 	)
 	if m.speedOverlay {
 		rows = m.overlaySpeed(rows)
@@ -112,12 +111,12 @@ func (m Model) loadingContent() string {
 	width := m.frameWidth()
 	rows := make([]string, m.height)
 	barTop := m.height - composerRows
-	rows[barTop] = m.palette().progressBar(width, 0)
+	rows[barTop] = m.progressBar(0)
 	status := readerDimStyle.Italic(true).Render(m.streamingSessionLabel())
 	prompt := m.renderPrompt()
 	gap := width - indentLength - ansi.StringWidth(status)
 	rows[barTop+1] = prompt + strings.Repeat(" ", max(0, gap)) + status
-	rows[barTop+2] = m.palette().progressBar(width, 0)
+	rows[barTop+2] = m.progressBar(0)
 	return renderRows(rows)
 }
 
@@ -155,8 +154,9 @@ func (m Model) overlaySpeed(rows []string) []string {
 
 // promptRow keeps the book under a fixed prompt and puts the current
 // reading state on the right, where it stays visible as the title clips.
-func (m Model) promptRow(width int) string {
-	label, status := m.promptLabels(width)
+func (m Model) promptRow() string {
+	width := m.frameWidth()
+	label, status := m.promptLabels()
 	gap := width - indentLength - ansi.StringWidth(label) - ansi.StringWidth(status)
 	if status == "" {
 		gap = 0
@@ -176,7 +176,7 @@ func (m Model) renderPrompt() string {
 
 // promptLabels clips the book label to leave room for the session status
 // on the right side of the prompt.
-func (m Model) promptLabels(width int) (label, status string) {
+func (m Model) promptLabels() (label, status string) {
 	bookLabel := m.book.Label()
 	dimStyle := readerDimStyle.Italic(true)
 	switch {
@@ -185,7 +185,7 @@ func (m Model) promptLabels(width int) (label, status string) {
 	default:
 		status = dimStyle.Render(m.sessionLabel())
 	}
-	available := width - indentLength
+	available := m.frameWidth() - indentLength
 	if status != "" {
 		available -= ansi.StringWidth(status) + 2
 	}
@@ -276,24 +276,7 @@ func renderRows(rows []string) string {
 	return strings.Join(rows, "\n")
 }
 
-// progressBar shows completed and remaining progress with the current
-// position marked by a junction.
-func (palette readerPalette) progressBar(width, percent int) string {
-	if width <= 0 {
-		return ""
-	}
-	position := progressMarkerPosition(width, percent)
-	bar := []rune(strings.Repeat("─", width))
-	if width > 1 {
-		bar[0] = '╶'
-		bar[width-1] = '╴'
-	}
-	bar[position] = progressMarkerRune(width, percent, '┌', '┐')
-	return palette.accent.Render(string(bar))
-}
-
-func progressMarkerRune(width, percent int, left, right rune) rune {
-	position := progressMarkerPosition(width, percent)
+func progressMarkerRune(position, width int, left, right rune) rune {
 	if position == 0 {
 		return left
 	}
@@ -319,22 +302,23 @@ func speedProgressJunction(width, percent int) string {
 // is indented two spaces to line up under the book title, after the
 // "❯ " prompt; truncating the prefixed status (not the label alone)
 // keeps the indent inside the width budget for the controls.
-func (m Model) footer(width int) string {
+func (m Model) footer() string {
+	width := m.frameWidth()
 	dimStyle := readerDimStyle
-	status := strings.Repeat(" ", indentLength) + m.footerChapter(width)
+	status := strings.Repeat(" ", indentLength) + m.footerChapter()
 	statusWidth := ansi.StringWidth(status)
 	controls := m.controls(width - statusWidth - 1)
 	gap := max(0, width-ansi.StringWidth(controls)-statusWidth)
 	return dimStyle.Render(status) + strings.Repeat(" ", gap) + dimStyle.Render(controls)
 }
 
-func (m Model) footerChapter(width int) string {
-	return ansi.Truncate(m.chapterLabel(), max(0, width-2-indentLength), "…")
+func (m Model) footerChapter() string {
+	return ansi.Truncate(m.chapterLabel(), max(0, m.frameWidth()-2-indentLength), "…")
 }
 
 func (m Model) clickedFooterChapter(x, y int) bool {
 	column := x - paneMargin - indentLength
-	return y == m.height-1 && column >= 0 && column < ansi.StringWidth(m.footerChapter(m.frameWidth()))
+	return y == m.height-1 && column >= 0 && column < ansi.StringWidth(m.footerChapter())
 }
 
 // chapterLabel names the chapter on the current page, or "" before
