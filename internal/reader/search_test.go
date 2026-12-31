@@ -28,7 +28,7 @@ func TestSearchDialogMatchesPromptWidth(t *testing.T) {
 		t.Fatalf("search dialog height = %d, want compact dialog height %d", box.height, wantHeight)
 	}
 	view := ansi.Strip(r.View().Content)
-	for _, want := range []string{"❯ █", "[Enter] Find", "Esc"} {
+	for _, want := range []string{"❯ █", "enter find", "esc close"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("search dialog should contain %q, got %q", want, view)
 		}
@@ -92,7 +92,7 @@ func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
 		t.Fatal("search should schedule a lookup")
 	}
 	model, _ = model.Update(cmd())
-	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "No matches") {
+	if view := ansi.Strip(model.View().Content); !strings.Contains(view, "no matches") {
 		t.Fatalf("search should report that no matches were found, got %q", view)
 	}
 	for _, row := range strings.Split(model.View().Content, "\n") {

@@ -367,20 +367,24 @@ func (m Model) sectionLabel(sectionIndex int) string {
 func (m Model) controls(width int) string {
 	var labels []string
 	switch {
+	case m.search.open && m.search.cancel != nil:
+		labels = []string{"searching… • esc close", "searching…", "esc close", "esc"}
+	case m.search.open && m.search.noMatch:
+		labels = []string{"no matches • enter find • esc close", "no matches • esc close", "no matches", "esc close", "esc"}
 	case m.search.open:
-		labels = []string{"esc close", "esc"}
+		labels = []string{"enter find • esc close", "enter find • esc", "esc close", "esc"}
 	case m.search.cancel != nil:
 		labels = []string{"searching…"}
 	case m.tocOffset >= 0 || m.sessionOffset >= 0 || m.helpOffset >= 0 || m.infoOffset >= 0:
 		labels = []string{"esc close", "esc"}
 	case m.historyTop >= 0:
-		labels = []string{"end latest · ? help", "end · ?"}
+		labels = []string{"end latest • ? help", "end • ?"}
 	case m.streaming:
-		labels = []string{"enter finish · ? help", "↵ · ?"}
+		labels = []string{"enter finish • ? help", "↵ • ?"}
 	case m.current+1 < len(m.pages):
-		labels = []string{"space next · / search · ? help", "space next · /", "→ · /"}
+		labels = []string{"space next • / search • ? help", "space next • /", "→ • /"}
 	default:
-		labels = []string{"/ search · ? help", "/ · ?", "? help"}
+		labels = []string{"/ search • ? help", "/ • ?", "? help"}
 	}
 	for _, label := range labels {
 		if ansi.StringWidth(label) <= width {
