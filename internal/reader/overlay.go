@@ -1,6 +1,8 @@
 package reader
 
 import (
+	"fmt"
+	"math"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -120,6 +122,38 @@ func (m Model) overlayBounds(height int) overlayRect {
 		y:     max(0, m.height-composerRows+1-height),
 		width: m.frameWidth(), height: height,
 	}
+}
+
+// overlaySpeed draws the current token rate on the frame's right edge,
+// with the marker placed logarithmically across the supported speed range.
+func (m Model) overlaySpeed(rows []string) []string {
+	trackHeight := m.height - composerRows
+	if trackHeight <= 0 || m.speed <= 0 {
+		return rows
+	}
+	position := math.Log(float64(m.speed)/float64(MinSpeed)) /
+		math.Log(float64(MaxSpeed)/float64(MinSpeed)) * float64(trackHeight-1)
+	marker := trackHeight - 1 - int(position+0.5)
+	barX := m.frameWidth() - 1
+	glyph := m.palette().accent.Render("│")
+	for y := 0; y < trackHeight; y++ {
+		if y == marker {
+			label := fmt.Sprintf("%d tok/s", m.speed)
+			labelStart := max(0, barX-ansi.StringWidth(label)-1)
+			left := ansi.Cut(rows[y], 0, labelStart)
+			left += strings.Repeat(" ", max(0, labelStart-ansi.StringWidth(left)))
+			rows[y] = left + m.palette().accent.Render(label+" ┤")
+		} else {
+			left := ansi.Cut(rows[y], 0, barX)
+			left += strings.Repeat(" ", max(0, barX-ansi.StringWidth(left)))
+			rows[y] = left + glyph
+		}
+	}
+	if trackHeight < len(rows) && barX >= 0 {
+		junction := speedProgressJunction(m.frameWidth(), m.readingPercent())
+		rows[trackHeight] = ansi.Cut(rows[trackHeight], 0, barX) + m.palette().accent.Render(junction)
+	}
+	return rows
 }
 
 // scrollOverlayOffset moves a panel's scroll offset by delta, clamped
