@@ -73,6 +73,9 @@ type Model struct {
 	confirmQuit     bool // Quit confirmation dialog is open.
 	quitSelected    bool // Quit has focus instead of Stay.
 	search          bookSearch
+	loading         bool
+	startupErr      error
+	startupLoader   StartupLoader
 
 	session           sessions.State
 	sessionModifiedAt time.Time
@@ -92,6 +95,16 @@ type sessionOpenedMsg struct {
 	session sessions.State
 	err     error
 }
+
+type startupOpenedMsg struct {
+	book    publication.Contents
+	session sessions.State
+	speed   int
+	err     error
+}
+
+// StartupLoader prepares the book and its session after the terminal UI starts.
+type StartupLoader func() (publication.Contents, sessions.State, int, error)
 
 // tick schedules msg after delay.
 func tick[T tea.Msg](delay time.Duration, msg T) tea.Cmd {
@@ -140,10 +153,31 @@ func New(book publication.Contents, session sessions.State, speed int) Model {
 	}
 }
 
-// Init implements tea.Model. The reader has no command to run at startup;
-// its initial layout begins when Bubble Tea sends the terminal size.
-func (Model) Init() tea.Cmd {
-	return nil
+// NewLoading starts with a loading screen and prepares the book asynchronously.
+func NewLoading(load StartupLoader, session sessions.State) Model {
+	return Model{
+		loading:       true,
+		startupLoader: load,
+		session:       session,
+		paperMode:     session.PaperMode,
+		streaming:     true,
+	}
+}
+
+// StartupError reports an error raised while preparing the initial book.
+func (m Model) StartupError() error { return m.startupErr }
+
+// Init starts the initial book load after Bubble Tea has entered the terminal UI.
+func (m Model) Init() tea.Cmd {
+	if !m.loading || m.startupLoader == nil {
+		return nil
+	}
+	load := m.startupLoader
+	loadCmd := func() tea.Msg {
+		book, session, speed, err := load()
+		return startupOpenedMsg{book: book, session: session, speed: speed, err: err}
+	}
+	return tea.Batch(loadCmd, m.labelTick(labelSpinDelay))
 }
 
 // Update dispatches messages. Resize events after the first pagination
@@ -153,6 +187,15 @@ func (Model) Init() tea.Cmd {
 // because pagination does not exist yet.
 func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
+	case startupOpenedMsg:
+		m.loading = false
+		m.startupLoader = nil
+		if msg.err != nil {
+			m.startupErr = msg.err
+			return m, tea.Quit
+		}
+		next := New(msg.book, msg.session, msg.speed)
+		return next, next.applyResize(m.width, m.height)
 	case sessionOpenedMsg:
 		// Opening the picker can be canceled or superseded while books.Open runs.
 		if !m.sessionOpening || msg.id != m.sessionOpenID {
@@ -180,6 +223,10 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := next.applyResize(m.width, m.height)
 		return next, cmd
 	case tea.WindowSizeMsg:
+		if m.loading {
+			m.width, m.height = msg.Width, msg.Height
+			return m, nil
+		}
 		var overlayCmd tea.Cmd
 		if m.dialogWindowOpen() {
 			overlayCmd = m.dialogWindow.stack.Update(msg)
@@ -240,6 +287,12 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.updateDialogMouse(msg)
 		}
 	case tea.KeyPressMsg:
+		if m.loading {
+			if isInterruptKey(msg) {
+				return m, tea.Quit
+			}
+			return m, nil
+		}
 		if m.dialogWindowOpen() {
 			if isInterruptKey(msg) {
 				return m, tea.Quit

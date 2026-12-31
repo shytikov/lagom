@@ -30,6 +30,7 @@ type cliOptions struct {
 }
 
 type preparedBook struct {
+	source  string
 	book    publication.Contents
 	session sessions.State
 	speed   int
@@ -48,11 +49,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	prepared, code := options.prepareBook(stderr)
-	if code != 0 {
-		return code
-	}
-	return prepared.run(stderr)
+	return options.run(stderr)
 }
 
 // parseOptions validates flags and resolves the source path, including the
@@ -115,35 +112,25 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	return options, 0
 }
 
-// prepareBook resolves or creates a session, opens its EPUB, and applies
-// explicit speed flags ahead of saved playback settings.
-func (options cliOptions) prepareBook(stderr io.Writer) (preparedBook, int) {
+// prepareSession reads the session state needed to configure the loading UI.
+func (options cliOptions) prepareSession() (preparedBook, error) {
 	source, session := options.source, sessions.State{}
 	if options.resume {
 		saved, err := sessions.Resolve(options.sessionID)
 		if err != nil {
-			fmt.Fprintf(stderr, "lagom: %v\n", err)
-			return preparedBook{}, 1
+			return preparedBook{}, err
 		}
 		source, session = saved.BookPath, saved
 	}
 	if !options.resume {
 		bookPath, err := filepath.Abs(source)
 		if err != nil {
-			fmt.Fprintf(stderr, "lagom: %v\n", err)
-			return preparedBook{}, 1
+			return preparedBook{}, err
 		}
 		session = sessions.ForBook(bookPath)
 	}
 
-	book, err := books.Open(source)
-	if err != nil {
-		fmt.Fprintf(stderr, "lagom: %v\n", err)
-		return preparedBook{}, 1
-	}
 	// Explicit flags take precedence over the saved playback settings.
-	// CreateOnOpen persists the resolved speed, so -speed and -instant
-	// also apply on the next launch.
 	speed := options.speed
 	if session.Version != 0 && !options.speedProvided {
 		speed = session.Speed
@@ -154,18 +141,34 @@ func (options cliOptions) prepareBook(stderr io.Writer) (preparedBook, int) {
 	if speed < reader.MinSpeed || speed > reader.MaxSpeed {
 		speed = reader.InstantSpeed
 	}
-	session, err = session.CreateOnOpen(speed, book.Label())
-	if err != nil {
-		fmt.Fprintf(stderr, "lagom: could not create session: %v\n", err)
-		return preparedBook{}, 1
-	}
-	return preparedBook{book: book, session: session, speed: speed}, 0
+	return preparedBook{source: source, session: session, speed: speed}, nil
 }
 
-// run starts Bubble Tea, persists the final reading position, and
-// prints a resume hint after a clean exit.
-func (prepared preparedBook) run(stderr io.Writer) int {
-	model := reader.New(prepared.book, prepared.session, prepared.speed)
+func openPreparedBook(prepared preparedBook) (preparedBook, error) {
+	book, err := books.Open(prepared.source)
+	if err != nil {
+		return preparedBook{}, err
+	}
+	session, err := prepared.session.CreateOnOpen(prepared.speed, book.Label())
+	if err != nil {
+		return preparedBook{}, fmt.Errorf("could not create session: %w", err)
+	}
+	prepared.book, prepared.session = book, session
+	return prepared, nil
+}
+
+// run resolves the session before opening the terminal UI so the loading frame
+// uses the saved theme, then loads the book asynchronously.
+func (options cliOptions) run(stderr io.Writer) int {
+	prepared, err := options.prepareSession()
+	if err != nil {
+		fmt.Fprintf(stderr, "lagom: %v\n", err)
+		return 1
+	}
+	model := reader.NewLoading(func() (publication.Contents, sessions.State, int, error) {
+		prepared, err := openPreparedBook(prepared)
+		return prepared.book, prepared.session, prepared.speed, err
+	}, prepared.session)
 	final, runErr := tea.NewProgram(model).Run()
 	exitCode := 0
 	if runErr != nil {
@@ -173,6 +176,10 @@ func (prepared preparedBook) run(stderr io.Writer) int {
 		exitCode = 1
 	}
 	if finalModel, ok := final.(reader.Model); ok {
+		if err := finalModel.StartupError(); err != nil {
+			fmt.Fprintf(stderr, "lagom: %v\n", err)
+			return 1
+		}
 		saved, err := finalModel.PersistSession()
 		if err != nil {
 			fmt.Fprintf(stderr, "lagom: could not save reading position: %v\n", err)

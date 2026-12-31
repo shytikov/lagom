@@ -55,6 +55,9 @@ func (m Model) responseHeight() int {
 
 // View renders the transcript and composer, then overlays any open dialog.
 func (m Model) View() tea.View {
+	if m.loading {
+		return m.teaView(m.loadingContent())
+	}
 	m.syncDialogWindow()
 	if m.width == 0 || m.height == 0 {
 		return m.teaView("")
@@ -92,6 +95,25 @@ func (m Model) View() tea.View {
 		content = m.dialogWindow.stack.CompositeView(content, m.width, m.height).Content
 	}
 	return m.teaView(content)
+}
+
+func (m Model) loadingContent() string {
+	if m.width <= 0 || m.height <= 0 {
+		return ""
+	}
+	if !m.fits() {
+		return ansi.Truncate("Enlarge terminal · loading", m.width, "…")
+	}
+	width := m.frameWidth()
+	rows := make([]string, m.height)
+	barTop := m.height - composerRows
+	rows[barTop] = m.palette().progressBar(width, 0)
+	status := readerDimStyle.Italic(true).Render(m.streamingSessionLabel())
+	prompt := m.renderPrompt()
+	gap := width - indentLength - ansi.StringWidth(status)
+	rows[barTop+1] = prompt + strings.Repeat(" ", max(0, gap)) + status
+	rows[barTop+2] = m.palette().progressBar(width, 0)
+	return renderRows(rows)
 }
 
 // overlaySpeed draws the current token rate on the frame's right edge,
@@ -167,7 +189,7 @@ func (m Model) promptLabels(width int) (label, status string) {
 
 // sessionLabel is empty before pages or a session ID are available.
 func (m Model) sessionLabel() string {
-	if len(m.pages) == 0 {
+	if len(m.pages) == 0 && !m.loading {
 		return ""
 	}
 	return m.session.SessionID()
