@@ -26,7 +26,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"Esc", "Close dialog or return to the live turn"},
 	{"?", "Open or close shortcuts"},
 	{"Esc / x", "Close a panel"},
-	{"q / Ctrl+C", "Quit immediately"},
+	{"q or Ctrl+C", "Quit immediately"},
 }
 
 func (m *Model) openHelpWindow() {
@@ -46,18 +46,26 @@ func helpRows(width int) []string {
 	for _, shortcut := range shortcutLabels {
 		if width >= 45 {
 			const keyWidth = 19
-			key := shortcut.keys + strings.Repeat(" ", max(0, keyWidth-ansi.StringWidth(shortcut.keys)))
+			key := readerHeaderStyle.Render(shortcut.keys) + strings.Repeat(" ", max(0, keyWidth-ansi.StringWidth(shortcut.keys)))
 			for i, line := range wrapLines(shortcut.action, width-keyWidth) {
 				if i > 0 {
 					key = strings.Repeat(" ", keyWidth)
 				}
-				rows = append(rows, key+readerDimStyle.Render(shortcut.action[line.start:line.end]))
+				rows = append(rows, key+shortcut.action[line.start:line.end])
 			}
 			continue
 		}
 		label := shortcut.keys + "  " + shortcut.action
 		for _, line := range wrapLines(label, width) {
-			rows = append(rows, readerDimStyle.Render(label[line.start:line.end]))
+			keyEnd := min(line.end, len(shortcut.keys))
+			var row string
+			if line.start < keyEnd {
+				row += readerHeaderStyle.Render(label[line.start:keyEnd])
+			}
+			if line.end > len(shortcut.keys) {
+				row += label[max(line.start, len(shortcut.keys)):line.end]
+			}
+			rows = append(rows, row)
 		}
 	}
 	return rows
