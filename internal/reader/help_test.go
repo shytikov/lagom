@@ -3,10 +3,10 @@ package reader
 import (
 	"strings"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	bov "github.com/madicen/bubble-overlay"
 
 	"github.com/shytikov/lagom/internal/publication"
 	"github.com/shytikov/lagom/internal/sessions"
@@ -22,7 +22,7 @@ func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
 	}
 	model, _ = model.Update(textKey("?"))
 	view := ansi.Strip(model.View().Content)
-	for _, want := range []string{"╭", "Keyboard shortcuts", "×", "Space / PgDn"} {
+	for _, want := range []string{"╭", "Keyboard shortcuts", "×", bov.CloseButtonGlyph, "Space / PgDn"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("floating help box should contain %q, got %q", want, view)
 		}
@@ -44,7 +44,7 @@ func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
 	if model.(Model).helpOffset < 0 {
 		t.Fatal("clicking inside the help box should not close it")
 	}
-	// Clicking the ✕ close button closes it.
+	// Clicking the custom close glyph closes the dialog.
 	closeX, closeY := -1, -1
 	for row, line := range strings.Split(view, "\n") {
 		if column := strings.Index(line, "×"); column >= 0 {
@@ -54,7 +54,7 @@ func TestHelpFloatsAsDraggableWindowWithCloseButton(t *testing.T) {
 	}
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: closeX, Y: closeY})
 	if model.(Model).helpOffset >= 0 {
-		t.Fatal("clicking ✕ should close the help box")
+		t.Fatal("clicking the custom close glyph should close the help box")
 	}
 
 	// Reopen and close with x.

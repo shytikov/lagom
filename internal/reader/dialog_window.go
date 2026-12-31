@@ -229,6 +229,14 @@ func (m *Model) updateDialogMouse(msg tea.MouseMsg) tea.Cmd {
 	modal := bov.RenderEntryModal(content, config, nil)
 	width, height := bov.ModalCellSize(modal)
 	mouse := msg.Mouse()
+	if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft &&
+		modalCloseGlyphAt(modal, mouse.X-state.left, mouse.Y-state.top) {
+		_, cmd := state.stack.Pop()
+		m.closeActiveDialog()
+		state.kind = ""
+		state.dragging = false
+		return cmd
+	}
 	titleBarClick := false
 	switch event := msg.(type) {
 	case tea.MouseClickMsg:
@@ -262,6 +270,20 @@ func (m *Model) updateDialogMouse(msg tea.MouseMsg) tea.Cmd {
 		return tea.Batch(cmd, m.mouseClick(m.dialogMouseClick(click)))
 	}
 	return cmd
+}
+
+func modalCloseGlyphAt(modal string, x, y int) bool {
+	if x < 0 || y < 0 {
+		return false
+	}
+	for row, line := range strings.Split(ansi.Strip(modal), "\n") {
+		if row != y {
+			continue
+		}
+		index := strings.LastIndex(line, "×")
+		return index >= 0 && ansi.StringWidth(line[:index]) == x
+	}
+	return false
 }
 
 func (m Model) dialogMouseClick(msg tea.MouseClickMsg) tea.MouseClickMsg {
