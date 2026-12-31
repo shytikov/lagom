@@ -7,11 +7,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// overlayWidth matches the reader prompt's available width.
-func (m Model) overlayWidth() int {
-	return m.frameWidth()
-}
-
 // overlayInnerWidth is the content width inside a box's border and padding.
 func overlayInnerWidth(width int) int {
 	return max(8, width-4)
@@ -33,13 +28,13 @@ func (m *Model) closePanels() {
 	m.infoOffset, m.helpOffset, m.tocOffset, m.sessionOffset = -1, -1, -1, -1
 }
 
-// scrollableOverlay sizes a panel and its viewport together so drawing,
-// keyboard scrolling, and mouse hit testing use the same bounds.
+// scrollableOverlay sizes a panel and its viewport together from the number
+// of body rows, so drawing, keyboard scrolling, and mouse hit testing agree.
 func (m Model) scrollableOverlay(rows int) overlayViewport {
 	const borderRows = overlayBodyRow + 1
 	height := min(m.transcriptHeight()+composerGap, rows+borderRows)
 	return overlayViewport{
-		box:             m.overlayBounds(m.overlayWidth(), height),
+		box:             m.overlayBounds(height),
 		rows:            rows,
 		visible:         max(1, height-borderRows),
 		progressPercent: m.readingPercent(),
@@ -72,13 +67,13 @@ type overlayRect struct {
 	width, height int
 }
 
-// overlayBounds places a box above the prompt row, in frame coordinates.
+// overlayBounds places a box of the given height above the prompt row.
 // It is pure so mouse clicks hit-test the same rectangle View renders.
-func (m Model) overlayBounds(width, height int) overlayRect {
+func (m Model) overlayBounds(height int) overlayRect {
 	return overlayRect{
 		x:     0,
 		y:     max(0, m.height-composerRows+1-height),
-		width: width, height: height,
+		width: m.frameWidth(), height: height,
 	}
 }
 
@@ -102,7 +97,7 @@ func renderOverlayBox(body []string, inner int, palette readerPalette, frameWidt
 	bottom := []rune("╰" + rule + "╯")
 	position := progressMarkerPosition(frameWidth, progressPercent)
 	if position >= 0 && position < len(bottom) {
-		bottom[position] = progressMarkerRune(frameWidth, progressPercent, '├', '┤')
+		bottom[position] = progressMarkerRune(position, frameWidth, '├', '┤')
 	}
 	return append(lines, palette.accent.Render(string(bottom)))
 }

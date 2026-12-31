@@ -41,14 +41,11 @@ func (m *Model) openSessions() {
 }
 
 func (m Model) sessionViewport() overlayViewport {
-	return m.scrollableOverlay(len(m.sessionEntries) + boolInt(m.sessionError != ""))
-}
-
-func boolInt(value bool) int {
-	if value {
-		return 1
+	rows := len(m.sessionEntries)
+	if m.sessionError != "" {
+		rows++
 	}
-	return 0
+	return m.scrollableOverlay(rows)
 }
 
 func (m *Model) keepSessionSelectionVisible() {

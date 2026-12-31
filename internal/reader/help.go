@@ -66,7 +66,7 @@ func helpRows(width int) []string {
 // prepareHelpRows returns the help rows for the current box inner width,
 // rebuilding the cache when the width changes.
 func (m *Model) prepareHelpRows() []string {
-	width := overlayInnerWidth(m.overlayWidth())
+	width := overlayInnerWidth(m.frameWidth())
 	if m.helpRowsCache == nil || m.helpRowsWidth != width {
 		m.helpRowsCache = helpRows(width)
 		m.helpRowsWidth = width
@@ -78,10 +78,10 @@ func (m *Model) prepareHelpRows() []string {
 // Callers that open the panel prepare the cache first; a miss here just
 // recomputes rows for this render.
 func (m Model) cachedHelpRows() []string {
-	if m.helpRowsCache != nil && m.helpRowsWidth == overlayInnerWidth(m.overlayWidth()) {
+	if m.helpRowsCache != nil && m.helpRowsWidth == overlayInnerWidth(m.frameWidth()) {
 		return m.helpRowsCache
 	}
-	return helpRows(overlayInnerWidth(m.overlayWidth()))
+	return helpRows(overlayInnerWidth(m.frameWidth()))
 }
 
 func (m Model) helpBoxRect() overlayRect {

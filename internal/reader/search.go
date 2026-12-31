@@ -262,9 +262,8 @@ func (m *Model) applySearchResult(result searchResultMsg) {
 }
 
 func (m Model) searchBoxRect() overlayRect {
-	width := m.overlayWidth()
 	height := min(overlayBodyRow+2, m.transcriptHeight()+composerGap)
-	return m.overlayBounds(width, height)
+	return m.overlayBounds(height)
 }
 
 func (m Model) overlaySearch(rows []string) []string {
