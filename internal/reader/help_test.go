@@ -17,7 +17,7 @@ func TestHelpPanelClosesOnOutsideClick(t *testing.T) {
 	model, _ = model.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	model, _ = model.Update(textKey("?"))
 	model, _ = model.Update(textKey("?"))
-	if model.(Model).helpOffset >= 0 {
+	if model.(Model).overlays.help.offset >= 0 {
 		t.Fatal("? should toggle the shortcuts panel closed")
 	}
 	model, _ = model.Update(textKey("?"))
@@ -41,20 +41,20 @@ func TestHelpPanelClosesOnOutsideClick(t *testing.T) {
 
 	// Clicking inside the box leaves it open.
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + paneMargin + 2, Y: y + 2})
-	if model.(Model).helpOffset < 0 {
+	if model.(Model).overlays.help.offset < 0 {
 		t.Fatal("clicking inside the help box should not close it")
 	}
 	// Reopen and close with x.
 	model, _ = model.Update(textKey("?"))
 	model, _ = model.Update(textKey("x"))
-	if model.(Model).helpOffset >= 0 {
+	if model.(Model).overlays.help.offset >= 0 {
 		t.Fatal("x should close the help box")
 	}
 
 	// Reopen and close by clicking outside the box.
 	model, _ = model.Update(textKey("?"))
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: paneMargin, Y: 23})
-	if model.(Model).helpOffset >= 0 {
+	if model.(Model).overlays.help.offset >= 0 {
 		t.Fatal("clicking outside the help box should close it")
 	}
 }
@@ -139,7 +139,7 @@ func TestShortcutsScrollInNarrowPane(t *testing.T) {
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	r := model.(Model)
-	if r.helpOffset >= 0 || r.current != 0 || !r.streaming {
+	if r.overlays.help.offset >= 0 || r.current != 0 || !r.streaming {
 		t.Fatal("leaving help should return to the current reading turn")
 	}
 }

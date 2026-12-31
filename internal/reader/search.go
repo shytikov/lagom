@@ -28,6 +28,7 @@ func (match searchMatch) overlaps(section, start, end int) bool {
 	return match.section == section && max(start, match.start) < min(end, match.end)
 }
 
+// bookSearch tracks the query, active scan, and current match.
 type bookSearch struct {
 	open    bool
 	draft   string
@@ -56,16 +57,16 @@ type searchResultMsg struct {
 
 // openSearch resets the query and closes other panels before showing search.
 func (m *Model) openSearch() {
-	m.search.stop()
-	m.search.open = true
-	m.search.draft = ""
-	m.search.noMatch = false
+	m.overlays.search.stop()
+	m.overlays.search.open = true
+	m.overlays.search.draft = ""
+	m.overlays.search.noMatch = false
 	m.closePanels()
 }
 
 func (m *Model) closeSearch() {
-	m.search.stop()
-	m.search.open = false
+	m.overlays.search.stop()
+	m.overlays.search.open = false
 }
 
 func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
@@ -73,10 +74,10 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "esc":
 		m.closeSearch()
 	case "enter":
-		if m.search.cancel != nil {
+		if m.overlays.search.cancel != nil {
 			return nil
 		}
-		words := strings.Fields(m.search.draft)
+		words := strings.Fields(m.overlays.search.draft)
 		if len(words) == 0 || len(m.pages) == 0 {
 			return nil
 		}
@@ -88,10 +89,10 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 		return m.findMatch(pattern, false, false)
 	case "backspace", "ctrl+h":
 		start := 0
-		for graphemes := uniseg.NewGraphemes(m.search.draft); graphemes.Next(); {
+		for graphemes := uniseg.NewGraphemes(m.overlays.search.draft); graphemes.Next(); {
 			start, _ = graphemes.Positions()
 		}
-		m.editSearch(m.search.draft[:start])
+		m.editSearch(m.overlays.search.draft[:start])
 	case "space":
 		m.appendSearch(" ")
 	default:
@@ -103,9 +104,9 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func (m *Model) editSearch(text string) {
-	m.search.stop()
-	m.search.draft = text
-	m.search.noMatch = false
+	m.overlays.search.stop()
+	m.overlays.search.draft = text
+	m.overlays.search.noMatch = false
 }
 
 // appendSearch normalizes whitespace, drops control characters, and caps
@@ -115,7 +116,7 @@ func (m *Model) appendSearch(text string) {
 		return
 	}
 	var added strings.Builder
-	available := maxSearchBytes - len(m.search.draft)
+	available := maxSearchBytes - len(m.overlays.search.draft)
 	for _, char := range text {
 		if unicode.IsSpace(char) {
 			char = ' '
@@ -131,13 +132,13 @@ func (m *Model) appendSearch(text string) {
 		available -= size
 	}
 	if added.Len() > 0 {
-		m.editSearch(m.search.draft + added.String())
+		m.editSearch(m.overlays.search.draft + added.String())
 	}
 }
 
 // findMatch captures offsets in the book so the result remains valid after reflow.
 func (m *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd {
-	if pattern == nil || m.search.cancel != nil || !m.fits() || len(m.pages) == 0 {
+	if pattern == nil || m.overlays.search.cancel != nil || !m.fits() || len(m.pages) == 0 {
 		return nil
 	}
 	page := m.pages[m.current]
@@ -145,7 +146,7 @@ func (m *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 	if backward {
 		offset = page.end()
 	}
-	match := m.search.match
+	match := m.overlays.search.match
 	if repeat && match.section == page.section && match.start >= page.start() && match.start < page.end() {
 		// Advance from the current match edge so n/N never returns the same match.
 		offset = match.end
@@ -154,10 +155,10 @@ func (m *Model) findMatch(pattern *regexp.Regexp, backward, repeat bool) tea.Cmd
 		}
 	}
 
-	m.search.id++
+	m.overlays.search.id++
 	ctx, cancel := context.WithCancel(context.Background())
-	m.search.cancel, m.search.noMatch = cancel, false
-	id, sections, section := m.search.id, m.book.Sections, page.section
+	m.overlays.search.cancel, m.overlays.search.noMatch = cancel, false
+	id, sections, section := m.overlays.search.id, m.book.Sections, page.section
 	return func() tea.Msg {
 		match, found := scanBook(ctx, sections, pattern, section, offset, backward)
 		return searchResultMsg{id: id, pattern: pattern, match: match, found: found}
@@ -235,18 +236,18 @@ func lastMatch(ctx context.Context, pattern *regexp.Regexp, text string) []int {
 // applySearchResult ignores stale scans, then moves the reader to a match
 // and anchors the matching text in the page.
 func (m *Model) applySearchResult(result searchResultMsg) {
-	if m.search.cancel == nil || result.id != m.search.id {
+	if m.overlays.search.cancel == nil || result.id != m.overlays.search.id {
 		return
 	}
-	m.search.cancel()
-	m.search.cancel = nil
+	m.overlays.search.cancel()
+	m.overlays.search.cancel = nil
 	if !result.found {
-		m.search.noMatch = true
+		m.overlays.search.noMatch = true
 		return
 	}
 	match := result.match
-	m.search.pattern, m.search.match = result.pattern, match
-	m.search.open = false
+	m.overlays.search.pattern, m.overlays.search.match = result.pattern, match
+	m.overlays.search.open = false
 	m.historyTop = -1
 	target := m.pageContaining(match.section, match.start)
 	if target != m.current {
@@ -268,7 +269,7 @@ func (m Model) searchBoxRect() overlayRect {
 
 func (m Model) overlaySearch(rows []string) []string {
 	box := m.searchBoxRect()
-	query := m.search.draft
+	query := m.overlays.search.draft
 	inner := overlayInnerWidth(box.width)
 	for cut := max(0, ansi.StringWidth(query)-(inner-3)); cut > 0; cut++ {
 		tail := ansi.TruncateLeft(query, cut, "")

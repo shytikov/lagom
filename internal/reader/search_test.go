@@ -39,7 +39,7 @@ func TestCtrlFOpensBookSearch(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Sections: plainSections("Search me.")}, sessions.State{}, DefaultSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
-	if !model.(Model).search.open {
+	if !model.(Model).overlays.search.open {
 		t.Fatal("Ctrl+F should open book search")
 	}
 }
@@ -59,8 +59,8 @@ func TestSearchNavigatesMatchesAcrossChapters(t *testing.T) {
 		}
 		model, _ = model.Update(cmd())
 		r := model.(Model)
-		hit := r.search.match
-		if r.search.open || r.streaming || r.pages[r.current].section != section || hit.section != section {
+		hit := r.overlays.search.match
+		if r.overlays.search.open || r.streaming || r.pages[r.current].section != section || hit.section != section {
 			t.Fatalf("search should show the matching page immediately, got page %d and hit %+v", r.current, hit)
 		}
 		if got := strings.Index(sections[section].Text, text); hit.start != got || hit.end != got+len(text) {
@@ -112,7 +112,7 @@ func TestSearchMissAndCanceledLookupKeepReadingPosition(t *testing.T) {
 		t.Fatal("canceled worker still found the matching passage")
 	}
 	model, _ = model.Update(result)
-	if r := model.(Model); r.search.open || r.current != 0 {
+	if r := model.(Model); r.overlays.search.open || r.current != 0 {
 		t.Fatalf("canceling a pending lookup should keep the reader on page one, got page %d", r.current)
 	}
 }
@@ -131,7 +131,7 @@ func TestSearchKeepsMatchInViewAfterReflow(t *testing.T) {
 	model = applyWindowSize(model, minWidth, minHeight)
 	r := model.(Model)
 	current := r.pages[r.current]
-	if hit := r.search.match; hit.start < current.start() || hit.start >= current.end() || r.pageAnchor != hit.start {
+	if hit := r.overlays.search.match; hit.start < current.start() || hit.start >= current.end() || r.pageAnchor != hit.start {
 		t.Fatalf("reflow should keep the match on the visible page, got %+v on %+v", hit, current)
 	}
 }

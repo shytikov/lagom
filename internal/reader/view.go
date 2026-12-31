@@ -70,7 +70,7 @@ func (m Model) View() tea.View {
 	for len(rows) < m.height-composerRows {
 		rows = append(rows, "")
 	}
-	if m.infoOffset >= 0 || m.helpOffset >= 0 || m.tocOffset >= 0 || m.sessionOffset >= 0 || m.search.open || m.speedOverlay {
+	if m.overlays.info.offset >= 0 || m.overlays.help.offset >= 0 || m.overlays.toc.offset >= 0 || m.overlays.picker.offset >= 0 || m.overlays.search.open || m.overlays.speed.open {
 		// Mute the transcript behind the overlay while keeping the composer bright.
 		muteRows(rows)
 	}
@@ -80,22 +80,22 @@ func (m Model) View() tea.View {
 		m.progressBar(m.chapterPercent()),
 		m.footer(),
 	)
-	if m.speedOverlay {
+	if m.overlays.speed.open {
 		rows = m.overlaySpeed(rows)
 	}
-	if m.infoOffset >= 0 {
+	if m.overlays.info.offset >= 0 {
 		rows = m.overlayBookInfo(rows)
 	}
-	if m.tocOffset >= 0 {
+	if m.overlays.toc.offset >= 0 {
 		rows = m.overlayTOC(rows)
 	}
-	if m.sessionOffset >= 0 {
+	if m.overlays.picker.offset >= 0 {
 		rows = m.overlaySessions(rows)
 	}
-	if m.helpOffset >= 0 {
+	if m.overlays.help.offset >= 0 {
 		rows = m.overlayHelp(rows)
 	}
-	if m.search.open {
+	if m.overlays.search.open {
 		rows = m.overlaySearch(rows)
 	}
 	return m.teaView(renderRows(rows))
@@ -351,15 +351,15 @@ func (m Model) sectionLabel(sectionIndex int) string {
 func (m Model) controls(width int) string {
 	var labels []string
 	switch {
-	case m.search.open && m.search.cancel != nil:
+	case m.overlays.search.open && m.overlays.search.cancel != nil:
 		labels = []string{"searching… • esc close", "searching…", "esc close", "esc"}
-	case m.search.open && m.search.noMatch:
+	case m.overlays.search.open && m.overlays.search.noMatch:
 		labels = []string{"no matches • enter find • esc close", "no matches • esc close", "no matches", "esc close", "esc"}
-	case m.search.open:
+	case m.overlays.search.open:
 		labels = []string{"enter find • esc close", "enter find • esc", "esc close", "esc"}
-	case m.search.cancel != nil:
+	case m.overlays.search.cancel != nil:
 		labels = []string{"searching…"}
-	case m.tocOffset >= 0 || m.sessionOffset >= 0 || m.helpOffset >= 0 || m.infoOffset >= 0:
+	case m.overlays.toc.offset >= 0 || m.overlays.picker.offset >= 0 || m.overlays.help.offset >= 0 || m.overlays.info.offset >= 0:
 		labels = []string{"esc close", "esc"}
 	case m.historyTop >= 0:
 		labels = []string{"end latest • ? help", "end • ?"}

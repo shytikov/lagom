@@ -8,7 +8,7 @@ import (
 
 func (m *Model) openBookInfo() {
 	m.closePanels()
-	m.infoOffset = 0
+	m.overlays.info.offset = 0
 }
 
 func (m Model) clickedBookTitle(x, y int) bool {
@@ -71,11 +71,11 @@ func (m Model) bookInfoLayout() ([]string, overlayViewport) {
 
 func (m *Model) scrollBookInfo(delta int) {
 	_, viewport := m.bookInfoLayout()
-	m.infoOffset = scrollOverlayOffset(m.infoOffset, delta, viewport.lastOffset())
+	m.overlays.info.offset = scrollOverlayOffset(m.overlays.info.offset, delta, viewport.lastOffset())
 }
 
 func (m Model) overlayBookInfo(rows []string) []string {
 	body, viewport := m.bookInfoLayout()
-	start, end := viewport.window(m.infoOffset)
+	start, end := viewport.window(m.overlays.info.offset)
 	return viewport.overlay(rows, body[start:end], m.palette())
 }

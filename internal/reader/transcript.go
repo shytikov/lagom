@@ -137,7 +137,7 @@ func (m Model) liveTurnRows() []string {
 	state := liveTurnState{
 		width: m.width, height: m.height, current: m.current,
 		pageAnchor: m.pageAnchor, revealed: m.revealed, streaming: m.streaming,
-		paperMode: m.paperMode, searchMatch: m.search.match,
+		paperMode: m.paperMode, searchMatch: m.overlays.search.match,
 	}
 	if m.liveCache != nil && m.liveCache.valid && m.liveCache.state == state {
 		return m.liveCache.rows
@@ -164,7 +164,7 @@ func (m Model) buildLiveTurnRows() []string {
 			break
 		}
 		end := min(line.end, m.revealed)
-		match := m.search.match
+		match := m.overlays.search.match
 		var content string
 		if match.overlaps(current.section, line.start, end) {
 			from, to := max(line.start, match.start), min(end, match.end)

@@ -21,7 +21,7 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 	}
 	model, _ = model.Update(textKey("t"))
 	r := model.(Model)
-	if r.tocOffset < 0 {
+	if r.overlays.toc.offset < 0 {
 		t.Fatal("t should open the table of contents")
 	}
 	view := ansi.Strip(model.View().Content)
@@ -43,7 +43,7 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 	}
 	model, cmd := model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: targetX, Y: targetY})
 	r = model.(Model)
-	if r.tocOffset >= 0 {
+	if r.overlays.toc.offset >= 0 {
 		t.Fatal("clicking a chapter should close the table of contents")
 	}
 	if r.pages[r.current].section != 2 {
@@ -54,16 +54,16 @@ func TestTableOfContentsJumpsToChapter(t *testing.T) {
 	}
 	// Esc closes, and clicking outside closes too.
 	model, _ = model.Update(textKey("t"))
-	if model.(Model).tocOffset < 0 {
+	if model.(Model).overlays.toc.offset < 0 {
 		t.Fatal("t should reopen the table of contents")
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if model.(Model).tocOffset >= 0 {
+	if model.(Model).overlays.toc.offset >= 0 {
 		t.Fatal("Esc should close the table of contents")
 	}
 	model, _ = model.Update(textKey("t"))
 	model, _ = model.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: paneMargin, Y: 23})
-	if model.(Model).tocOffset >= 0 {
+	if model.(Model).overlays.toc.offset >= 0 {
 		t.Fatal("clicking outside the box should close the table of contents")
 	}
 }
@@ -93,15 +93,15 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 	box := r.tocViewport().box
 	x := box.x + paneMargin + 2
 	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 1, Button: tea.MouseLeft})
-	if r = model.(Model); r.current != 0 || r.tocOffset != 0 || r.tocSelected != 1 {
+	if r = model.(Model); r.current != 0 || r.overlays.toc.offset != 0 || r.overlays.toc.selected != 1 {
 		t.Fatal("clicking the header should leave the table of contents open")
 	}
 	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + box.height - 1, Button: tea.MouseLeft})
-	if r = model.(Model); r.current != 0 || r.tocOffset != 0 || r.tocSelected != 1 {
+	if r = model.(Model); r.current != 0 || r.overlays.toc.offset != 0 || r.overlays.toc.selected != 1 {
 		t.Fatal("clicking the bottom border should leave the table of contents open")
 	}
 	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + overlayBodyRow + 1, Button: tea.MouseLeft})
-	if r = model.(Model); r.current != 1 || r.historyTop >= 0 || r.tocOffset >= 0 {
+	if r = model.(Model); r.current != 1 || r.historyTop >= 0 || r.overlays.toc.offset >= 0 {
 		t.Fatal("clicking a chapter should return to the live view at that chapter")
 	}
 }
@@ -125,7 +125,7 @@ func TestFooterChapterClick(t *testing.T) {
 	end := start + ansi.StringWidth(r.chapterLabel())
 	for _, x := range []int{start - 1, start, end - 1, end} {
 		model, _ := r.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: r.height - 1})
-		if open := model.(Model).tocOffset >= 0; open != (start <= x && x < end) {
+		if open := model.(Model).overlays.toc.offset >= 0; open != (start <= x && x < end) {
 			t.Errorf("footer click at column %d: contents open = %v", x, open)
 		}
 	}
@@ -144,8 +144,8 @@ func TestSessionLabelClick(t *testing.T) {
 	for _, x := range []int{start - 1, start, end - 1, end} {
 		model, _ := r.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: r.height - composerRows + 1})
 		got := model.(Model)
-		if wantOpen := start <= x && x < end; (got.sessionOffset >= 0) != wantOpen {
-			t.Errorf("unexpected session picker state at column %d: offset %d", x, got.sessionOffset)
+		if wantOpen := start <= x && x < end; (got.overlays.picker.offset >= 0) != wantOpen {
+			t.Errorf("unexpected session picker state at column %d: offset %d", x, got.overlays.picker.offset)
 		}
 	}
 }
@@ -155,7 +155,7 @@ func TestTOCEnterOpensSelectedChapter(t *testing.T) {
 	r.applyResize(80, 24)
 	r.jumpToPage(1, true)
 	r.openTOC()
-	if r.tocSelected != 1 {
+	if r.overlays.toc.selected != 1 {
 		t.Fatal("expected current chapter to be selected")
 	}
 	r.tocKey(tea.KeyPressMsg{Code: tea.KeyDown})
@@ -165,7 +165,7 @@ func TestTOCEnterOpensSelectedChapter(t *testing.T) {
 		t.Fatal("moving selection changed reading position")
 	}
 	r.tocKey(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if r.current != 0 || r.tocOffset >= 0 {
+	if r.current != 0 || r.overlays.toc.offset >= 0 {
 		t.Fatal("Enter should open the selected chapter and close the list")
 	}
 }

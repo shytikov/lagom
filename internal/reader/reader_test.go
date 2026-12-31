@@ -217,7 +217,7 @@ func TestEqualsResetsStreamingSpeedToDefault(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Sections: plainSections("A turn.")}, sessions.State{}, 100))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("="))
-	if r := model.(Model); r.speed != DefaultSpeed || !r.speedOverlay {
+	if r := model.(Model); r.speed != DefaultSpeed || !r.overlays.speed.open {
 		t.Fatalf("= should reset streaming speed to %d tok/s, got %d", DefaultSpeed, r.speed)
 	}
 

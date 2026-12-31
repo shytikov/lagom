@@ -21,7 +21,7 @@ type tocEntry struct {
 
 // layoutTOC indexes the first page of each chapter after pagination.
 func (m *Model) layoutTOC() {
-	m.tocEntries = nil
+	m.overlays.toc.entries = nil
 	if len(m.book.TOC) > 0 {
 		firstPage := make(map[int]int)
 		for i, page := range m.pages {
@@ -39,7 +39,7 @@ func (m *Model) layoutTOC() {
 				} else {
 					hasNavigableEntry = true
 				}
-				m.tocEntries = append(m.tocEntries, tocEntry{section: entry.Section, page: page, label: entry.Title, depth: depth})
+				m.overlays.toc.entries = append(m.overlays.toc.entries, tocEntry{section: entry.Section, page: page, label: entry.Title, depth: depth})
 				appendEntries(entry.Children, depth+1)
 			}
 		}
@@ -47,30 +47,30 @@ func (m *Model) layoutTOC() {
 		if hasNavigableEntry {
 			return
 		}
-		m.tocEntries = nil
+		m.overlays.toc.entries = nil
 	}
 	previous := -1
 	for i, page := range m.pages {
 		if page.section != previous {
-			m.tocEntries = append(m.tocEntries, tocEntry{section: page.section, page: i, label: m.sectionLabel(page.section)})
+			m.overlays.toc.entries = append(m.overlays.toc.entries, tocEntry{section: page.section, page: i, label: m.sectionLabel(page.section)})
 			previous = page.section
 		}
 	}
 }
 
 func (m Model) tocViewport() overlayViewport {
-	return m.scrollableOverlay(len(m.tocEntries))
+	return m.scrollableOverlay(len(m.overlays.toc.entries))
 }
 
 // openTOC closes other panels, then selects the current chapter in the
 // table of contents.
 func (m *Model) openTOC() {
 	m.closePanels()
-	m.tocOffset, m.tocSelected = 0, 0
+	m.overlays.toc.offset, m.overlays.toc.selected = 0, 0
 	section, ok := m.currentSection()
-	for i, entry := range m.tocEntries {
+	for i, entry := range m.overlays.toc.entries {
 		if ok && entry.section == section {
-			m.tocSelected = i
+			m.overlays.toc.selected = i
 			break
 		}
 	}
@@ -79,23 +79,23 @@ func (m *Model) openTOC() {
 
 func (m *Model) keepTOCSelectionVisible() {
 	v := m.tocViewport()
-	m.tocOffset = v.offsetForSelection(m.tocOffset, m.tocSelected)
+	m.overlays.toc.offset = v.offsetForSelection(m.overlays.toc.offset, m.overlays.toc.selected)
 }
 
 func (m *Model) scrollTOC(delta int) {
 	v := m.tocViewport()
-	m.tocOffset = scrollOverlayOffset(m.tocOffset, delta, v.lastOffset())
-	m.tocSelected = min(max(m.tocOffset, m.tocSelected), max(0, len(m.tocEntries)-1), m.tocOffset+v.visible-1)
+	m.overlays.toc.offset = scrollOverlayOffset(m.overlays.toc.offset, delta, v.lastOffset())
+	m.overlays.toc.selected = min(max(m.overlays.toc.offset, m.overlays.toc.selected), max(0, len(m.overlays.toc.entries)-1), m.overlays.toc.offset+v.visible-1)
 }
 
 func (m *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
 	v := m.tocViewport()
-	cmd := v.handleKey(msg, &m.tocSelected, max(0, len(m.tocEntries)-1), func() tea.Cmd {
-		return m.jumpToTOCEntry(m.tocSelected)
+	cmd := v.handleKey(msg, &m.overlays.toc.selected, max(0, len(m.overlays.toc.entries)-1), func() tea.Cmd {
+		return m.jumpToTOCEntry(m.overlays.toc.selected)
 	})
-	if m.tocSelected < 0 {
-		m.tocOffset = -1
-	} else if m.tocOffset >= 0 {
+	if m.overlays.toc.selected < 0 {
+		m.overlays.toc.offset = -1
+	} else if m.overlays.toc.offset >= 0 {
 		m.keepTOCSelectionVisible()
 	}
 	return cmd
@@ -104,14 +104,14 @@ func (m *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
 // jumpToTOCEntry closes the panel and jumps to the chapter at index,
 // or does nothing when the index is out of range.
 func (m *Model) jumpToTOCEntry(index int) tea.Cmd {
-	entries := m.tocEntries
+	entries := m.overlays.toc.entries
 	if index < 0 || index >= len(entries) {
 		return nil
 	}
 	if entries[index].page < 0 {
 		return nil
 	}
-	m.tocOffset = -1
+	m.overlays.toc.offset = -1
 	m.historyTop = -1
 	return m.jumpToPage(entries[index].page, false)
 }
@@ -124,25 +124,25 @@ func (m *Model) tocClick(x, y int) tea.Cmd {
 	viewport := m.tocViewport()
 	box := viewport.box
 	if box.dismissesOnClick(x, y) {
-		m.tocOffset = -1
+		m.overlays.toc.offset = -1
 		return nil
 	}
 	row := y - box.y - overlayBodyRow
 	if row < 0 || row >= viewport.visible || x == box.x || x == box.x+box.width-1 {
 		return nil
 	}
-	return m.jumpToTOCEntry(m.tocOffset + row)
+	return m.jumpToTOCEntry(m.overlays.toc.offset + row)
 }
 
 func (m Model) overlayTOC(rows []string) []string {
 	viewport := m.tocViewport()
-	start, end := viewport.window(m.tocOffset)
+	start, end := viewport.window(m.overlays.toc.offset)
 	inner := overlayInnerWidth(viewport.box.width)
 	body := make([]string, 0, end-start)
-	for i, entry := range m.tocEntries[start:end] {
+	for i, entry := range m.overlays.toc.entries[start:end] {
 		indent := min(inner-2, entry.depth*2)
 		prefix := strings.Repeat(" ", indent)
-		if start+i == m.tocSelected {
+		if start+i == m.overlays.toc.selected {
 			prefix += m.renderCursor() + " "
 		} else {
 			prefix += strings.Repeat(" ", indentLength)

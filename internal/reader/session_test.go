@@ -24,31 +24,31 @@ func TestSessionShortcutTogglesPicker(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed))
 	model = applyWindowSize(model, 80, 20)
 	model, _ = model.Update(textKey("s"))
-	if model.(Model).sessionOffset < 0 {
+	if model.(Model).overlays.picker.offset < 0 {
 		t.Fatal("s should open the session picker")
 	}
 	model, _ = model.Update(textKey("s"))
-	if model.(Model).sessionOffset >= 0 {
+	if model.(Model).overlays.picker.offset >= 0 {
 		t.Fatal("s should close the session picker")
 	}
 }
 
 func TestSessionPickerIgnoresRepeatedEnterWhileOpening(t *testing.T) {
 	model := applyWindowSize(New(publication.Contents{Title: "Current", Sections: plainSections("A page.")}, sessions.State{}, InstantSpeed), 80, 20).(Model)
-	model.sessionEntries = []sessionEntry{{state: sessions.State{BookPath: filepath.Join(t.TempDir(), "book.epub")}, label: "saved book"}}
-	model.sessionOffset = 0
+	model.overlays.picker.entries = []sessionEntry{{state: sessions.State{BookPath: filepath.Join(t.TempDir(), "book.epub")}, label: "saved book"}}
+	model.overlays.picker.offset = 0
 
 	cmd := model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if cmd == nil || !model.sessionOpening {
+	if cmd == nil || !model.overlays.picker.opening {
 		t.Fatal("Enter should start one session load and mark the picker as opening")
 	}
-	openID := model.sessionOpenID
+	openID := model.overlays.picker.openID
 	if repeated := model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEnter}); repeated != nil {
 		t.Fatal("repeated Enter should not start another session load")
 	}
 
 	model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if model.sessionOpening || model.sessionOffset >= 0 {
+	if model.overlays.picker.opening || model.overlays.picker.offset >= 0 {
 		t.Fatal("Escape should close the picker and cancel its pending open")
 	}
 	updated, _ := model.Update(sessionOpenedMsg{
@@ -62,8 +62,8 @@ func TestSessionPickerIgnoresRepeatedEnterWhileOpening(t *testing.T) {
 func TestOpeningSessionRejectsTicksFromReplacedReader(t *testing.T) {
 	model := applyWindowSize(New(sessionBook(), sessions.State{}, DefaultSpeed), 80, 20).(Model)
 	oldStreamID := model.streamID
-	model.sessionOpening = true
-	model.sessionOpenID = 1
+	model.overlays.picker.opening = true
+	model.overlays.picker.openID = 1
 	updated, _ := model.Update(sessionOpenedMsg{
 		id: 1, book: sessionBook(), session: sessions.State{Speed: DefaultSpeed},
 	})

@@ -15,6 +15,8 @@ import (
 // Model is the Bubble Tea model for one reading session. It repaginates
 // the book on resize and rewraps archived text to the new width.
 type Model struct {
+	overlays overlayState
+
 	book publication.Contents
 
 	width, height int
@@ -45,34 +47,18 @@ type Model struct {
 	streamJitter    int // Offset of the last release from its nominal timing.
 	speed           int
 
-	history         []readingTurn
-	seen            textLine // Text already shown in this turn, including before a resize.
-	historyLines    []string // Book intro and completed turns at the current width.
-	historyTop      int      // -1 follows the live turn.
-	streamTop       int      // Holds the viewport steady while the current response streams.
-	streamTopValid  bool
-	liveCache       *liveTurnCache
-	pace            readingPace
-	infoOffset      int // -1 hides Book info.
-	helpOffset      int // -1 hides the shortcuts panel.
-	tocSelected     int
-	tocOffset       int // -1 hides the table of contents.
-	tocEntries      []tocEntry
-	sessionEntries  []sessionEntry
-	sessionOffset   int // -1 hides the picker.
-	sessionSelected int
-	sessionError    string
-	sessionOpening  bool   // Prevent repeated Enter from launching duplicate book loads.
-	sessionOpenID   uint64 // Rejects results from canceled or superseded loads.
-	speedOverlay    bool
-	speedOverlayID  uint64
-	paperMode       bool
-	helpRowsWidth   int
-	helpRowsCache   []string
-	search          bookSearch
-	loading         bool
-	startupErr      error
-	startupLoader   StartupLoader
+	history        []readingTurn
+	seen           textLine // Text already shown in this turn, including before a resize.
+	historyLines   []string // Book intro and completed turns at the current width.
+	historyTop     int      // -1 follows the live turn.
+	streamTop      int      // Holds the viewport steady while the current response streams.
+	streamTopValid bool
+	liveCache      *liveTurnCache
+	pace           readingPace
+	paperMode      bool
+	loading        bool
+	startupErr     error
+	startupLoader  StartupLoader
 
 	session           sessions.State
 	sessionModifiedAt time.Time
@@ -130,16 +116,18 @@ func New(book publication.Contents, session sessions.State, speed int) Model {
 		sectionWords[i+1] = sectionWords[i] + len(wordEnds[i])
 	}
 	return Model{
-		book:              book,
-		wrapped:           make(map[int][][]wrappedParagraph),
-		rng:               rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		speed:             speed,
-		historyTop:        -1,
-		liveCache:         &liveTurnCache{},
-		infoOffset:        -1,
-		helpOffset:        -1,
-		tocOffset:         -1,
-		sessionOffset:     -1,
+		book:       book,
+		wrapped:    make(map[int][][]wrappedParagraph),
+		rng:        rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		speed:      speed,
+		historyTop: -1,
+		liveCache:  &liveTurnCache{},
+		overlays: overlayState{
+			info:   infoState{offset: -1},
+			help:   helpState{offset: -1},
+			toc:    tocState{offset: -1},
+			picker: pickerState{offset: -1},
+		},
 		paperMode:         session.PaperMode,
 		session:           session,
 		sessionModifiedAt: sessions.FileModTime(session.CachePath),
@@ -194,18 +182,18 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return next, next.applyResize(m.width, m.height)
 	case sessionOpenedMsg:
 		// Opening the picker can be canceled or superseded while books.Open runs.
-		if !m.sessionOpening || msg.id != m.sessionOpenID {
+		if !m.overlays.picker.opening || msg.id != m.overlays.picker.openID {
 			return m, nil
 		}
 		if msg.err != nil {
-			m.sessionOpening = false
-			m.sessionError = msg.err.Error()
+			m.overlays.picker.opening = false
+			m.overlays.picker.err = msg.err.Error()
 			return m, nil
 		}
 		if msg.session.BookPath != "" {
 			if currentPath, err := sessions.Path(msg.session.BookPath); err != nil || currentPath != msg.session.CachePath {
-				m.sessionOpening = false
-				m.sessionError = "book has changed since this session was saved"
+				m.overlays.picker.opening = false
+				m.overlays.picker.err = "book has changed since this session was saved"
 				return m, nil
 			}
 		}
@@ -248,13 +236,13 @@ func (m Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.labelTick(labelSpinDelay)
 		}
 	case speedOverlayMsg:
-		if uint64(msg) == m.speedOverlayID && m.speedOverlay {
-			m.speedOverlay = false
+		if uint64(msg) == m.overlays.speed.id && m.overlays.speed.open {
+			m.overlays.speed.open = false
 		}
 	case searchResultMsg:
 		m.applySearchResult(msg)
 	case tea.PasteMsg:
-		if m.search.open {
+		if m.overlays.search.open {
 			m.appendSearch(msg.Content)
 		}
 	case tea.MouseClickMsg:
@@ -281,26 +269,26 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		return nil
 	}
 	x := msg.X - paneMargin
-	if m.search.open {
+	if m.overlays.search.open {
 		if m.searchBoxRect().dismissesOnClick(x, msg.Y) {
 			m.closeSearch()
 		}
 		return nil
 	}
-	if m.sessionOffset >= 0 {
+	if m.overlays.picker.offset >= 0 {
 		return m.sessionClick(x, msg.Y)
 	}
-	if m.tocOffset >= 0 {
+	if m.overlays.toc.offset >= 0 {
 		return m.tocClick(x, msg.Y)
 	}
-	if m.helpOffset >= 0 {
+	if m.overlays.help.offset >= 0 {
 		m.helpClick(x, msg.Y)
 		return nil
 	}
-	if m.infoOffset >= 0 {
+	if m.overlays.info.offset >= 0 {
 		_, viewport := m.bookInfoLayout()
 		if viewport.box.dismissesOnClick(x, msg.Y) {
-			m.infoOffset = -1
+			m.overlays.info.offset = -1
 		}
 		return nil
 	}
@@ -319,7 +307,7 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 // mouseWheel scrolls the topmost open panel, or the transcript when no
 // panel is open.
 func (m *Model) mouseWheel(msg tea.MouseWheelMsg) {
-	if m.search.open || !m.fits() {
+	if m.overlays.search.open || !m.fits() {
 		return
 	}
 	delta := 3
@@ -331,13 +319,13 @@ func (m *Model) mouseWheel(msg tea.MouseWheelMsg) {
 		return
 	}
 	switch {
-	case m.sessionOffset >= 0:
+	case m.overlays.picker.offset >= 0:
 		m.scrollSessions(delta)
-	case m.infoOffset >= 0:
+	case m.overlays.info.offset >= 0:
 		m.scrollBookInfo(delta)
-	case m.tocOffset >= 0:
+	case m.overlays.toc.offset >= 0:
 		m.scrollTOC(delta)
-	case m.helpOffset >= 0:
+	case m.overlays.help.offset >= 0:
 		m.scrollHelp(delta)
 	default:
 		m.scrollHistory(delta)
@@ -379,13 +367,13 @@ func (m *Model) applyResize(width, height int) tea.Cmd {
 	if m.fits() && m.historyTop >= 0 {
 		m.historyTop, _ = m.historyWindow(len(m.historyLines) + len(m.liveTurnRows()))
 	}
-	if m.infoOffset >= 0 {
+	if m.overlays.info.offset >= 0 {
 		m.scrollBookInfo(0)
 	}
-	if m.helpOffset >= 0 {
+	if m.overlays.help.offset >= 0 {
 		m.scrollHelp(0)
 	}
-	if m.tocOffset >= 0 {
+	if m.overlays.toc.offset >= 0 {
 		m.keepTOCSelectionVisible()
 	}
 	return cmd

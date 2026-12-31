@@ -158,7 +158,7 @@ func (m *Model) setSpeed(speed int) tea.Cmd {
 		m.speed = speed
 		m.PersistSession()
 	}
-	m.speedOverlay = true
-	m.speedOverlayID++
-	return tick(speedOverlayTTL, speedOverlayMsg(m.speedOverlayID))
+	m.overlays.speed.open = true
+	m.overlays.speed.id++
+	return tick(speedOverlayTTL, speedOverlayMsg(m.overlays.speed.id))
 }

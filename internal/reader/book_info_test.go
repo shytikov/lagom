@@ -36,7 +36,7 @@ func TestBookTitleClickOpensBookInfo(t *testing.T) {
 		t.Error("book info should omit missing fields")
 	}
 	model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if model.(Model).infoOffset >= 0 {
+	if model.(Model).overlays.info.offset >= 0 {
 		t.Error("Escape should close book info")
 	}
 }

@@ -7,6 +7,51 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// overlayState groups the state owned by each reader panel.
+type overlayState struct {
+	info   infoState
+	help   helpState
+	toc    tocState
+	picker pickerState
+	search bookSearch
+	speed  speedState
+}
+
+// infoState stores the book information panel's scroll offset.
+type infoState struct {
+	offset int // -1 hides Book info.
+}
+
+// helpState stores the shortcuts panel position and width-specific rows.
+type helpState struct {
+	offset    int // -1 hides the shortcuts panel.
+	rowsWidth int
+	rows      []string
+}
+
+// tocState stores the entries and selection for the contents panel.
+type tocState struct {
+	selected int
+	offset   int // -1 hides the table of contents.
+	entries  []tocEntry
+}
+
+// pickerState stores the saved-session list and any pending open request.
+type pickerState struct {
+	entries  []sessionEntry
+	offset   int // -1 hides the picker.
+	selected int
+	err      string
+	opening  bool   // Prevent repeated Enter from launching duplicate book loads.
+	openID   uint64 // Rejects results from canceled or superseded loads.
+}
+
+// speedState tracks the temporary speed indicator and its expiration ID.
+type speedState struct {
+	open bool
+	id   uint64
+}
+
 // overlayInnerWidth is the content width inside a box's border and padding.
 func overlayInnerWidth(width int) int {
 	return max(8, width-4)
@@ -25,7 +70,7 @@ type overlayViewport struct {
 
 // closePanels hides the book info, help, TOC, and session panels.
 func (m *Model) closePanels() {
-	m.infoOffset, m.helpOffset, m.tocOffset, m.sessionOffset = -1, -1, -1, -1
+	m.overlays.info.offset, m.overlays.help.offset, m.overlays.toc.offset, m.overlays.picker.offset = -1, -1, -1, -1
 }
 
 // scrollableOverlay sizes a panel and its viewport together from the number

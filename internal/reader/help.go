@@ -30,12 +30,12 @@ var shortcutLabels = []struct{ keys, action string }{
 }
 
 func (m *Model) openHelpWindow() {
-	if m.helpOffset >= 0 {
-		m.helpOffset = -1
+	if m.overlays.help.offset >= 0 {
+		m.overlays.help.offset = -1
 		return
 	}
 	m.closePanels()
-	m.helpOffset = 0
+	m.overlays.help.offset = 0
 	m.prepareHelpRows()
 }
 
@@ -67,19 +67,19 @@ func helpRows(width int) []string {
 // rebuilding the cache when the width changes.
 func (m *Model) prepareHelpRows() []string {
 	width := overlayInnerWidth(m.frameWidth())
-	if m.helpRowsCache == nil || m.helpRowsWidth != width {
-		m.helpRowsCache = helpRows(width)
-		m.helpRowsWidth = width
+	if m.overlays.help.rows == nil || m.overlays.help.rowsWidth != width {
+		m.overlays.help.rows = helpRows(width)
+		m.overlays.help.rowsWidth = width
 	}
-	return m.helpRowsCache
+	return m.overlays.help.rows
 }
 
 // cachedHelpRows returns the prepared rows without mutating the model.
 // Callers that open the panel prepare the cache first; a miss here just
 // recomputes rows for this render.
 func (m Model) cachedHelpRows() []string {
-	if m.helpRowsCache != nil && m.helpRowsWidth == overlayInnerWidth(m.frameWidth()) {
-		return m.helpRowsCache
+	if m.overlays.help.rows != nil && m.overlays.help.rowsWidth == overlayInnerWidth(m.frameWidth()) {
+		return m.overlays.help.rows
 	}
 	return helpRows(overlayInnerWidth(m.frameWidth()))
 }
@@ -95,13 +95,13 @@ func (m *Model) scrollHelp(delta int) {
 		return
 	}
 	viewport := m.scrollableOverlay(len(m.prepareHelpRows()))
-	m.helpOffset = scrollOverlayOffset(m.helpOffset, delta, viewport.lastOffset())
+	m.overlays.help.offset = scrollOverlayOffset(m.overlays.help.offset, delta, viewport.lastOffset())
 }
 
 // helpKey scrolls or closes the shortcuts panel.
 func (m *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 	viewport := m.scrollableOverlay(len(m.prepareHelpRows()))
-	return viewport.handleKey(msg, &m.helpOffset, viewport.lastOffset(), nil)
+	return viewport.handleKey(msg, &m.overlays.help.offset, viewport.lastOffset(), nil)
 }
 
 // helpClick closes the help window when the click lands on the close
@@ -110,13 +110,13 @@ func (m *Model) helpKey(msg tea.KeyPressMsg) tea.Cmd {
 func (m *Model) helpClick(x, y int) {
 	box := m.helpBoxRect()
 	if box.dismissesOnClick(x, y) {
-		m.helpOffset = -1
+		m.overlays.help.offset = -1
 	}
 }
 
 func (m Model) overlayHelp(rows []string) []string {
 	lines := m.cachedHelpRows()
 	viewport := m.scrollableOverlay(len(lines))
-	start, end := viewport.window(m.helpOffset)
+	start, end := viewport.window(m.overlays.help.offset)
 	return viewport.overlay(rows, lines[start:end], m.palette())
 }

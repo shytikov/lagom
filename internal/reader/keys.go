@@ -9,7 +9,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if isExitKey(msg) {
 		return tea.Quit
 	}
-	if m.search.open {
+	if m.overlays.search.open {
 		return m.searchKey(msg)
 	}
 	if msg.String() == "p" {
@@ -21,22 +21,22 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			// The palette changed, so rebuild the visible turn with its new colors.
 			m.liveCache.valid = false
 		}
-		m.helpRowsCache = nil
+		m.overlays.help.rows = nil
 		m.PersistSession()
 		return nil
 	}
-	if m.infoOffset >= 0 {
+	if m.overlays.info.offset >= 0 {
 		if msg.String() == "i" {
-			m.infoOffset = -1
+			m.overlays.info.offset = -1
 			return nil
 		}
 		_, viewport := m.bookInfoLayout()
-		return viewport.handleKey(msg, &m.infoOffset, viewport.lastOffset(), nil)
+		return viewport.handleKey(msg, &m.overlays.info.offset, viewport.lastOffset(), nil)
 	}
 	if !m.fits() {
 		return nil
 	}
-	if m.sessionOffset >= 0 {
+	if m.overlays.picker.offset >= 0 {
 		if msg.String() == "s" {
 			m.closeSessions()
 			return nil
@@ -49,8 +49,8 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.openSearch()
 		return nil
 	case "t":
-		if m.tocOffset >= 0 {
-			m.tocOffset = -1
+		if m.overlays.toc.offset >= 0 {
+			m.overlays.toc.offset = -1
 		} else {
 			m.openTOC()
 		}
@@ -65,10 +65,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.openHelpWindow()
 		return nil
 	}
-	if m.tocOffset >= 0 {
+	if m.overlays.toc.offset >= 0 {
 		return m.tocKey(msg)
 	}
-	if m.helpOffset >= 0 {
+	if m.overlays.help.offset >= 0 {
 		return m.helpKey(msg)
 	}
 	if key == "r" {
@@ -76,9 +76,9 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	switch key {
 	case "n":
-		return m.findMatch(m.search.pattern, false, true)
+		return m.findMatch(m.overlays.search.pattern, false, true)
 	case "N":
-		return m.findMatch(m.search.pattern, true, true)
+		return m.findMatch(m.overlays.search.pattern, true, true)
 	}
 	if top, ok := historyJump(msg); ok {
 		m.historyTop = top
