@@ -179,7 +179,7 @@ func (m Model) dialogContent() (kind dialogKind, title string, rows []string, wi
 		start, end := v.window(m.tocOffset)
 		width = modalInnerWidth(v.box.width)
 		for i, entry := range m.tocEntries[start:end] {
-			label := ansi.Truncate(entry.label, width-2, "…")
+			label := ansi.Truncate(strings.Repeat("  ", entry.depth)+entry.label, width-2, "…")
 			if start+i == m.tocSelected {
 				rows = append(rows, m.renderPrompt()+label)
 			} else {

@@ -1,6 +1,10 @@
 package reader
 
-import tea "charm.land/bubbletea/v2"
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/shytikov/lagom/internal/publication"
+)
 
 // tocEntry is one chapter in the table of contents: a section that has
 // at least one page, with the label the footer would show for it.
@@ -8,15 +12,43 @@ type tocEntry struct {
 	section int
 	page    int
 	label   string
+	depth   int
 }
 
 // layoutTOC indexes the first page of each chapter after pagination.
 func (m *Model) layoutTOC() {
 	m.tocEntries = nil
+	if len(m.book.TOC) > 0 {
+		firstPage := make(map[int]int)
+		for i, page := range m.pages {
+			if _, exists := firstPage[page.section]; !exists {
+				firstPage[page.section] = i
+			}
+		}
+		hasNavigableEntry := false
+		var appendEntries func([]publication.NavigationEntry, int)
+		appendEntries = func(entries []publication.NavigationEntry, depth int) {
+			for _, entry := range entries {
+				page, ok := firstPage[entry.Section]
+				if !ok {
+					page = -1
+				} else {
+					hasNavigableEntry = true
+				}
+				m.tocEntries = append(m.tocEntries, tocEntry{section: entry.Section, page: page, label: entry.Title, depth: depth})
+				appendEntries(entry.Children, depth+1)
+			}
+		}
+		appendEntries(m.book.TOC, 0)
+		if hasNavigableEntry {
+			return
+		}
+		m.tocEntries = nil
+	}
 	previous := -1
 	for i, page := range m.pages {
 		if page.section != previous {
-			m.tocEntries = append(m.tocEntries, tocEntry{page.section, i, m.sectionLabel(page.section)})
+			m.tocEntries = append(m.tocEntries, tocEntry{section: page.section, page: i, label: m.sectionLabel(page.section)})
 			previous = page.section
 		}
 	}
@@ -71,6 +103,9 @@ func (m *Model) tocKey(msg tea.KeyPressMsg) tea.Cmd {
 func (m *Model) jumpToTOCEntry(index int) tea.Cmd {
 	entries := m.tocEntries
 	if index < 0 || index >= len(entries) {
+		return nil
+	}
+	if entries[index].page < 0 {
 		return nil
 	}
 	m.tocOffset = -1

@@ -8,7 +8,16 @@ type Contents struct {
 	Author       string
 	Metadata     Metadata
 	Sections     []Section
+	TOC          []NavigationEntry
 	StartSection int // Initial section for a fresh reading session.
+}
+
+// NavigationEntry is one authored table-of-contents item. Section is the
+// readable section containing its target, or -1 when the target is unavailable.
+type NavigationEntry struct {
+	Title    string
+	Section  int
+	Children []NavigationEntry
 }
 
 // Label returns a concise display label from the publication title and author.

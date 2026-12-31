@@ -77,6 +77,7 @@ func Open(filename string) (publication.Contents, error) {
 	if err != nil {
 		return publication.Contents{}, err
 	}
+	result.TOC = pkg.readTOC(files, packagePath, manifest, sectionPaths)
 	result.StartSection = pkg.readingStart(files, packagePath, manifest, sectionPaths)
 	return result, nil
 }

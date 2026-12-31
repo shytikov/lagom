@@ -100,7 +100,7 @@ Press **?** for shortcuts or **i** for book information. You can also click the 
 
 ### Table of contents
 
-Click the chapter name in the footer or press **t** to open the chapter list. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected chapter. You can also click a chapter. Press **Esc** or **t** to close the list.
+Click the chapter name in the footer or press **t** to open the table of contents. Lagom uses the book's EPUB navigation entries, including nested sections, when available; otherwise it builds a list from readable sections. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected entry. You can also click an entry. Press **Esc** or **t** to close the list.
 
 ### Search
 
