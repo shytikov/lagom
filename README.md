@@ -4,14 +4,6 @@
 
 ![lagom streaming an EPUB in the terminal](docs/assets/demo.gif)
 
-## Why `lagom`?
-
-**EPUB over SLOP.** AI got us reading again. Now we can put that habit to use and read a book while everyone thinks we’re talking to Claude.
-
-If you have ADHD or find it hard to stay focused on a static page, a little motion might help. `lagom` reveals a passage in short bursts. You can speed it up, slow it down, or show the whole passage at once.
-
-*lagom* is Swedish for “just the right amount,” a nod to the Unix pagers [`less`](https://greenwoodsoftware.com/less/) and [`more`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/more.html).
-
 ## Install
 
 Download the ZIP for your operating system and processor from [GitHub Releases](https://github.com/shytikov/lagom/releases). Extract the executable. On macOS and Linux, run `chmod +x lagom` in the extracted folder. Then move the executable to a directory on your `PATH`.
@@ -52,3 +44,20 @@ Press **p** to toggle paper mode or **?** to see all shortcuts. Press **q** or *
 ## About the project
 
 I built `lagom` with AI assistance while learning [Bubble Tea](https://github.com/charmbracelet/bubbletea). Reading EPUBs in `lagom` helps me decide what to improve next.
+
+### Why
+
+**EPUB over SLOP.** AI got us reading again. Now we can put that habit to use and read a book while everyone thinks we’re talking to Claude.
+
+If you have ADHD or find it hard to stay focused on a static page, a little motion might help. `lagom` reveals a passage in short bursts. You can speed it up, slow it down, or show the whole passage at once.
+
+*lagom* is Swedish for “just the right amount,” a nod to the Unix pagers [`less`](https://greenwoodsoftware.com/less/) and [`more`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/more.html).
+
+### Inspirations
+
+- [Claude Code](https://claude.com/product/claude-code), a terminal coding agent.
+- [Crush](https://github.com/charmbracelet/crush), a terminal coding agent.
+- [epr](https://github.com/wustho/epr), a terminal ebook reader.
+- [epy](https://github.com/wustho/epy), a terminal ebook reader.
+- [bk](https://github.com/aeosynth/bk), a terminal ebook reader.
+- [goreader](https://github.com/taylorskalyo/goreader), a terminal ebook reader.
