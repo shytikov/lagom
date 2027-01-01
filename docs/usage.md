@@ -59,8 +59,8 @@ Panels such as shortcuts, book information, the table of contents, saved session
 | **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Go back one turn |
 | **Enter** | Reveal the rest of the turn, or advance if it’s already visible |
 | **-**, **+**, **=** | Slow down / speed up / reset to default speed, even mid-turn |
-| **Home**, **g** | Jump to the first turn |
-| **End**, **G** | Return to the latest turn |
+| **Home**, **g** | Jump to the beginning of the book |
+| **End**, **G** | Jump to the end of the book |
 | **r** | Re-stream the current turn from its start |
 | **?** | Open or close the shortcuts panel |
 | **t** | Open or close the table of contents |
