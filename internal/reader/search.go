@@ -87,7 +87,7 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 		// Treat the query as literal words with flexible whitespace between them.
 		pattern := regexp.MustCompile(`(?i)` + strings.Join(words, `[\s\p{Z}]+`))
 		return m.findMatch(pattern, false, false)
-	case "backspace", "ctrl+h":
+	case "backspace":
 		start := 0
 		for graphemes := uniseg.NewGraphemes(m.overlays.search.draft); graphemes.Next(); {
 			start, _ = graphemes.Positions()

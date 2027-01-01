@@ -116,6 +116,28 @@ func (m *Model) jumpToTOCEntry(index int) tea.Cmd {
 	return m.jumpToPage(entries[index].page, false)
 }
 
+// skipChapter moves to the nearest navigable chapter start in the given
+// direction, using TOC entries or section starts when no authored TOC exists.
+func (m *Model) skipChapter(delta int) tea.Cmd {
+	target := -1
+	for _, entry := range m.overlays.toc.entries {
+		if entry.page < 0 {
+			continue
+		}
+		if delta < 0 && entry.page < m.current && entry.page > target {
+			target = entry.page
+		}
+		if delta > 0 && entry.page > m.current && (target < 0 || entry.page < target) {
+			target = entry.page
+		}
+	}
+	if target < 0 {
+		return nil
+	}
+	m.historyTop = -1
+	return m.jumpToPage(target, false)
+}
+
 // tocClick handles a click inside or outside the table of contents.
 // Clicking a chapter jumps to its first page; the close button or a
 // click outside closes the panel; other clicks inside leave it open.

@@ -57,7 +57,6 @@ Panels such as shortcuts, book information, the table of contents, saved session
 |---|---|
 | **Space**, **Page Down**, **↓**, **→**, **j**, **l** | Go to the next turn |
 | **Backspace**, **Page Up**, **↑**, **←**, **h**, **k** | Go back one turn |
-| **Ctrl+H** | Go back one page |
 | **Enter** | Reveal the rest of the turn, or advance if it’s already visible |
 | **-**, **+**, **=** | Slow down / speed up / reset to default speed, even mid-turn |
 | **Home** | Jump to the beginning of the history |

@@ -11,11 +11,12 @@ import (
 var shortcutLabels = []struct{ keys, action string }{
 	{"Space / PgDn", "Show or review the next turn"},
 	{"Backspace / PgUp", "Show or review the previous turn"},
-	{"Ctrl+H", "Go back one page"},
 	{"Enter", "Finish streaming or show the next turn"},
 	{"- / + / =", "- slower, + faster, = default speed"},
 	{"Wheel up / down", "Scroll the transcript or open panel"},
 	{"Home / End", "Jump to the first or latest turn"},
+	{"Shift+←/↑ / H/K", "Go to the previous chapter"},
+	{"Shift+→/↓ / J/L", "Go to the next chapter"},
 	{"r", "Re-stream the current turn"},
 	{"t", "Open or close table of contents"},
 	{"s", "Open or close saved sessions"},

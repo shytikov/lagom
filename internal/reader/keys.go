@@ -71,6 +71,9 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if m.overlays.help.offset >= 0 {
 		return m.helpKey(msg)
 	}
+	if delta, ok := chapterSkip(msg); ok {
+		return m.skipChapter(delta)
+	}
 	if key == "r" {
 		return m.restreamCurrentTurn()
 	}
@@ -86,9 +89,6 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if m.historyTop >= 0 {
 		return m.historyKey(msg)
-	}
-	if key == "ctrl+h" {
-		return m.jumpToPage(m.current-1, true)
 	}
 	switch key {
 	case "h", "k":
@@ -126,6 +126,27 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+// chapterSkip maps Shift+Up/Left and H/K to the previous chapter, and
+// Shift+Down/Right and J/L to the next chapter.
+func chapterSkip(msg tea.KeyPressMsg) (int, bool) {
+	if msg.Mod&tea.ModShift != 0 {
+		switch msg.Code {
+		case tea.KeyUp, tea.KeyLeft:
+			return -1, true
+		case tea.KeyDown, tea.KeyRight:
+			return 1, true
+		}
+	}
+	switch msg.String() {
+	case "H", "K":
+		return -1, true
+	case "J", "L":
+		return 1, true
+	default:
+		return 0, false
+	}
 }
 
 // isExitKey reports whether a keypress should exit immediately.
