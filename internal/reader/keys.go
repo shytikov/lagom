@@ -83,9 +83,18 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "N":
 		return m.findMatch(m.overlays.search.pattern, true, true)
 	}
-	if top, ok := historyJump(key); ok {
-		m.historyTop = top
-		return nil
+	if target, ok := bookJump(msg); ok {
+		if len(m.pages) == 0 {
+			return nil
+		}
+		if target < 0 {
+			target = len(m.pages) - 1
+		}
+		m.historyTop = -1
+		if target < m.current {
+			return m.rewindTranscript(target)
+		}
+		return m.jumpToPage(target, false)
 	}
 	if m.historyTop >= 0 {
 		return m.historyKey(msg)
@@ -101,8 +110,6 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return m.reviewAdjacentPage(1)
 	case tea.KeyUp, tea.KeyLeft, tea.KeyPgUp, tea.KeyBackspace:
 		return m.reviewAdjacentPage(-1)
-	case tea.KeyHome:
-		m.historyTop = 0
 	case tea.KeyEnter:
 		if len(m.pages) == 0 {
 			return nil
@@ -159,9 +166,26 @@ func isExitKey(msg tea.KeyPressMsg) bool {
 	}
 }
 
-// historyJump maps g to the top of history and G to the bottom.
-// The bottom value is -1, which is the sentinel for following the live turn.
-func historyJump(key string) (int, bool) {
+// bookJump maps g and Home to the first page, and G and End to the last.
+func bookJump(msg tea.KeyPressMsg) (int, bool) {
+	if msg.Code == tea.KeyHome {
+		return 0, true
+	}
+	if msg.Code == tea.KeyEnd {
+		return -1, true
+	}
+	key := msg.Text
+	if key == "" {
+		if msg.ShiftedCode != 0 {
+			key = string(msg.ShiftedCode)
+		} else if msg.Mod&tea.ModShift != 0 && msg.Code == 'g' {
+			key = "G"
+		} else if msg.Code == 'g' || msg.Code == 'G' {
+			key = string(msg.Code)
+		} else {
+			key = msg.String()
+		}
+	}
 	switch key {
 	case "g":
 		return 0, true

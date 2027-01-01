@@ -12,6 +12,27 @@ import (
 	"github.com/shytikov/lagom/internal/sessions"
 )
 
+func TestBookBoundaryShortcutsNavigatePages(t *testing.T) {
+	book := publication.Contents{Sections: plainSections("First page.", "Middle page.", "Last page.")}
+	model := applyWindowSize(New(book, sessions.State{}, InstantSpeed), 80, 20).(Model)
+	model.jumpToPage(len(model.pages)-1, true)
+
+	for _, key := range []tea.KeyPressMsg{textKey("g"), tea.KeyPressMsg{Code: tea.KeyHome}} {
+		updated, _ := model.Update(key)
+		model = updated.(Model)
+		if model.current != 0 {
+			t.Fatalf("%q should navigate to the first book page, got page %d", key.String(), model.current)
+		}
+	}
+	for _, key := range []tea.KeyPressMsg{textKey("G"), {Code: tea.KeyEnd}} {
+		updated, _ := model.Update(key)
+		model = updated.(Model)
+		if model.current != len(model.pages)-1 {
+			t.Fatalf("%q should navigate to the last book page, got page %d", key.String(), model.current)
+		}
+	}
+}
+
 func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 	sections := []string{"First section.", "Second section.", "Third section."}
 	model := tea.Model(New(publication.Contents{Title: "Example title", Author: "Example author", Sections: plainSections(sections...)}, sessions.State{}, DefaultSpeed))

@@ -164,11 +164,11 @@ func (m *Model) scrollHistory(delta int) {
 	}
 }
 
-// historyKey handles transcript navigation and rewinding. Esc, End,
-// or G returns to the live turn.
+// historyKey handles transcript navigation and rewinding. Esc returns to
+// the live turn.
 func (m *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
 	switch msg.Code {
-	case tea.KeyEscape, tea.KeyEnd:
+	case tea.KeyEscape:
 		m.historyTop = -1
 	case tea.KeyUp, tea.KeyLeft, tea.KeyPgUp, tea.KeyBackspace:
 		return m.reviewEarlierTurn()
@@ -176,8 +176,6 @@ func (m *Model) historyKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.reviewLaterTurn()
 	case tea.KeyEnter:
 		m.scrollHistory(m.transcriptHeight())
-	case tea.KeyHome:
-		m.historyTop = 0
 	default:
 		switch msg.Text {
 		case "h", "k":
