@@ -132,3 +132,9 @@ func (m *Model) selectPage(target int, startedAt time.Time) {
 	m.resetSeen()
 	m.streamTopValid = false
 }
+
+// resetSeen starts the seen span at the first line of the current page.
+func (m *Model) resetSeen() {
+	start := m.pages[m.current].start()
+	m.seen = textLine{start: start, end: start}
+}

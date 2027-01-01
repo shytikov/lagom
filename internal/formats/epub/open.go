@@ -155,6 +155,29 @@ func (pkg packageDocument) manifest() map[string]packageItem {
 	return manifest
 }
 
+// textResource follows manifest fallback links until it finds an item with
+// a media type the reader can extract text from, or no usable item.
+func (item packageItem) textResource(manifest map[string]packageItem) (packageItem, bool) {
+	seen := make(map[string]bool)
+	for {
+		switch item.MediaType {
+		case "application/xhtml+xml", "text/html", "image/svg+xml":
+			return item, true
+		}
+		// A malformed fallback cycle must not trap the spine reader.
+		if item.Fallback == "" || seen[item.Fallback] {
+			break
+		}
+		seen[item.Fallback] = true
+		next, ok := manifest[item.Fallback]
+		if !ok {
+			break
+		}
+		item = next
+	}
+	return packageItem{}, false
+}
+
 // readSections extracts readable linear spine items in reading order,
 // follows manifest fallbacks, and enforces the combined text size limit.
 // It also maps resource paths to their section indexes for navigation.
@@ -266,29 +289,6 @@ func readStylesheets(source []byte, files resources, directory string) []string 
 	}
 	visit(document)
 	return stylesheets
-}
-
-// textResource follows manifest fallback links until it finds an item with
-// a media type the reader can extract text from, or no usable item.
-func (item packageItem) textResource(manifest map[string]packageItem) (packageItem, bool) {
-	seen := make(map[string]bool)
-	for {
-		switch item.MediaType {
-		case "application/xhtml+xml", "text/html", "image/svg+xml":
-			return item, true
-		}
-		// A malformed fallback cycle must not trap the spine reader.
-		if item.Fallback == "" || seen[item.Fallback] {
-			break
-		}
-		seen[item.Fallback] = true
-		next, ok := manifest[item.Fallback]
-		if !ok {
-			break
-		}
-		item = next
-	}
-	return packageItem{}, false
 }
 
 // Manifest hrefs are archive-relative URLs. Rejecting schemes, absolute paths,

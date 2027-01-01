@@ -30,6 +30,15 @@ func (p *readingPace) record(text string, elapsed time.Duration) {
 	}
 }
 
+// wordsPerMinute derives the pace from the accumulated totals, so
+// short pages do not skew the estimate. It returns 0 with no sample.
+func (p readingPace) wordsPerMinute() int {
+	if p.elapsed == 0 {
+		return 0
+	}
+	return max(1, int(math.Round(float64(p.words)/p.elapsed.Minutes())))
+}
+
 // countWords counts words containing at least one letter or number, so
 // punctuation-only tokens do not inflate the pace.
 func countWords(text string) int {
@@ -58,13 +67,4 @@ func wordEndOffsets(text string) iter.Seq[int] {
 			}
 		}
 	}
-}
-
-// wordsPerMinute derives the pace from the accumulated totals, so
-// short pages do not skew the estimate. It returns 0 with no sample.
-func (p readingPace) wordsPerMinute() int {
-	if p.elapsed == 0 {
-		return 0
-	}
-	return max(1, int(math.Round(float64(p.words)/p.elapsed.Minutes())))
 }

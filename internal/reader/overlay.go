@@ -54,11 +54,6 @@ type speedState struct {
 	id   uint64
 }
 
-// overlayInnerWidth is the content width inside a box's border and padding.
-func overlayInnerWidth(width int) int {
-	return max(8, width-4)
-}
-
 // overlayBodyRow is the first row inside a panel, below its top border.
 const overlayBodyRow = 1
 
@@ -68,6 +63,19 @@ type overlayViewport struct {
 	rows            int
 	visible         int
 	progressPercent int
+}
+
+// overlayRect is a box in frame coordinates (terminal column minus the side
+// margin). Floating windows use it for both rendering and click
+// hit-testing, so the two cannot drift apart.
+type overlayRect struct {
+	x, y          int
+	width, height int
+}
+
+// overlayInnerWidth is the content width inside a box's border and padding.
+func overlayInnerWidth(width int) int {
+	return max(8, width-4)
 }
 
 // closePanels hides the book info, help, TOC, and session panels.
@@ -106,22 +114,48 @@ func (v overlayViewport) overlay(rows []string, body []string, palette readerPal
 	return v.box.overlay(rows, box)
 }
 
-// overlayRect is a box in frame coordinates (terminal column minus the side
-// margin). Floating windows use it for both rendering and click
-// hit-testing, so the two cannot drift apart.
-type overlayRect struct {
-	x, y          int
-	width, height int
-}
-
-// overlayBounds places a box of the given height above the prompt row.
-// It is pure so mouse clicks hit-test the same rectangle View renders.
-func (m Model) overlayBounds(height int) overlayRect {
-	return overlayRect{
-		x:     0,
-		y:     max(0, m.height-composerRows+1-height),
-		width: m.frameWidth(), height: height,
+// handleKey applies navigation keys to an open panel.
+// Arrows and j/k move one row, PageUp
+// and PageDown (and Space) move a page, Home/g jump to the top, End/G
+// to the bottom, and Esc/x close. Enter is delegated to onEnter, which
+// may be nil when Enter should scroll a page instead.
+func (v overlayViewport) handleKey(msg tea.KeyPressMsg, offset *int, bottom int, onEnter func() tea.Cmd) tea.Cmd {
+	visible := v.visible
+	switch msg.Code {
+	case tea.KeyEscape:
+		*offset = -1
+	case tea.KeyUp:
+		*offset = scrollOverlayOffset(*offset, -1, bottom)
+	case tea.KeyDown:
+		*offset = scrollOverlayOffset(*offset, 1, bottom)
+	case tea.KeyPgUp:
+		*offset = scrollOverlayOffset(*offset, -visible, bottom)
+	case tea.KeyPgDown, tea.KeySpace:
+		*offset = scrollOverlayOffset(*offset, visible, bottom)
+	case tea.KeyHome:
+		*offset = 0
+	case tea.KeyEnd:
+		*offset = bottom
+	case tea.KeyEnter:
+		if onEnter != nil {
+			return onEnter()
+		}
+		*offset = scrollOverlayOffset(*offset, visible, bottom)
+	default:
+		switch msg.Text {
+		case "j":
+			*offset = scrollOverlayOffset(*offset, 1, bottom)
+		case "k":
+			*offset = scrollOverlayOffset(*offset, -1, bottom)
+		case "x":
+			*offset = -1
+		case "g":
+			*offset = 0
+		case "G":
+			*offset = bottom
+		}
 	}
+	return nil
 }
 
 // overlaySpeed draws the current token rate on the frame's right edge,
@@ -181,6 +215,16 @@ func renderOverlayBox(body []string, inner int, palette readerPalette, frameWidt
 	return append(lines, palette.accent.Render(string(bottom)))
 }
 
+// overlayBounds places a box of the given height above the prompt row.
+// It is pure so mouse clicks hit-test the same rectangle View renders.
+func (m Model) overlayBounds(height int) overlayRect {
+	return overlayRect{
+		x:     0,
+		y:     max(0, m.height-composerRows+1-height),
+		width: m.frameWidth(), height: height,
+	}
+}
+
 func (at overlayRect) overlay(rows, box []string) []string {
 	for i, line := range box {
 		row := at.y + i
@@ -199,48 +243,4 @@ func (b overlayRect) contains(x, y int) bool {
 // dismissesOnClick reports whether a click fell outside the box.
 func (b overlayRect) dismissesOnClick(x, y int) bool {
 	return !b.contains(x, y)
-}
-
-// handleKey applies navigation keys to an open panel.
-// Arrows and j/k move one row, PageUp
-// and PageDown (and Space) move a page, Home/g jump to the top, End/G
-// to the bottom, and Esc/x close. Enter is delegated to onEnter, which
-// may be nil when Enter should scroll a page instead.
-func (v overlayViewport) handleKey(msg tea.KeyPressMsg, offset *int, bottom int, onEnter func() tea.Cmd) tea.Cmd {
-	visible := v.visible
-	switch msg.Code {
-	case tea.KeyEscape:
-		*offset = -1
-	case tea.KeyUp:
-		*offset = scrollOverlayOffset(*offset, -1, bottom)
-	case tea.KeyDown:
-		*offset = scrollOverlayOffset(*offset, 1, bottom)
-	case tea.KeyPgUp:
-		*offset = scrollOverlayOffset(*offset, -visible, bottom)
-	case tea.KeyPgDown, tea.KeySpace:
-		*offset = scrollOverlayOffset(*offset, visible, bottom)
-	case tea.KeyHome:
-		*offset = 0
-	case tea.KeyEnd:
-		*offset = bottom
-	case tea.KeyEnter:
-		if onEnter != nil {
-			return onEnter()
-		}
-		*offset = scrollOverlayOffset(*offset, visible, bottom)
-	default:
-		switch msg.Text {
-		case "j":
-			*offset = scrollOverlayOffset(*offset, 1, bottom)
-		case "k":
-			*offset = scrollOverlayOffset(*offset, -1, bottom)
-		case "x":
-			*offset = -1
-		case "g":
-			*offset = 0
-		case "G":
-			*offset = bottom
-		}
-	}
-	return nil
 }

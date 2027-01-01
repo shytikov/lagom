@@ -12,6 +12,24 @@ import (
 	"golang.org/x/net/html"
 )
 
+// textBody extracts normalized text and tracks the source ranges that style
+// annotations need to follow.
+type textBody struct {
+	// text is a byte slice, not a strings.Builder, so walk can slice the
+	// range written by one element without copying the whole chapter.
+	text      []byte
+	headings  []publication.Heading
+	textNodes []textRange
+	styles    []publication.StyleSpan
+	breaks    int
+	space     bool
+}
+
+type textRange struct {
+	start int
+	end   int
+}
+
 // documentSection extracts text, heading ranges, and semantic formatting so
 // those annotations stay aligned when the reader wraps the text differently.
 func documentSection(data []byte) (publication.Section, error) {
@@ -266,23 +284,6 @@ func trimmedBounds(s string) (lo, hi int) {
 	lo = len(s) - len(strings.TrimLeftFunc(s, unicode.IsSpace))
 	hi = max(lo, len(strings.TrimRightFunc(s, unicode.IsSpace)))
 	return lo, hi
-}
-
-// Pending separators are written when the next visible character arrives.
-type textBody struct {
-	// text is a byte slice, not a strings.Builder, so walk can slice the
-	// range written by one element without copying the whole chapter.
-	text      []byte
-	headings  []publication.Heading
-	textNodes []textRange
-	styles    []publication.StyleSpan
-	breaks    int
-	space     bool
-}
-
-type textRange struct {
-	start int
-	end   int
 }
 
 // lineBreak records a pending paragraph break. The maximum pending count

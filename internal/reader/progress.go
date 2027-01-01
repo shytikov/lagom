@@ -115,12 +115,6 @@ func (m Model) wordCountAt(section, end int) int {
 	return sort.Search(len(ends), func(i int) bool { return ends[i] > end })
 }
 
-// resetSeen starts the seen span at the first line of the current page.
-func (m *Model) resetSeen() {
-	start := m.pages[m.current].start()
-	m.seen = textLine{start: start, end: start}
-}
-
 // wordCountRange counts words with end offsets in (start, end].
 func (m Model) wordCountRange(section, start, end int) int {
 	return m.wordCountAt(section, end) - m.wordCountAt(section, start)
