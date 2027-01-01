@@ -83,13 +83,13 @@ func (m Model) View() tea.View {
 		rows = m.overlaySpeed(rows)
 	}
 	if m.overlays.info.offset >= 0 {
-		rows = m.overlayBookInfo(rows)
+		rows = m.overlayInfo(rows)
 	}
 	if m.overlays.toc.offset >= 0 {
 		rows = m.overlayTOC(rows)
 	}
 	if m.overlays.picker.offset >= 0 {
-		rows = m.overlaySessions(rows)
+		rows = m.overlayPicker(rows)
 	}
 	if m.overlays.help.offset >= 0 {
 		rows = m.overlayHelp(rows)

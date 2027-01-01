@@ -30,7 +30,7 @@ var shortcutLabels = []struct{ keys, action string }{
 	{"q or Ctrl+C", "Quit immediately"},
 }
 
-func (m *Model) openHelpWindow() {
+func (m *Model) openHelp() {
 	if m.overlays.help.offset >= 0 {
 		m.overlays.help.offset = -1
 		return

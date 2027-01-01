@@ -1,7 +1,6 @@
 package reader
 
 import (
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,9 +15,9 @@ type sessionEntry struct {
 	label string
 }
 
-// openSessions saves the current position, loads the saved-session list,
+// openPicker saves the current position, loads the saved-session list,
 // and selects the current session when it is present.
-func (m *Model) openSessions() {
+func (m *Model) openPicker() {
 	// Persist before listing: choosing another book replaces this model, and the
 	// old book must keep the position the reader had before opening the picker.
 	m.PersistSession()
@@ -30,17 +29,16 @@ func (m *Model) openSessions() {
 	m.overlays.picker.selected = 0
 	currentID := m.session.SessionID()
 	for _, session := range sessions.List() {
-		label := fmt.Sprintf("%s · %s", session.ID, session.DisplayName())
-		m.overlays.picker.entries = append(m.overlays.picker.entries, sessionEntry{state: session, label: label})
+		m.overlays.picker.entries = append(m.overlays.picker.entries, sessionEntry{state: session, label: session.DisplayName()})
 		if session.ID == currentID {
 			m.overlays.picker.selected = len(m.overlays.picker.entries) - 1
 		}
 	}
 	m.overlays.picker.offset = 0
-	m.keepSessionSelectionVisible()
+	m.keepPickerSelectionVisible()
 }
 
-func (m Model) sessionViewport() overlayViewport {
+func (m Model) pickerViewport() overlayViewport {
 	rows := len(m.overlays.picker.entries)
 	if m.overlays.picker.err != "" {
 		rows++
@@ -48,43 +46,43 @@ func (m Model) sessionViewport() overlayViewport {
 	return m.scrollableOverlay(rows)
 }
 
-func (m *Model) keepSessionSelectionVisible() {
-	v := m.sessionViewport()
+func (m *Model) keepPickerSelectionVisible() {
+	v := m.pickerViewport()
 	m.overlays.picker.offset = v.offsetForSelection(m.overlays.picker.offset, m.overlays.picker.selected)
 }
 
-func (m *Model) scrollSessions(delta int) {
-	v := m.sessionViewport()
+func (m *Model) scrollPicker(delta int) {
+	v := m.pickerViewport()
 	m.overlays.picker.offset = scrollOverlayOffset(m.overlays.picker.offset, delta, v.lastOffset())
 	if len(m.overlays.picker.entries) > 0 {
 		m.overlays.picker.selected = min(max(m.overlays.picker.offset, m.overlays.picker.selected), len(m.overlays.picker.entries)-1, m.overlays.picker.offset+v.visible-1)
 	}
 }
 
-func (m *Model) sessionsKey(msg tea.KeyPressMsg) tea.Cmd {
+func (m *Model) pickerKey(msg tea.KeyPressMsg) tea.Cmd {
 	if m.overlays.picker.opening {
 		// Key repeat can arrive before books.Open finishes. Starting more loads
 		// would let each result replace the reader and replay the saved page.
 		if msg.Code == tea.KeyEscape || msg.String() == "x" || msg.String() == "s" {
-			m.closeSessions()
+			m.closePicker()
 		}
 		return nil
 	}
-	v := m.sessionViewport()
+	v := m.pickerViewport()
 	bottom := max(0, len(m.overlays.picker.entries)-1)
 	cmd := v.handleKey(msg, &m.overlays.picker.selected, bottom, func() tea.Cmd {
 		return m.openSession(m.overlays.picker.selected)
 	})
 	if m.overlays.picker.selected < 0 {
-		m.closeSessions()
+		m.closePicker()
 	} else if m.overlays.picker.offset >= 0 {
-		m.keepSessionSelectionVisible()
+		m.keepPickerSelectionVisible()
 	}
 	return cmd
 }
 
-// closeSessions closes the picker and invalidates any pending open request.
-func (m *Model) closeSessions() {
+// closePicker closes the picker and invalidates any pending open request.
+func (m *Model) closePicker() {
 	m.overlays.picker.offset = -1
 	m.overlays.picker.opening = false
 	m.overlays.picker.openID++
@@ -108,13 +106,13 @@ func (m *Model) openSession(index int) tea.Cmd {
 	}
 }
 
-// sessionClick closes the panel on an outside or close-button click and
+// pickerClick closes the panel on an outside or close-button click and
 // loads the visible session row that was selected.
-func (m *Model) sessionClick(x, y int) tea.Cmd {
-	v := m.sessionViewport()
+func (m *Model) pickerClick(x, y int) tea.Cmd {
+	v := m.pickerViewport()
 	box := v.box
 	if box.dismissesOnClick(x, y) {
-		m.closeSessions()
+		m.closePicker()
 		m.overlays.picker.err = ""
 		return nil
 	}
@@ -130,15 +128,16 @@ func (m *Model) sessionClick(x, y int) tea.Cmd {
 	return m.openSession(index)
 }
 
-func (m Model) overlaySessions(rows []string) []string {
-	v := m.sessionViewport()
+func (m Model) overlayPicker(rows []string) []string {
+	v := m.pickerViewport()
 	start, end := v.window(m.overlays.picker.offset)
 	inner := overlayInnerWidth(v.box.width)
 	body := make([]string, 0, end-start+1)
 	for i, entry := range m.overlays.picker.entries[start:min(end, len(m.overlays.picker.entries))] {
-		label := ansi.Truncate(entry.label, inner-2, "…")
+		id := readerHeaderStyle.Render(entry.state.SessionID())
+		label := ansi.Truncate(id+" • "+entry.label, inner-indentLength, "…")
 		if start+i == m.overlays.picker.selected {
-			body = append(body, m.renderPrompt()+label)
+			body = append(body, m.renderCursor()+" "+label)
 		} else {
 			body = append(body, strings.Repeat(" ", indentLength)+label)
 		}

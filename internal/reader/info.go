@@ -6,7 +6,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-func (m *Model) openBookInfo() {
+func (m *Model) openInfo() {
 	m.closePanels()
 	m.overlays.info.offset = 0
 }
@@ -20,7 +20,7 @@ func (m Model) clickedBookTitle(x, y int) bool {
 	return x >= start && x < start+ansi.StringWidth(label)
 }
 
-func (m Model) bookInfoLayout() ([]string, overlayViewport) {
+func (m Model) infoLayout() ([]string, overlayViewport) {
 	width := overlayInnerWidth(m.frameWidth())
 	metadata := m.book.Metadata
 	fields := []struct{ label, value string }{
@@ -69,13 +69,13 @@ func (m Model) bookInfoLayout() ([]string, overlayViewport) {
 	return rows, m.scrollableOverlay(len(rows))
 }
 
-func (m *Model) scrollBookInfo(delta int) {
-	_, viewport := m.bookInfoLayout()
+func (m *Model) scrollInfo(delta int) {
+	_, viewport := m.infoLayout()
 	m.overlays.info.offset = scrollOverlayOffset(m.overlays.info.offset, delta, viewport.lastOffset())
 }
 
-func (m Model) overlayBookInfo(rows []string) []string {
-	body, viewport := m.bookInfoLayout()
+func (m Model) overlayInfo(rows []string) []string {
+	body, viewport := m.infoLayout()
 	start, end := viewport.window(m.overlays.info.offset)
 	return viewport.overlay(rows, body[start:end], m.palette())
 }

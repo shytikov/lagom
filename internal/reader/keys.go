@@ -30,7 +30,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			m.overlays.info.offset = -1
 			return nil
 		}
-		_, viewport := m.bookInfoLayout()
+		_, viewport := m.infoLayout()
 		return viewport.handleKey(msg, &m.overlays.info.offset, viewport.lastOffset(), nil)
 	}
 	if !m.fits() {
@@ -38,10 +38,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	if m.overlays.picker.offset >= 0 {
 		if msg.String() == "s" {
-			m.closeSessions()
+			m.closePicker()
 			return nil
 		}
-		return m.sessionsKey(msg)
+		return m.pickerKey(msg)
 	}
 	key := msg.String()
 	switch key {
@@ -56,13 +56,13 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	case "s":
-		m.openSessions()
+		m.openPicker()
 		return nil
 	case "i":
-		m.openBookInfo()
+		m.openInfo()
 		return nil
 	case "?":
-		m.openHelpWindow()
+		m.openHelp()
 		return nil
 	}
 	if m.overlays.toc.offset >= 0 {
@@ -83,7 +83,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "N":
 		return m.findMatch(m.overlays.search.pattern, true, true)
 	}
-	if top, ok := historyJump(msg); ok {
+	if top, ok := historyJump(key); ok {
 		m.historyTop = top
 		return nil
 	}
@@ -161,8 +161,8 @@ func isExitKey(msg tea.KeyPressMsg) bool {
 
 // historyJump maps g to the top of history and G to the bottom.
 // The bottom value is -1, which is the sentinel for following the live turn.
-func historyJump(msg tea.KeyPressMsg) (int, bool) {
-	switch msg.Text {
+func historyJump(key string) (int, bool) {
+	switch key {
 	case "g":
 		return 0, true
 	case "G":

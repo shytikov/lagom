@@ -38,16 +38,16 @@ func TestSessionPickerIgnoresRepeatedEnterWhileOpening(t *testing.T) {
 	model.overlays.picker.entries = []sessionEntry{{state: sessions.State{BookPath: filepath.Join(t.TempDir(), "book.epub")}, label: "saved book"}}
 	model.overlays.picker.offset = 0
 
-	cmd := model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	cmd := model.pickerKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil || !model.overlays.picker.opening {
 		t.Fatal("Enter should start one session load and mark the picker as opening")
 	}
 	openID := model.overlays.picker.openID
-	if repeated := model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEnter}); repeated != nil {
+	if repeated := model.pickerKey(tea.KeyPressMsg{Code: tea.KeyEnter}); repeated != nil {
 		t.Fatal("repeated Enter should not start another session load")
 	}
 
-	model.sessionsKey(tea.KeyPressMsg{Code: tea.KeyEscape})
+	model.pickerKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	if model.overlays.picker.opening || model.overlays.picker.offset >= 0 {
 		t.Fatal("Escape should close the picker and cancel its pending open")
 	}

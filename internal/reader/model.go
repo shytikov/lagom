@@ -276,7 +276,7 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		return nil
 	}
 	if m.overlays.picker.offset >= 0 {
-		return m.sessionClick(x, msg.Y)
+		return m.pickerClick(x, msg.Y)
 	}
 	if m.overlays.toc.offset >= 0 {
 		return m.tocClick(x, msg.Y)
@@ -286,20 +286,20 @@ func (m *Model) mouseClick(msg tea.MouseClickMsg) tea.Cmd {
 		return nil
 	}
 	if m.overlays.info.offset >= 0 {
-		_, viewport := m.bookInfoLayout()
+		_, viewport := m.infoLayout()
 		if viewport.box.dismissesOnClick(x, msg.Y) {
 			m.overlays.info.offset = -1
 		}
 		return nil
 	}
 	if m.clickedBookTitle(msg.X, msg.Y) {
-		m.openBookInfo()
+		m.openInfo()
 	}
 	if m.clickedFooterChapter(msg.X, msg.Y) {
 		m.openTOC()
 	}
 	if m.clickedSessionLabel(msg.X, msg.Y) {
-		m.openSessions()
+		m.openPicker()
 	}
 	return nil
 }
@@ -320,9 +320,9 @@ func (m *Model) mouseWheel(msg tea.MouseWheelMsg) {
 	}
 	switch {
 	case m.overlays.picker.offset >= 0:
-		m.scrollSessions(delta)
+		m.scrollPicker(delta)
 	case m.overlays.info.offset >= 0:
-		m.scrollBookInfo(delta)
+		m.scrollInfo(delta)
 	case m.overlays.toc.offset >= 0:
 		m.scrollTOC(delta)
 	case m.overlays.help.offset >= 0:
@@ -368,7 +368,7 @@ func (m *Model) applyResize(width, height int) tea.Cmd {
 		m.historyTop, _ = m.historyWindow(len(m.historyLines) + len(m.liveTurnRows()))
 	}
 	if m.overlays.info.offset >= 0 {
-		m.scrollBookInfo(0)
+		m.scrollInfo(0)
 	}
 	if m.overlays.help.offset >= 0 {
 		m.scrollHelp(0)

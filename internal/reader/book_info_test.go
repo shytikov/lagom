@@ -28,7 +28,7 @@ func TestBookTitleClickOpensBookInfo(t *testing.T) {
 			t.Errorf("book info is missing %q", want)
 		}
 	}
-	infoRows, _ := model.(Model).bookInfoLayout()
+	infoRows, _ := model.(Model).infoLayout()
 	if strings.Index(infoRows[0], "Example") != strings.Index(infoRows[1], "A. Writer") {
 		t.Errorf("book info values should align: %q / %q", infoRows[0], infoRows[1])
 	}
