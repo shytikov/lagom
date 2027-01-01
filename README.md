@@ -1,16 +1,16 @@
 # 📟 `lagom` — an EPUB reader that looks like an AI chat
 
-Lagom is an offline EPUB reader for your terminal. It looks like a chat with an AI agent, but the book does all the talking. The text streams onto the screen at a pace you control.
+`lagom` is an offline EPUB reader for your terminal. It looks like a chat with an AI agent, but the book does all the talking. The text streams onto the screen at a pace you control.
 
-![Lagom streaming an EPUB in the terminal](docs/assets/demo.gif)
+![lagom streaming an EPUB in the terminal](docs/assets/demo.gif)
 
-## Why Lagom?
+## Why `lagom`?
 
 **EPUB over SLOP.** AI got us reading again. Now we can put that habit to use and read a book while everyone thinks we’re talking to Claude.
 
-If you have ADHD or find it hard to stay focused on a static page, a little motion might help. Lagom reveals a passage in short bursts. You can speed it up, slow it down, or show the whole passage at once.
+If you have ADHD or find it hard to stay focused on a static page, a little motion might help. `lagom` reveals a passage in short bursts. You can speed it up, slow it down, or show the whole passage at once.
 
-*Lagom* is Swedish for “just the right amount,” a nod to the Unix pagers [`less`](https://greenwoodsoftware.com/less/) and [`more`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/more.html).
+*lagom* is Swedish for “just the right amount,” a nod to the Unix pagers [`less`](https://greenwoodsoftware.com/less/) and [`more`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/more.html).
 
 ## Install
 
@@ -42,13 +42,13 @@ The first passage, called a *turn*, starts streaming immediately. Press **Enter*
 
 Press **p** to toggle paper mode or **?** to see all shortcuts. Press **q** or **Ctrl+C** to quit immediately.
 
-Lagom saves your place automatically. Run `lagom` on its own to reopen the most recently modified saved session, or open any book by path to pick up where you left off.
+`lagom` saves your place automatically. Run `lagom` on its own to reopen the most recently modified saved session, or open any book by path to pick up where you left off.
 
 ## Documentation
 
 - [User guide](docs/usage.md) — Adjust the reading speed, resume a session, navigate chapters, and search a book.
-- [Development guide](docs/development.md) — Run Lagom from source, explore the code, and build release archives.
+- [Development guide](docs/development.md) — Run `lagom` from source, explore the code, and build release archives.
 
 ## About the project
 
-I built much of Lagom with AI assistance while learning [Bubble Tea](https://github.com/charmbracelet/bubbletea). I’m still learning the library and refining the code as I read books in Lagom.
+I built `lagom` with AI assistance while learning [Bubble Tea](https://github.com/charmbracelet/bubbletea). Reading EPUBs in `lagom` helps me decide what to improve next.

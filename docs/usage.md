@@ -1,10 +1,10 @@
 # User guide
 
-[Back to Lagom](../README.md)
+[Back to `lagom`](../README.md)
 
 ## Open a book
 
-Lagom reads DRM-free EPUBs. Put any options before the file path.
+`lagom` reads DRM-free EPUBs. Put any options before the file path.
 
 ```sh
 lagom "path/to/book.epub"
@@ -12,7 +12,7 @@ lagom -speed 75 "path/to/book.epub"
 lagom -instant "path/to/book.epub"
 ```
 
-Lagom follows the book’s reading order, formats headings, and displays image descriptions when the EPUB includes alt text. If the book marks where the main text begins, Lagom can skip the front matter on first open. You can always go back to read it.
+`lagom` follows the book’s reading order, formats headings, and displays image descriptions when the EPUB includes alt text. If the book marks where the main text begins, `lagom` can skip the front matter on first open. You can always go back to read it.
 
 Each passage is called a *turn*. The bars above and below the title show your progress through the book and the current chapter, respectively. The footer names the chapter. Your session ID appears gradually to the right of the title as the text streams.
 
@@ -28,20 +28,20 @@ Each passage is called a *turn*. The bars above and below the title show your pr
 
 ## Saved sessions
 
-Lagom saves your place as soon as you open a book, as you read, and when you quit. Run `lagom` without arguments to reopen the most recently modified saved session.
+`lagom` saves your place as soon as you open a book, as you read, and when you quit. Run `lagom` without arguments to reopen the most recently modified saved session.
 
 To switch books while reading, press **s** or click the session ID. Select a book and press **Enter**, or click it. Press **Esc** or **s** to close the list.
 
-From the terminal, use `lagom -list` to find a session ID. Lagom also prints the resume command when you quit.
+From the terminal, use `lagom -list` to find a session ID. `lagom` also prints the resume command when you quit.
 
 ```sh
 lagom -list
 lagom -session 12121212
 ```
 
-When you resume, Lagom replays the saved turn at your previous speed, including instant mode. Use `-speed` or `-instant` to override it. Paper mode is saved per book.
+When you resume, `lagom` replays the saved turn at your previous speed, including instant mode. Use `-speed` or `-instant` to override it. Paper mode is saved per book.
 
-If you quit while reviewing earlier turns, Lagom resumes from the passage at the top of the transcript.
+If you quit while reviewing earlier turns, `lagom` resumes from the passage at the top of the transcript.
 
 Identical copies of an EPUB share a reading position. Listing sessions merges duplicates and removes entries for missing files. Each book has one saved position. Separate bookmarks aren’t available.
 
@@ -99,7 +99,7 @@ Press **?** for shortcuts or **i** for book information. You can also click the 
 
 ### Table of contents
 
-Click the chapter name in the footer or press **t** to open the table of contents. Lagom uses the book's EPUB navigation entries, including nested sections, when available; otherwise it builds a list from readable sections. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected entry. You can also click an entry. Press **Esc** or **t** to close the list.
+Click the chapter name in the footer or press **t** to open the table of contents. `lagom` uses the book's EPUB navigation entries, including nested sections, when available; otherwise it builds a list from readable sections. Use **↑**, **↓**, **j**, or **k** to move the selection, then press **Enter** to open the selected entry. You can also click an entry. Press **Esc** or **t** to close the list.
 
 ### Search
 
@@ -109,16 +109,16 @@ Press **/** or **Ctrl+F**, type a word or phrase, then press **Enter** to jump t
 
 ### Turn length
 
-Lagom aims for 155 words per turn and keeps paragraphs together when possible. A long paragraph can take a turn over that target. If it won’t fit on screen, Lagom tries to split it at a sentence break. Resizing the terminal changes where turns break, but your progress follows your position in the text.
+`lagom` aims for 155 words per turn and keeps paragraphs together when possible. A long paragraph can take a turn over that target. If it won’t fit on screen, `lagom` tries to split it at a sentence break. Resizing the terminal changes where turns break, but your progress follows your position in the text.
 
 Why 155? In [one study of retina questions](https://pmc.ncbi.nlm.nih.gov/articles/PMC12577157/), the median ChatGPT 4.0 reply was 154.5 words. We rounded up for a suitably suspicious level of precision.
 
 ### Time remaining
 
-When you advance, Lagom adds a short note below the previous turn estimating how long it will take you to finish the current chapter and the book. It measures your reading time from the moment each turn is fully visible. Pauses count toward your average reading time. Rewinds don’t.
+When you advance, `lagom` adds a short note below the previous turn estimating how long it will take you to finish the current chapter and the book. It measures your reading time from the moment each turn is fully visible. Pauses count toward your average reading time. Rewinds don’t.
 
 ### Streaming speed
 
-Text arrives in uneven bursts, usually one or two tokens at a time. Lagom estimates token lengths from the writing system to give different languages a similar rhythm.
+Text arrives in uneven bursts, usually one or two tokens at a time. `lagom` estimates token lengths from the writing system to give different languages a similar rhythm.
 
 A token averages five graphemes in Latin text, four in Cyrillic or Greek, two in Hangul, and three in other scripts. Han characters, Japanese kana, spaces, punctuation, and symbols each count as one token. Token lengths vary within each group, and a token never crosses from one group into another.

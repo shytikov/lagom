@@ -1,6 +1,6 @@
 # Development guide
 
-[Back to Lagom](../README.md)
+[Back to `lagom`](../README.md)
 
 ## Run from source
 
@@ -26,7 +26,7 @@ The reader works directly with `publication.Contents`. To support another format
 
 ## Color and contrast
 
-Lagom aims for WCAG AAA text contrast. When changing colors, check the default palette on both light and dark terminal backgrounds, then check paper mode against its cream background. Use shape or weight alongside color to help readers identify controls and selections.
+`lagom` aims for WCAG AAA text contrast. When changing colors, check the default palette on both light and dark terminal backgrounds, then check paper mode against its cream background. Use shape or weight alongside color to help readers identify controls and selections.
 
 ## Checks
 
@@ -41,6 +41,6 @@ gofmt -l .
 
 ## Build release archives
 
-With Go, Make, and `zip` installed, run `make release` to build Lagom for Linux, macOS, and Windows on AMD64 and ARM64.
+With Go, Make, and `zip` installed, run `make release` to build `lagom` for Linux, macOS, and Windows on AMD64 and ARM64.
 
 Each archive in `dist/<os>-<arch>.zip` contains a single executable named `lagom` or `lagom.exe` on Windows. The command replaces existing archives with matching names. Publishing the archives to GitHub is a separate step.
