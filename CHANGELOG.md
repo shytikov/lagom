@@ -2,9 +2,10 @@
 
 Notable user-facing changes, newest first. Internal refactors and routine maintenance are omitted.
 
-## Unreleased
+## [v2.9.0] - 2027-01-01
 
 - Add chapter skipping with Shift+arrow keys and Shift+HJKL.
+- Jump to the beginning or end of the book with Home/g and End/G.
 - Remove Ctrl+H as a reader and search shortcut.
 
 ## [v2.8.2] - 2026-12-31
