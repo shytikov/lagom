@@ -48,7 +48,7 @@ func helpRows(width int) []string {
 	for _, shortcut := range shortcutLabels {
 		if width >= 45 {
 			const keyWidth = 19
-			key := readerHeaderStyle.Render(shortcut.keys) + strings.Repeat(" ", max(0, keyWidth-ansi.StringWidth(shortcut.keys)))
+			key := readerDimStyle.Render(shortcut.keys) + strings.Repeat(" ", max(0, keyWidth-ansi.StringWidth(shortcut.keys)))
 			for i, line := range wrapLines(shortcut.action, width-keyWidth) {
 				if i > 0 {
 					key = strings.Repeat(" ", keyWidth)
@@ -62,7 +62,7 @@ func helpRows(width int) []string {
 			keyEnd := min(line.end, len(shortcut.keys))
 			var row string
 			if line.start < keyEnd {
-				row += readerHeaderStyle.Render(label[line.start:keyEnd])
+				row += readerDimStyle.Render(label[line.start:keyEnd])
 			}
 			if line.end > len(shortcut.keys) {
 				row += label[max(line.start, len(shortcut.keys)):line.end]
