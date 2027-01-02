@@ -148,6 +148,44 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 	}
 }
 
+func TestBlockquoteAddsLeftRuleToEveryWrappedLine(t *testing.T) {
+	quoted := strings.Repeat("Quoted words wrap into another display line. ", 6)
+	text := "An ordinary paragraph.\n\n" + quoted
+	quoteStart := len("An ordinary paragraph.\n\n")
+	book := publication.Contents{Sections: []publication.Section{{
+		Text: text, Quotes: []publication.QuoteSpan{{Start: quoteStart, End: quoteStart + len(quoted)}},
+	}}}
+	model := tea.Model(New(book, sessions.State{}, InstantSpeed))
+	model = applyWindowSize(model, 42, 16)
+	r := model.(Model)
+	r.current = r.pageContaining(0, quoteStart)
+	r.revealed = r.pages[r.current].end()
+	r.streaming = false
+	r.streamTopValid = false
+	r.liveCache = nil
+	view := ansi.Strip(r.View().Content)
+	quotedLines := 0
+	for _, line := range strings.Split(view, "\n") {
+		if !strings.Contains(line, "│ ") {
+			continue
+		}
+		quotedLines++
+		if ansi.StringWidth(line) > 42 {
+			t.Fatalf("quoted line exceeds terminal width: %q", line)
+		}
+	}
+	if quotedLines < 2 {
+		t.Fatalf("quoted text wrapped to %d lines, want at least two: %q", quotedLines, view)
+	}
+	if strings.Contains(text, "│") {
+		t.Fatal("quote marker should not be inserted into publication text")
+	}
+	quoteEnd := quoteStart + len(quoted)
+	if quoteContains(book.Sections[0].Quotes, quoteEnd, quoteEnd) {
+		t.Fatal("the empty line after a blockquote should not get a quote rule")
+	}
+}
+
 func TestInstantModeRevealsPagesWithoutStreaming(t *testing.T) {
 	model := tea.Model(New(publication.Contents{Title: "Example", Sections: plainSections("First page.", "Second page.")}, sessions.State{}, InstantSpeed))
 	model, cmd := model.Update(tea.WindowSizeMsg{Width: 80, Height: 20})

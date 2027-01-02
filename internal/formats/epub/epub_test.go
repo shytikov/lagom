@@ -106,3 +106,17 @@ func TestDocumentSectionUnderlinesOnlyLinkedAnchors(t *testing.T) {
 		t.Fatalf("anchor style = %q %v, want underlined linked text", got, style.Kind)
 	}
 }
+
+func TestDocumentSectionTracksBlockquoteRange(t *testing.T) {
+	section, err := documentSection([]byte(`<html><body><p>Before.</p><blockquote><p>A quoted passage.</p><p>Another paragraph.</p></blockquote><p>After.</p></body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(section.Quotes) != 1 {
+		t.Fatalf("quotes = %#v, want one blockquote range", section.Quotes)
+	}
+	quote := section.Quotes[0]
+	if got, want := section.Text[quote.Start:quote.End], "A quoted passage.\n\nAnother paragraph."; got != want {
+		t.Fatalf("quoted text = %q, want %q", got, want)
+	}
+}

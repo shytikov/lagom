@@ -17,6 +17,7 @@ type textBody struct {
 	text     []byte
 	headings []publication.Heading
 	styles   []publication.StyleSpan
+	quotes   []publication.QuoteSpan
 	breaks   int
 	space    bool
 }
@@ -34,14 +35,19 @@ func documentSection(data []byte) (publication.Section, error) {
 	raw := string(body.text)
 	lo, hi := trimmedBounds(raw)
 	for i := range body.headings {
-		body.headings[i].Start = min(max(0, body.headings[i].Start-lo), hi-lo)
-		body.headings[i].End = min(max(0, body.headings[i].End-lo), hi-lo)
+		body.headings[i].Start, body.headings[i].End = shiftedRange(body.headings[i].Start, body.headings[i].End, lo, hi)
 	}
 	for i := range body.styles {
-		body.styles[i].Start = min(max(0, body.styles[i].Start-lo), hi-lo)
-		body.styles[i].End = min(max(0, body.styles[i].End-lo), hi-lo)
+		body.styles[i].Start, body.styles[i].End = shiftedRange(body.styles[i].Start, body.styles[i].End, lo, hi)
 	}
-	return publication.Section{Text: raw[lo:hi], Headings: body.headings, Styles: body.styles}, nil
+	for i := range body.quotes {
+		body.quotes[i].Start, body.quotes[i].End = shiftedRange(body.quotes[i].Start, body.quotes[i].End, lo, hi)
+	}
+	return publication.Section{Text: raw[lo:hi], Headings: body.headings, Styles: body.styles, Quotes: body.quotes}, nil
+}
+
+func shiftedRange(start, end, trimStart, trimEnd int) (int, int) {
+	return min(max(0, start-trimStart), trimEnd-trimStart), min(max(0, end-trimStart), trimEnd-trimStart)
 }
 
 // trimmedBounds returns the subrange of s with surrounding whitespace removed.
@@ -152,18 +158,19 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 		body.walk(child, insideHeading || level > 0)
 	}
 	if node.Type == html.ElementNode && style != publication.None {
-		end := len(body.text)
-		lo, hi := trimmedBounds(string(body.text[start:end]))
-		if lo < hi {
-			body.styles = append(body.styles, publication.StyleSpan{Start: start + lo, End: start + hi, Kind: style})
+		if lo, hi := body.trimmedRange(start, len(body.text)); lo < hi {
+			body.styles = append(body.styles, publication.StyleSpan{Start: lo, End: hi, Kind: style})
+		}
+	}
+	if node.Type == html.ElementNode && node.Data == "blockquote" {
+		if lo, hi := body.trimmedRange(start, len(body.text)); lo < hi {
+			body.quotes = append(body.quotes, publication.QuoteSpan{Start: lo, End: hi})
 		}
 	}
 	if level > 0 {
 		// Exclude separators emitted while entering the heading.
-		end := len(body.text)
-		lo, hi := trimmedBounds(string(body.text[start:end]))
-		if lo < hi {
-			body.headings = append(body.headings, publication.Heading{Start: start + lo, End: start + hi, Level: level})
+		if lo, hi := body.trimmedRange(start, len(body.text)); lo < hi {
+			body.headings = append(body.headings, publication.Heading{Start: lo, End: hi, Level: level})
 		}
 	}
 	if breaks > 0 {
@@ -172,4 +179,9 @@ func (body *textBody) walk(node *html.Node, insideHeading bool) {
 	if node.Type == html.ElementNode && (node.Data == "td" || node.Data == "th") {
 		body.space = true
 	}
+}
+
+func (body *textBody) trimmedRange(start, end int) (int, int) {
+	lo, hi := trimmedBounds(string(body.text[start:end]))
+	return start + lo, start + hi
 }

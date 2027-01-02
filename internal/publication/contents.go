@@ -33,6 +33,7 @@ type Section struct {
 	Text     string
 	Headings []Heading   // Listed in document order.
 	Styles   []StyleSpan // Inline formatting spans in document order.
+	Quotes   []QuoteSpan // Block quote ranges in document order.
 }
 
 // Heading spans use half-open UTF-8 byte offsets into the section text.
@@ -40,6 +41,12 @@ type Heading struct {
 	Start int
 	End   int
 	Level int
+}
+
+// QuoteSpan covers one block quote using half-open UTF-8 byte offsets.
+type QuoteSpan struct {
+	Start int
+	End   int
 }
 
 // Label returns a concise display label from the publication title and author.

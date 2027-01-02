@@ -174,11 +174,15 @@ func (m Model) buildLiveTurnRows() []string {
 		} else {
 			content = renderBookText(section.Text[line.start:end], line.start, section.Headings, section.Styles, readerHeaderStyle)
 		}
+		prefix := m.renderTurnPrefix(i)
+		if quoteContains(section.Quotes, line.start, line.end) {
+			prefix += quotePrefix
+		}
 		lastVisible := i+1 == len(current.lines) || m.revealed < current.lines[i+1].start
 		if m.streaming && lastVisible {
 			content += m.renderCursor()
 		}
-		rows = append(rows, m.renderTurnPrefix(i)+content)
+		rows = append(rows, prefix+content)
 	}
 	return rows
 }
@@ -189,6 +193,15 @@ func (m Model) renderTurnPrefix(lineNumber int) string {
 		return m.palette().accent.Render("●") + " "
 	}
 	return strings.Repeat(" ", indentLength)
+}
+
+func quoteContains(quotes []publication.QuoteSpan, start, end int) bool {
+	for _, quote := range quotes {
+		if quote.Start <= start && start < end && end <= quote.End {
+			return true
+		}
+	}
+	return false
 }
 
 // renderBookText styles heading portions of text, whose byte offsets are
@@ -252,11 +265,14 @@ func (m *Model) appendArchivedTurn(turn *readingTurn) {
 		m.historyLines = append(m.historyLines, "")
 		turn.firstRow = len(m.historyLines)
 		width := m.frameWidth()
-		linePrefix := m.renderTurnPrefix(0)
-		for line := range wrappedLines(text, width-indentLength) {
+		for lineNumber, line := range wrappedLinesWithQuotes(text, turn.start, width-indentLength, turn.quotes) {
 			turn.rowStarts = append(turn.rowStarts, turn.start+line.start)
-			m.historyLines = append(m.historyLines, linePrefix+renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, turn.styles, readerHeaderStyle))
-			linePrefix = m.renderTurnPrefix(1)
+			linePrefix := m.renderTurnPrefix(lineNumber)
+			lineText := renderBookText(text[line.start:line.end], turn.start+line.start, turn.headings, turn.styles, readerHeaderStyle)
+			if quoteContains(turn.quotes, turn.start+line.start, turn.start+line.end) {
+				linePrefix += quotePrefix
+			}
+			m.historyLines = append(m.historyLines, linePrefix+lineText)
 		}
 	}
 }

@@ -41,6 +41,8 @@ type wrappedParagraph struct {
 // boundary reaches it; a single paragraph may exceed it.
 const pageWordTarget = 155
 
+const quotePrefix = "│ "
+
 // start and end are the byte offsets of the first and last line's text
 // within the page's section.
 func (page page) start() int {
@@ -103,8 +105,12 @@ func wrapParagraphs(sections []publication.Section, width int) [][]wrappedParagr
 				}
 				headingIndex++
 			}
+			lineWidth := width
+			if quoteContains(content.Quotes, start, end) {
+				lineWidth = max(1, width-indentLength)
+			}
 			wrapped[section] = append(wrapped[section], wrappedParagraph{
-				start: start, text: paragraph, width: width, lines: wrapLines(paragraph, width),
+				start: start, text: paragraph, width: lineWidth, lines: wrapLines(paragraph, lineWidth),
 				chapterStart: chapterStart,
 			})
 		}
@@ -232,6 +238,22 @@ func sentenceEnds(text string) []int {
 // wrapLines wraps text at width and returns every display line.
 func wrapLines(text string, width int) []textLine {
 	return slices.Collect(wrappedLines(text, width))
+}
+
+func wrappedLinesWithQuotes(text string, offset, width int, quotes []publication.QuoteSpan) []textLine {
+	var lines []textLine
+	position := 0
+	for paragraph := range strings.SplitSeq(text, "\n") {
+		lineWidth := width
+		if quoteContains(quotes, offset+position, offset+position+len(paragraph)) {
+			lineWidth = max(1, width-indentLength)
+		}
+		for line := range wrappedLines(paragraph, lineWidth) {
+			lines = append(lines, textLine{start: position + line.start, end: position + line.end})
+		}
+		position += len(paragraph) + 1
+	}
+	return lines
 }
 
 // wrappedLines yields display lines lazily, so pagination can stop at
