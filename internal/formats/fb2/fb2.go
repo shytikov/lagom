@@ -230,12 +230,9 @@ func (builder *textBuilder) walk(node *element) {
 		builder.lineBreak(2)
 		return
 	}
-	if node.name == "title" || node.name == "subtitle" || node.name == "p" ||
-		node.name == "epigraph" || node.name == "cite" || node.name == "poem" || node.name == "stanza" {
-		builder.lineBreak(2)
-	}
-	if node.name == "v" || node.name == "text-author" || node.name == "date" {
-		builder.lineBreak(1)
+	breaks := blockBreaks(node.name)
+	if breaks > 0 {
+		builder.lineBreak(breaks)
 	}
 
 	start := builder.text.Len()
@@ -261,12 +258,19 @@ func (builder *textBuilder) walk(node *element) {
 	if style := publication.StyleForElement(node.name); style != publication.None && end > start {
 		builder.styles = append(builder.styles, publication.StyleSpan{Start: start, End: end, Kind: style})
 	}
-	if node.name == "title" || node.name == "subtitle" || node.name == "p" ||
-		node.name == "epigraph" || node.name == "cite" || node.name == "poem" || node.name == "stanza" {
-		builder.lineBreak(2)
+	if breaks > 0 {
+		builder.lineBreak(breaks)
 	}
-	if node.name == "v" || node.name == "text-author" || node.name == "date" {
-		builder.lineBreak(1)
+}
+
+func blockBreaks(name string) int {
+	switch name {
+	case "title", "subtitle", "p", "epigraph", "cite", "poem", "stanza":
+		return 2
+	case "v", "text-author", "date":
+		return 1
+	default:
+		return 0
 	}
 }
 

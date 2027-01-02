@@ -52,14 +52,14 @@ func (m Model) infoLayout() ([]string, overlayViewport) {
 			continue
 		}
 		prefix := readerDimStyle.Render(field.label+":") + strings.Repeat(" ", labelWidth-ansi.StringWidth(field.label)+1)
-		lineNumber := 0
+		firstLine := true
 		for line := range wrappedLines(field.value, width-indent) {
-			if lineNumber == 0 {
+			if firstLine {
+				firstLine = false
 				rows = append(rows, prefix+field.value[line.start:line.end])
-			} else {
-				rows = append(rows, strings.Repeat(" ", indent)+field.value[line.start:line.end])
+				continue
 			}
-			lineNumber++
+			rows = append(rows, strings.Repeat(" ", indent)+field.value[line.start:line.end])
 		}
 	}
 	if metadata.Description != "" {
