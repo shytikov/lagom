@@ -19,9 +19,13 @@ Notable user-facing changes, newest first. Internal refactors and routine mainte
 
 ## [v2.0.0] - 2026-12-31
 
-- Add streamed reading with adjustable speed, saved sessions, paper mode, and book search.
-- Add EPUB metadata, semantic text formatting, a table of contents, chapter navigation, and time estimates.
-- Improve session recovery, overlays, progress indicators, and reader documentation.
+- Stream EPUB passages in token-sized bursts with adjustable speed; remove piped-text input.
+- Add saved sessions, paper mode, metadata, session picking, and migration; preserve positions across moved books.
+- Add search, replay, and chapter and book reading-time estimates; resume at reviewed transcript positions.
+- Add format-neutral publication data, semantic EPUB formatting, and underlined links.
+- Add the EPUB table of contents, chapter navigation, and a full interface during book loading; reject unreadable spine items.
+- Improve progress markers, session receipts, and reader panels; restore prompt-anchored overlays and simplify quitting.
+- Refresh the demo and clarify reader and development documentation.
 
 ## [v1.4.0] - 2026-12-27
 
