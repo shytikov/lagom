@@ -4,6 +4,8 @@ Notable user-facing changes, newest first. Internal refactors and routine mainte
 
 ## Unreleased
 
+## [v2.10.0] - 2027-01-02
+
 - Render EPUB blockquotes with an inset vertical rule.
 - Add FictionBook 2 (`.fb2`) support.
 - Keep semantic inline emphasis across EPUB and FB2; EPUB CSS stylesheets are no longer rendered.
