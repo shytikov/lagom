@@ -1,6 +1,6 @@
-# 📟 `lagom` — an EPUB reader that looks like an AI chat
+# 📟 `lagom` — an ebook reader that looks like an AI chat
 
-`lagom` is an offline EPUB reader for your terminal. It looks like a chat with an AI agent, but the book does all the talking. The text streams onto the screen at a pace you control.
+`lagom` is an offline EPUB and FB2 reader for your terminal. It looks like a chat with an AI agent, but the book does all the talking. The text streams onto the screen at a pace you control.
 
 ![lagom streaming an EPUB in the terminal](docs/assets/demo.gif)
 
@@ -24,10 +24,11 @@ Make sure your Go binary directory is on your `PATH`.
 
 ## Start reading
 
-Open a DRM-free EPUB with the following command.
+Open an EPUB or FictionBook 2 file with the following command.
 
 ```sh
 lagom "path/to/book.epub"
+lagom "path/to/book.fb2"
 ```
 
 The first passage, called a *turn*, starts streaming immediately. Press **Enter** to reveal the rest, **Space** to advance, or **↑** to revisit the previous turn.
@@ -43,7 +44,7 @@ Press **p** to toggle paper mode or **?** to see all shortcuts. Press **q** or *
 
 ## About the project
 
-I built `lagom` with AI assistance while learning [Bubble Tea](https://github.com/charmbracelet/bubbletea). Reading EPUBs in `lagom` helps me decide what to improve next.
+I built `lagom` with AI assistance while learning [Bubble Tea](https://github.com/charmbracelet/bubbletea). Reading books in `lagom` helps me decide what to improve next.
 
 ### Why
 

@@ -2,6 +2,10 @@
 
 Notable user-facing changes, newest first. Internal refactors and routine maintenance are omitted.
 
+## Unreleased
+
+- Add FictionBook 2 (`.fb2`) support.
+
 ## [v2.9.0] - 2027-01-01
 
 - Add chapter skipping with Shift+arrow keys and Shift+HJKL.

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/shytikov/lagom/internal/formats/epub"
+	"github.com/shytikov/lagom/internal/formats/fb2"
 	"github.com/shytikov/lagom/internal/publication"
 )
 
@@ -16,6 +17,8 @@ func Open(path string) (publication.Contents, error) {
 	switch extension {
 	case ".epub":
 		return epub.Open(path)
+	case ".fb2":
+		return fb2.Open(path)
 	default:
 		return publication.Contents{}, fmt.Errorf("unsupported book format %q", extension)
 	}

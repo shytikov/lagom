@@ -4,10 +4,11 @@
 
 ## Open a book
 
-`lagom` reads DRM-free EPUBs. Put any options before the file path.
+Supported formats are EPUB (`.epub`) and FictionBook 2 (`.fb2`). Put any options before the file path.
 
 ```sh
 lagom "path/to/book.epub"
+lagom "path/to/book.fb2"
 lagom -speed 75 "path/to/book.epub"
 lagom -instant "path/to/book.epub"
 ```

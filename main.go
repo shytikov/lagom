@@ -63,7 +63,7 @@ func parseOptions(args []string, stderr io.Writer) (*cliOptions, int) {
 	sessionID := flags.String("session", "", "resume the saved session with this ID instead of naming a book")
 	listSessions := flags.Bool("list", false, "list saved sessions and exit")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Lagom EPUB reader\n\nUsage: lagom [options] <book.epub>\n       lagom [options] -session <id>\n       lagom -list")
+		fmt.Fprintln(stderr, "Lagom ebook reader\n\nUsage: lagom [options] <book.epub|book.fb2>\n       lagom [options] -session <id>\n       lagom -list")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {

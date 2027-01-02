@@ -4,7 +4,7 @@
 
 ## Run from source
 
-Use Go 1.26 or later. From the repository root, open a DRM-free EPUB with the following command.
+Use Go 1.26 or later. From the repository root, open an EPUB or FB2 file with the following command.
 
 ```sh
 go run . "path/to/book.epub"
@@ -16,8 +16,11 @@ Run `go install .` to install your local copy.
 
 The CLI parses the options and identifies the book or saved session to open.
 
+The supported formats are EPUB (`.epub`) and FictionBook 2 (`.fb2`). Both loaders return the shared `publication.Contents` model.
+
 - `internal/books` chooses a loader based on the file format.
 - `internal/formats/epub` reads the EPUB archive and extracts text, headings, and metadata.
+- `internal/formats/fb2` reads FictionBook 2 XML and extracts text, headings, and metadata.
 - `internal/publication` defines `publication.Contents`, the shared representation of a book.
 - `internal/reader` uses Bubble Tea v2 to paginate the text, stream turns, and handle navigation. Floating panels (shortcuts, book info, table of contents, sessions, and search) are rendered in place by the reader's modal helpers.
 - `internal/sessions` stores reading positions, preferences, and session IDs. No-argument startup chooses the session file with the newest modification time.
