@@ -217,6 +217,7 @@ type textBuilder struct {
 	breaks   int
 	headings []publication.Heading
 	styles   []publication.StyleSpan
+	quotes   []publication.QuoteSpan
 }
 
 func (builder *textBuilder) walk(node *element) {
@@ -257,6 +258,12 @@ func (builder *textBuilder) walk(node *element) {
 	}
 	if style := publication.StyleForElement(node.name); style != publication.None && end > start {
 		builder.styles = append(builder.styles, publication.StyleSpan{Start: start, End: end, Kind: style})
+	}
+	if node.name == "cite" || node.name == "epigraph" {
+		lo, hi := trimmedBounds(builder.text.String()[start:end])
+		if lo < hi {
+			builder.quotes = append(builder.quotes, publication.QuoteSpan{Start: start + lo, End: start + hi})
+		}
 	}
 	if breaks > 0 {
 		builder.lineBreak(breaks)
@@ -315,7 +322,11 @@ func (builder *textBuilder) section() publication.Section {
 		builder.styles[i].Start -= lo
 		builder.styles[i].End -= lo
 	}
-	return publication.Section{Text: text[lo:hi], Headings: builder.headings, Styles: builder.styles}
+	for i := range builder.quotes {
+		builder.quotes[i].Start -= lo
+		builder.quotes[i].End -= lo
+	}
+	return publication.Section{Text: text[lo:hi], Headings: builder.headings, Styles: builder.styles, Quotes: builder.quotes}
 }
 
 func (node *element) plainText() string {
