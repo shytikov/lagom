@@ -251,6 +251,10 @@ func renderRows(rows []string) string {
 func (m Model) footer() string {
 	width := m.frameWidth()
 	dimStyle := readerDimStyle
+	if m.overlays.search.open && m.overlays.search.noMatch {
+		controls := m.controls(width)
+		return dimStyle.Render(strings.Repeat(" ", max(0, width-ansi.StringWidth(controls))) + controls)
+	}
 	status := strings.Repeat(" ", indentLength) + m.footerChapter()
 	statusWidth := ansi.StringWidth(status)
 	controls := m.controls(width - statusWidth - 1)

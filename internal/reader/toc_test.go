@@ -92,7 +92,7 @@ func TestTableOfContentsIgnoresBordersAndReturnsToLiveView(t *testing.T) {
 	r := model.(Model)
 	box := r.tocViewport().box
 	x := box.x + paneMargin + 2
-	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y + 1, Button: tea.MouseLeft})
+	model, _ = model.Update(tea.MouseClickMsg{X: x, Y: box.y, Button: tea.MouseLeft})
 	if r = model.(Model); r.current != 0 || r.overlays.toc.offset != 0 || r.overlays.toc.selected != 1 {
 		t.Fatal("clicking the header should leave the table of contents open")
 	}

@@ -129,7 +129,7 @@ func TestReaderStagesStreamsAndResizes(t *testing.T) {
 		t.Fatal("resizing repeatedly should keep the original reading position on screen")
 	}
 	rows = strings.Split(r.View().Content, "\n")
-	if got := strings.TrimLeft(ansi.Strip(rows[r.height-2]), " "); len([]rune(got)) != r.frameWidth() || strings.Trim(got, "━─┬╴") != "" {
+	if got := strings.TrimLeft(ansi.Strip(rows[r.height-2]), " "); ansi.StringWidth(got) != r.frameWidth() || strings.Trim(got, "─╶╴┌┐┬┤┘") != "" {
 		t.Fatalf("composer divider should be a full-width progress bar, got %q", got)
 	}
 	firstLine := current.lines[0]

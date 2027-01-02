@@ -28,7 +28,7 @@ func TestSearchDialogMatchesPromptWidth(t *testing.T) {
 		t.Fatalf("search dialog height = %d, want compact dialog height %d", box.height, wantHeight)
 	}
 	view := ansi.Strip(r.View().Content)
-	for _, want := range []string{"❯ █", "enter find", "esc close"} {
+	for _, want := range []string{"│ █", "enter find", "esc close"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("search dialog should contain %q, got %q", want, view)
 		}

@@ -57,14 +57,15 @@ func TestHistoryScrollsWithoutTurningPages(t *testing.T) {
 		t.Fatalf("earlier responses and the composer should be visible with the current page, got %q", view)
 	}
 	update(tea.WindowSizeMsg{Width: 80, Height: 10})
-	r = update(tea.KeyPressMsg{Code: tea.KeyHome})
+	r = update(tea.MouseWheelMsg{Button: tea.MouseWheelUp})
 	if view := ansi.Strip(r.View().Content); len(r.history) == 0 || !strings.Contains(view, "Example title") ||
 		strings.Contains(view, "Third section.") {
 		t.Fatalf("scrolling up should show earlier responses and keep the composer visible, got %q", view)
 	}
+	historyTop := r.historyTop
 	update(textKey("?"))
 	r = update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if r.historyTop != 0 || !strings.Contains(ansi.Strip(r.View().Content), "Example title") {
+	if r.historyTop != historyTop || !strings.Contains(ansi.Strip(r.View().Content), "Example title") {
 		t.Fatal("closing shortcuts should retain the transcript scroll position")
 	}
 
