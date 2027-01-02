@@ -134,8 +134,8 @@ func (m Model) overlayPicker(rows []string) []string {
 	inner := overlayInnerWidth(v.box.width)
 	body := make([]string, 0, end-start+1)
 	for i, entry := range m.overlays.picker.entries[start:min(end, len(m.overlays.picker.entries))] {
-		id := readerHeaderStyle.Render(entry.state.SessionID())
-		label := ansi.Truncate(id+" • "+entry.label, inner-indentLength, "…")
+		id := readerDimStyle.Render(entry.state.SessionID())
+		label := ansi.Truncate(id+" "+entry.label, inner-indentLength, "…")
 		if start+i == m.overlays.picker.selected {
 			body = append(body, m.renderCursor()+" "+label)
 		} else {
