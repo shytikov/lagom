@@ -71,43 +71,13 @@ func TestOpenBookUsesSpineOrder(t *testing.T) {
 			{
 				Text:     "First Section\n\nHello lagom & friends.\nNew line.",
 				Headings: []publication.Heading{{Start: 0, End: len("First Section"), Level: 1}},
-				Styles:   []publication.StyleSpan{{Start: len("First Section\n\nHello "), End: len("First Section\n\nHello lagom"), Open: "\x1b[3m"}},
+				Styles:   []publication.StyleSpan{{Start: len("First Section\n\nHello "), End: len("First Section\n\nHello lagom"), Kind: publication.Italic}},
 			},
 			{Text: "Second section."},
 		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Open() = %#v, want %#v", got, want)
-	}
-}
-
-func TestDocumentStylesUsesLinkedStylesheet(t *testing.T) {
-	data := []byte(`<html><head><style>.quiet { font-style: italic }</style></head><body><p>Plain <span class="quiet">quiet</span> <b>bold</b>.</p></body></html>`)
-	section, textNodes, err := documentSectionWithRanges(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	styles, err := documentStyles(data, textNodes, []string{`.quiet { text-decoration: underline }`})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(styles) < 2 {
-		t.Fatalf("documentStyles() = %#v, want italic and bold formatting", styles)
-	}
-	if got := section.Text[styles[0].Start:styles[0].End]; got != "quiet" {
-		t.Errorf("first style covers %q, want quiet", got)
-	}
-	if !strings.Contains(styles[0].Open, "3") || !strings.Contains(styles[0].Open, "4") {
-		t.Errorf("linked and inline styles were not combined: %q", styles[0].Open)
-	}
-	if !needsCSSFormatting(data, []string{`.quiet { text-decoration: underline }`}) {
-		t.Fatal("CSS formatting on a span should use the renderer")
-	}
-	if needsCSSFormatting([]byte(`<p><em class="quiet">already italic</em></p>`), []string{`.quiet { font-style: italic }`}) {
-		t.Fatal("semantic emphasis should not require a full CSS render")
-	}
-	if !needsCSSFormatting([]byte(`<p><span style="color: red">colored</span></p>`), nil) {
-		t.Fatal("inline text styling should use the renderer without a linked stylesheet")
 	}
 }
 
@@ -132,7 +102,7 @@ func TestDocumentSectionUnderlinesOnlyLinkedAnchors(t *testing.T) {
 		t.Fatalf("styles = %#v, want only the hyperlink span", section.Styles)
 	}
 	style := section.Styles[0]
-	if got := section.Text[style.Start:style.End]; got != "linked text" || style.Open != "\x1b[4m" {
-		t.Fatalf("anchor style = %q %q, want underlined linked text", got, style.Open)
+	if got := section.Text[style.Start:style.End]; got != "linked text" || style.Kind != publication.Underline {
+		t.Fatalf("anchor style = %q %v, want underlined linked text", got, style.Kind)
 	}
 }

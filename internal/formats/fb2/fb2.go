@@ -258,8 +258,8 @@ func (builder *textBuilder) walk(node *element) {
 			builder.headings = append(builder.headings, publication.Heading{Start: start + lo, End: start + hi, Level: level})
 		}
 	}
-	if style := elementStyle(node.name); style != "" && end > start {
-		builder.styles = append(builder.styles, publication.StyleSpan{Start: start, End: end, Open: style})
+	if style := publication.StyleForElement(node.name); style != publication.None && end > start {
+		builder.styles = append(builder.styles, publication.StyleSpan{Start: start, End: end, Kind: style})
 	}
 	if node.name == "title" || node.name == "subtitle" || node.name == "p" ||
 		node.name == "epigraph" || node.name == "cite" || node.name == "poem" || node.name == "stanza" {
@@ -312,17 +312,6 @@ func (builder *textBuilder) section() publication.Section {
 		builder.styles[i].End -= lo
 	}
 	return publication.Section{Text: text[lo:hi], Headings: builder.headings, Styles: builder.styles}
-}
-
-func elementStyle(name string) string {
-	switch name {
-	case "emphasis":
-		return "\x1b[3m"
-	case "strong":
-		return "\x1b[1m"
-	default:
-		return ""
-	}
 }
 
 func (node *element) plainText() string {

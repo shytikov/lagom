@@ -193,8 +193,8 @@ func (m Model) renderTurnPrefix(lineNumber int) string {
 
 // renderBookText styles heading portions of text, whose byte offsets are
 // relative to the section start given by offset.
-func renderBookText(text string, offset int, headings []publication.Heading, styles []publication.StyleSpan, titleStyle lipgloss.Style) string {
-	if text == "" || (len(headings) == 0 && len(styles) == 0) {
+func renderBookText(text string, offset int, headings []publication.Heading, spans []publication.StyleSpan, titleStyle lipgloss.Style) string {
+	if text == "" || (len(headings) == 0 && len(spans) == 0) {
 		return text
 	}
 	end := offset + len(text)
@@ -204,7 +204,7 @@ func renderBookText(text string, offset int, headings []publication.Heading, sty
 			points = append(points, max(offset, heading.Start), min(end, heading.End))
 		}
 	}
-	for _, style := range styles {
+	for _, style := range spans {
 		if style.End > offset && style.Start < end {
 			points = append(points, max(offset, style.Start), min(end, style.End))
 		}
@@ -215,20 +215,25 @@ func renderBookText(text string, offset int, headings []publication.Heading, sty
 		start, finish := points[i], points[i+1]
 		part := text[start-offset : finish-offset]
 		bold := false
-		var style strings.Builder
+		var style publication.StyleKind
 		for _, heading := range headings {
 			if heading.Start <= start && heading.End >= finish {
 				bold = true
 				break
 			}
 		}
-		for _, span := range styles {
+		for _, span := range spans {
 			if span.Start <= start && span.End >= finish {
-				style.WriteString(span.Open)
+				style |= span.Kind
 			}
 		}
-		if style.Len() > 0 {
-			part = style.String() + part + "\x1b[m"
+		if style != publication.None {
+			part = lipgloss.NewStyle().
+				Bold(style&publication.Bold != 0).
+				Italic(style&publication.Italic != 0).
+				Underline(style&publication.Underline != 0).
+				Strikethrough(style&publication.Strikethrough != 0).
+				Render(part)
 		}
 		if bold {
 			part = titleStyle.Render(part)

@@ -35,13 +35,6 @@ type Section struct {
 	Styles   []StyleSpan // Inline formatting spans in document order.
 }
 
-// StyleSpan applies an ANSI SGR sequence to a half-open UTF-8 byte range.
-type StyleSpan struct {
-	Start int
-	End   int
-	Open  string
-}
-
 // Heading spans use half-open UTF-8 byte offsets into the section text.
 type Heading struct {
 	Start int
